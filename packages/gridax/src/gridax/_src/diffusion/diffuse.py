@@ -48,44 +48,34 @@ def diffuse(
 ) -> Float[Array, "..."]:
     """The harmonic diffusion of a tracer, ``∇·(κ∇f)``, at T.
 
-    ``∂f/∂t = δₓ(κ δₓf) + δᵧ(κ δᵧf)``, with ``κ`` the mean of the two cells on
+    ``∂f/∂t = δₓ(κ δₓf) + δ_y (κ δ_y f)``, with ``κ`` the mean of the two cells on
     each face; on a sphere with the metric of the fluxes and of their
     divergence. A 3-D grid is a stack of levels: the operator is horizontal.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        The tracer, at T.
-    grid : grid
-        A 2-D or 3-D C-grid.
-    kappa : float, CField or Float[Array, "*batch *grid"]
-        The diffusivity: a number, or a field at T.
-    mask : Mask2D or Mask3D, optional
-        The wet cells: no flux crosses a dry face, and the tendency is zero on
-        dry cells. Dry values are not read.
-    wall : {"closed", "open"}, default "closed"
-        ``"closed"``: no flux through the edge faces, and no ghost cell is
-        read. ``"open"``: the edge faces take their flux from the ghost ring
-        of ``f`` (and of a field ``kappa``), which the caller has filled; not
-        with a mask, and Cartesian only.
+    Args:
+        f: The tracer f, at T.
+        grid: A 2-D or 3-D C-grid.
+        kappa: The diffusivity κ: a number, or a field at T.
+        mask: The wet cells, a 2-D or 3-D mask, or None. No flux crosses a dry
+            face, and the tendency is zero on dry cells. Dry values are not read.
+        wall: ``"closed"`` (the default): no flux through the edge faces, and no
+            ghost cell is read. ``"open"``: the edge faces take their flux from
+            the ghost ring of ``f`` (and of a field ``kappa``), which the caller
+            has filled; not with a mask, and Cartesian only.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
-        At T, with a zero ghost ring.
+    Returns:
+        The tendency at T, with a zero ghost ring.
 
-    Raises
-    ------
-    NotImplementedError
-        If the grid is not a 2-D or 3-D C-grid, or the wall is not available.
+    Raises:
+        NotImplementedError: If the grid is not a 2-D or 3-D C-grid, or the wall
+            is not available.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
-    >>> gridax.diffuse(x**2, grid, kappa=0.5)[2].tolist()
-    [0.0, 1.5, 1.0, 1.0, -3.5, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
+        >>> gridax.diffuse(x**2, grid, kappa=0.5)[2].tolist()
+        [0.0, 1.5, 1.0, 1.0, -3.5, 0.0]
     """
     check_wall(wall, mask)
     return diffuse._impl(grid, f, kappa=kappa, mask=mask, wall=wall)
@@ -106,28 +96,20 @@ def biharmonic(
     the coast are no-flux for ``f`` and for ``∇²f``, and no ghost cell is
     read. It damps a wave of wavenumber ``k`` at the rate ``κ₄ k⁴``.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        The tracer, at T.
-    grid : grid
-        A 2-D or 3-D C-grid.
-    kappa4 : float, CField or Float[Array, "*batch *grid"]
-        The biharmonic diffusivity, outside the divergence.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. Dry values are not read.
+    Args:
+        f: The tracer f, at T.
+        grid: A 2-D or 3-D C-grid.
+        kappa4: The biharmonic diffusivity κ₄, outside the divergence.
+        mask: The wet cells, a 2-D or 3-D mask, or None. Dry values are not read.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
-        At T, with a zero ghost ring.
+    Returns:
+        The tendency at T, with a zero ghost ring.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> float(abs(gridax.biharmonic(np.ones(grid.shape), grid, kappa4=1.0)).max())
-    0.0
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> float(abs(gridax.biharmonic(np.ones(grid.shape), grid, kappa4=1.0)).max())
+        0.0
     """
     return biharmonic._impl(grid, f, kappa4=kappa4, mask=mask)
 
@@ -142,39 +124,30 @@ def diffusive_fluxes(
     mask: Any = None,
     wall: Wall = "closed",
 ) -> tuple[Float[Array, "..."], Float[Array, "..."]]:
-    """The fluxes whose divergence is :func:`diffuse`, ``κ δₓf`` and ``κ δᵧf``.
+    """The fluxes whose divergence is :func:`diffuse`, ``κ δₓf`` and ``κ δ_y f``.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        The tracer, at T.
-    grid : grid
-        A 2-D or 3-D C-grid.
-    kappa : float, CField or Float[Array, "*batch *grid"]
-        The diffusivity: a number, or a field at T.
-    mask : Mask2D or Mask3D, optional
-        The wet cells: no flux crosses a dry face.
-    wall : {"closed", "open"}, default "closed"
-        As in :func:`diffuse`.
+    Args:
+        f: The tracer f, at T.
+        grid: A 2-D or 3-D C-grid.
+        kappa: The diffusivity κ: a number, or a field at T.
+        mask: The wet cells, a 2-D or 3-D mask, or None. No flux crosses a dry
+            face.
+        wall: ``"closed"`` (the default) or ``"open"``, as in :func:`diffuse`.
 
-    Returns
-    -------
-    tuple
-        The fluxes at U and V, with the sign of the gradient, zero on the
+    Returns:
+        A pair of fluxes at U and V, with the sign of the gradient, zero on the
         faces :func:`diffuse` does not use.
 
-    Raises
-    ------
-    NotImplementedError
-        If the grid is not a 2-D or 3-D C-grid, or the wall is not available.
+    Raises:
+        NotImplementedError: If the grid is not a 2-D or 3-D C-grid, or the wall
+            is not available.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
-    >>> gridax.diffusive_fluxes(x, grid, kappa=0.5)[0][2].tolist()
-    [0.0, 0.5, 0.5, 0.5, 0.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
+        >>> gridax.diffusive_fluxes(x, grid, kappa=0.5)[0][2].tolist()
+        [0.0, 0.5, 0.5, 0.5, 0.0, 0.0]
     """
     check_wall(wall, mask)
     return diffusive_fluxes._impl(grid, f, kappa=kappa, mask=mask, wall=wall)
@@ -188,8 +161,8 @@ def diffusive_fluxes(
 def _face_kappa(kappa: Any, wall: str = "closed") -> tuple[Any, Any]:
     """The diffusivity on the faces the kernels compute, the mean of two cells.
 
-        κ[j, i+1/2] = (κ[j, i] + κ[j, i+1]) / 2
-        κ[j+1/2, i] = (κ[j, i] + κ[j+1, i]) / 2
+        κ[j, i+½] = (κ[j, i] + κ[j, i+1]) / 2
+        κ[j+½, i] = (κ[j, i] + κ[j+1, i]) / 2
 
     ``wall="closed"`` gives the interior faces, ``[Ny-2, Nx-3]`` and
     ``[Ny-3, Nx-2]``, and reads no ghost cell; ``"open"`` gives every face,
@@ -200,11 +173,11 @@ def _face_kappa(kappa: Any, wall: str = "closed") -> tuple[Any, Any]:
     if kappa.ndim < 2:
         return kappa, kappa
     if wall == "open":
-        # κ[j, i+1/2], i = 0 .. Nx-2, and κ[j+1/2, i], j = 0 .. Ny-2
+        # κ[j, i+½], i = 0 .. Nx-2, and κ[j+½, i], j = 0 .. Ny-2
         kx = 0.5 * (kappa[..., 1:-1, :-1] + kappa[..., 1:-1, 1:])
         ky = 0.5 * (kappa[..., :-1, 1:-1] + kappa[..., 1:, 1:-1])
     else:
-        # κ[j, i+1/2], i = 1 .. Nx-3, and κ[j+1/2, i], j = 1 .. Ny-3
+        # κ[j, i+½], i = 1 .. Nx-3, and κ[j+½, i], j = 1 .. Ny-3
         kx = avg_x_fwd_2d(kappa)[..., :, :-1]
         ky = avg_y_fwd_2d(kappa)[..., :-1, :]
     return kx, ky
@@ -218,7 +191,7 @@ def _fluxes(
     In the dtype of ``h``: a float64 ``kappa`` does not promote a float32 field.
     """
     kx, ky = _face_kappa(kappa, wall)
-    # the cells after and before each face i+1/2, i = 0 .. Nx-2 (open) or
+    # the cells after and before each face i+½, i = 0 .. Nx-2 (open) or
     # 1 .. Nx-3 (closed); one slice per offset, so the VJP has one pad each
     after, before = (
         (slice(1, None), slice(None, -1))
@@ -236,7 +209,7 @@ def _fluxes(
         dx, dy = xp.where(wet_x, dx, 0.0), xp.where(wet_y, dy, 0.0)
         if np.ndim(kx):
             kx, ky = xp.where(wet_x, kx, 0.0), xp.where(wet_y, ky, 0.0)
-    # κ[j, i+1/2] (h[j, i+1] - h[j, i]), κ[j+1/2, i] (h[j+1, i] - h[j, i])
+    # κ[j, i+½] (h[j, i+1] - h[j, i]), κ[j+½, i] (h[j+1, i] - h[j, i])
     fx, fy = kx * dx, ky * dy
     if isinstance(grid, SphericalCGrid2D | SphericalCGrid3D):
         cos_u = _metric_like(grid._cos_lat("U"), h)[1:-1, 1:-2]

@@ -77,76 +77,64 @@ def upwind_flux(
     * negative flow: upwind cell is one step in the positive direction
       along ``dim``.
 
-    Parameters
-    ----------
-    q : Float[Array, "..."]
-        Cell-centred tracer field at T-points (includes ghost ring).  Must
-        be 1-D, 2-D, or 3-D.
-    u : Float[Array, "..."]
-        Face-centred transport velocity with the same shape as ``q``.
-    dim : int
-        Axis index of the direction perpendicular to the face.  1-D:
-        ``dim=0``.  2-D: ``dim=1`` (x / east face) or ``dim=0`` (y /
-        north face).  3-D: ``dim=2`` (x) or ``dim=1`` (y).
-    rec_funcs : dict[int, Callable]
-        Mapping from stencil size (even integer, e.g. ``2``, ``4``, ``6``)
-        to a reconstruction callable with signature
-        ``fn(q, u) -> flux_field``.  Each callable must return a full array
-        of the same shape as *q* with the ghost ring set to zero — exactly
-        the convention of :func:`~gridax.reconstruct` with the grid, the axis
-        and the scheme filled in.
-    mask_hierarchy : dict[int, Bool[Array, "..."]]
-        Mutually-exclusive cell-centred boolean masks produced by
-        :meth:`~gridax.Mask1D.tiers` / :meth:`~gridax.Mask2D.tiers` /
-        :meth:`~gridax.Mask3D.tiers`, keyed by the
-        same stencil sizes as *rec_funcs*.  At each interior cell
-        exactly one mask is ``True``; land cells and cells where even the
-        smallest stencil cannot be supported are ``False`` in every mask.
+    Args:
+        q: The cell-centred tracer field q at T-points (includes ghost ring).
+            Must be 1-D, 2-D, or 3-D.
+        u: The face-centred transport velocity u, with the same shape as ``q``.
+        dim: Axis index of the direction perpendicular to the face.  1-D:
+            ``dim=0``.  2-D: ``dim=1`` (x / east face) or ``dim=0`` (y /
+            north face).  3-D: ``dim=2`` (x) or ``dim=1`` (y).
+        rec_funcs: Mapping from stencil size (even integer, e.g. ``2``, ``4``,
+            ``6``) to a reconstruction callable with signature
+            ``fn(q, u) -> flux_field``.  Each callable must return a full array
+            of the same shape as *q* with the ghost ring set to zero — exactly
+            the convention of :func:`~gridax.reconstruct` with the grid, the axis
+            and the scheme filled in.
+        mask_hierarchy: Mutually-exclusive cell-centred boolean masks produced
+            by :meth:`~gridax.Mask1D.tiers` / :meth:`~gridax.Mask2D.tiers` /
+            :meth:`~gridax.Mask3D.tiers`, keyed by the same stencil sizes as
+            *rec_funcs*.  At each interior cell exactly one mask is ``True``;
+            land cells and cells where even the smallest stencil cannot be
+            supported are ``False`` in every mask.
 
-    Returns
-    -------
-    Float[Array, "..."]
-        Blended face flux with zero ghost ring, same shape as *q*.
+    Returns:
+        The blended face flux, with a zero ghost ring, of the same shape as *q*.
 
-    Raises
-    ------
-    ValueError
-        If *rec_funcs* is empty, *dim* is out of range for the input array,
-        or *mask_hierarchy* is missing keys present in *rec_funcs*.
+    Raises:
+        ValueError: If *rec_funcs* is empty, *dim* is out of range for the input
+            array, or *mask_hierarchy* is missing keys present in *rec_funcs*.
 
-    Notes
-    -----
-    The blending formula for mutually-exclusive masks is::
+    Notes:
+        The blending formula for mutually-exclusive masks is
 
-        F[i + 1 / 2] = sum_s(M_s(i_up) * F_s(q, u)[i + 1 / 2])
+            F[i + ½] = ∑_s M_s(i_up) × F_s(q, u)[i + ½]
 
-    where ``M_s`` is the mask for stencil size *s*, evaluated at the upwind
-    cell index ``i_up``, and ``F_s`` is the face flux computed by
-    ``rec_funcs[s]``.  Because the masks are mutually exclusive and cover all
-    wet interior cells, exactly one term is non-zero per face.
+        where ``M_s`` is the mask for stencil size *s*, evaluated at the upwind
+        cell index ``i_up``, and ``F_s`` is the face flux computed by
+        ``rec_funcs[s]``.  Because the masks are mutually exclusive and cover all
+        wet interior cells, exactly one term is non-zero per face.
 
-    This function is fully **JAX-compatible**: it uses only ``jnp.where``
-    and elementwise multiplication — no Python branching on array data.
+        This function is fully **JAX-compatible**: it uses only ``jnp.where``
+        and elementwise multiplication — no Python branching on array data.
 
-    Examples
-    --------
-    >>> from functools import partial
-    >>> import jax.numpy as jnp
-    >>> from gridax import CartesianCGrid2D, Mask2D, reconstruct, upwind_flux
-    >>> from gridax.schemes import WENO, Upwind
-    >>> Ny, Nx = 10, 10
-    >>> grid = CartesianCGrid2D.from_interior(Ny - 2, Nx - 2, 1.0, 1.0)
-    >>> mask = Mask2D.from_dimensions(Ny, Nx)
-    >>> mask_hier = mask.tiers("x", sizes=(2, 4, 6))
-    >>> rec_funcs = {
-    ...     size: partial(reconstruct, grid=grid, axis="x", scheme=scheme)
-    ...     for size, scheme in {2: Upwind(1), 4: WENO(3), 6: WENO(5)}.items()
-    ... }
-    >>> q = jnp.ones((Ny, Nx))
-    >>> u = jnp.ones((Ny, Nx))
-    >>> fe = upwind_flux(q, u, dim=1, rec_funcs=rec_funcs, mask_hierarchy=mask_hier)
-    >>> fe.shape
-    (10, 10)
+    Examples:
+        >>> from functools import partial
+        >>> import jax.numpy as jnp
+        >>> from gridax import CartesianCGrid2D, Mask2D, reconstruct, upwind_flux
+        >>> from gridax.schemes import WENO, Upwind
+        >>> Ny, Nx = 10, 10
+        >>> grid = CartesianCGrid2D.from_interior(Ny - 2, Nx - 2, 1.0, 1.0)
+        >>> mask = Mask2D.from_dimensions(Ny, Nx)
+        >>> mask_hier = mask.tiers("x", sizes=(2, 4, 6))
+        >>> rec_funcs = {
+        ...     size: partial(reconstruct, grid=grid, axis="x", scheme=scheme)
+        ...     for size, scheme in {2: Upwind(1), 4: WENO(3), 6: WENO(5)}.items()
+        ... }
+        >>> q = jnp.ones((Ny, Nx))
+        >>> u = jnp.ones((Ny, Nx))
+        >>> fe = upwind_flux(q, u, dim=1, rec_funcs=rec_funcs, mask_hierarchy=mask_hier)
+        >>> fe.shape
+        (10, 10)
     """
     xp = namespace_of(q, u)
     if not rec_funcs:
@@ -195,7 +183,7 @@ def upwind_flux(
     # Blend using mutually-exclusive masks.
     # Because exactly one mask[s] is True at each wet upwind cell, the sum
     # selects a single reconstruction tier per face:
-    #   result = Σ_s  face_mask[s] * flux[s]
+    #   result = ∑_s face_mask[s] * flux[s]
     interior = xp.zeros_like(q[interior_slice])
     for s in stencil_sizes:
         face_mask = _upwind_mask(mask_hierarchy[s])

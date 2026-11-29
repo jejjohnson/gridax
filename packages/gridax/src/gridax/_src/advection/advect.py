@@ -56,61 +56,50 @@ def advect(
 ) -> Float[Array, "..."]:
     """The finite-volume tendency of a tracer, ``-∇·(q u)``, at T.
 
-    ``dq/dt = -(δₓ(u q̂) + δᵧ(v q̂))``, with ``q̂`` the face values of ``q`` by
-    ``scheme`` (:func:`reconstruct`); on a sphere ``-1/(R cos φ) (∂λ(u q̂) +
+    ``dq/dt = −(δₓ(u q̂) + δ_y (v q̂))``, with ``q̂`` the face values of ``q`` by
+    ``scheme`` (:func:`reconstruct`); on a sphere ``−1/(R cos φ) (∂λ(u q̂) +
     ∂φ(v q̂ cos φ))``. A 3-D grid is a stack of levels: the operator is
     horizontal.
 
-    Parameters
-    ----------
-    q : CField or Float[Array, "*batch *grid"]
-        Cell averages at T, with one ghost ring.
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V; ``v`` is ``None`` on a 1-D grid.
-    grid : grid
-        A C-grid.
-    scheme : Scheme
-        Any of `gridax.schemes`.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        The wet cells. Dry values are not read, no flux crosses a dry face,
-        and the tendency is zero on dry cells. Along a periodic axis its
-        ghost ring is read wrapped, whatever it holds.
-    wall : {"closed", "open"}, default "closed"
-        ``"closed"`` writes the cells that are two or more from the edge of
-        the array, and takes no flux through the edge faces. ``"open"`` writes
-        every interior cell, with the edge faces first-order upwind of the
-        ghost ring, which the caller has filled (periodic, inflow, outflow);
-        not with a mask.
-    bc : BC, optional
-        The condition of ``q`` on every horizontal face, instead of ``wall``:
-        as many ghost layers as the scheme reads are filled from it, so every
-        interior cell is written, with the widest tier at the edges too. On
-        ``Periodic`` faces the velocity wraps as well, so its ghost faces are
-        not read; on the others the velocity on the wall is (zero for a solid
-        one), so its ghost ring must be filled.
+    Args:
+        q: The tracer q, cell averages at T, with one ghost ring.
+        u: The velocity u at U (the zonal one on a sphere).
+        v: The velocity v at V. It is ``None`` on a 1-D grid.
+        grid: A C-grid.
+        scheme: Any of `gridax.schemes`.
+        mask: The wet cells, of the grid's rank, or None. Dry values are not
+            read, no flux crosses a dry face, and the tendency is zero on dry
+            cells. Along a periodic axis its ghost ring is read wrapped,
+            whatever it holds.
+        wall: ``"closed"`` (the default) writes the cells that are two or more
+            from the edge of the array, and takes no flux through the edge
+            faces. ``"open"`` writes every interior cell, with the edge faces
+            first-order upwind of the ghost ring, which the caller has filled
+            (periodic, inflow, outflow); not with a mask.
+        bc: The condition of ``q`` on every horizontal face, a ``gridax.BC``,
+            or None, instead of ``wall``: as many ghost layers as the scheme
+            reads are filled from it, so every interior cell is written, with
+            the widest tier at the edges too. On ``Periodic`` faces the velocity
+            wraps as well, so its ghost faces are not read; on the others the
+            velocity on the wall is (zero for a solid one), so its ghost ring
+            must be filled.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
-        At T, zero on the ghost ring.
+    Returns:
+        The tendency at T, zero on the ghost ring.
 
-    Raises
-    ------
-    TypeError
-        If ``scheme`` is not a scheme, or ``v`` does not match the grid.
-    ValueError
-        If ``bc`` comes with an open wall, or lacks a face.
-    NotImplementedError
-        If the grid is not a C-grid, or for ``wall="open"`` with a mask.
+    Raises:
+        TypeError: If ``scheme`` is not a scheme, or ``v`` does not match the grid.
+        ValueError: If ``bc`` comes with an open wall, or lacks a face.
+        NotImplementedError: If the grid is not a C-grid, or for ``wall="open"``
+            with a mask.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> from gridax.schemes import Upwind
-    >>> grid = gridax.CartesianCGrid1D.from_interior(6, 6.0)
-    >>> q, u = np.arange(8.0), np.ones(8)
-    >>> gridax.advect(q, u, None, grid, scheme=Upwind(1)).tolist()
-    [0.0, 0.0, -1.0, -1.0, -1.0, -1.0, 0.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> from gridax.schemes import Upwind
+        >>> grid = gridax.CartesianCGrid1D.from_interior(6, 6.0)
+        >>> q, u = np.arange(8.0), np.ones(8)
+        >>> gridax.advect(q, u, None, grid, scheme=Upwind(1)).tolist()
+        [0.0, 0.0, -1.0, -1.0, -1.0, -1.0, 0.0, 0.0]
     """
     check_scheme(scheme)
     check_wall(wall, mask)
@@ -159,7 +148,7 @@ def _fluxes(
     for axis, velocity in velocities.items():
         flux = axis_flux(grid, q, velocity, axis=axis, scheme=scheme, mask=mask, bc=bc)
         if mask is not None:
-            # F[i+1/2] = 0 unless both cells of the face are wet
+            # F[i+½] = 0 unless both cells of the face are wet
             flux = xp.where(wet[axis], flux, 0.0)
         if wall == "open":
             flux = _open(flux, velocity, q, grid.axes.index(axis) - len(grid.axes))
@@ -173,7 +162,7 @@ def _open(flux: Array, velocity: Array, q: Array, position: int) -> Array:
     The ghost cell is read as it is, as the cell value outside the domain: the
     wrapped cell for a periodic axis, the boundary value for an inflow. So a
     Dirichlet inflow needs ``ghost = value``, and not the face reflection
-    ``2 value - interior`` that `Dirichlet` writes for centred stencils.
+    ``2 value − interior`` that `Dirichlet` writes for centred stencils.
     """
     xp = namespace_of(flux, velocity, q)
 
@@ -183,7 +172,7 @@ def _open(flux: Array, velocity: Array, q: Array, position: int) -> Array:
     size = q.shape[position]
     for face in (0, size - 2):
         lo, hi, speed = q[at(face)], q[at(face + 1)], velocity[at(face)]
-        # F[i+1/2] = u[i+1/2] (q[i] if u[i+1/2] >= 0 else q[i+1])
+        # F[i+½] = u[i+½] (q[i] if u[i+½] ≥ 0 else q[i+1])
         flux = set_at(flux, at(face), xp.where(speed >= 0.0, lo, hi) * speed)
     return flux
 
@@ -240,7 +229,7 @@ def _advect_cartesian(
     terms = []
     for axis, flux in fluxes.items():
         position = grid.axes.index(axis) - len(grid.axes)
-        # (F[i+1/2] - F[i-1/2]) / Δ
+        # (F[i+½] - F[i-½]) / Δ
         step = _spacing(grid, axis, flux)
         terms.append((flux[here] - flux[_back(here, position)]) / step)
     total = -functools.reduce(operator.add, terms)
@@ -273,12 +262,13 @@ def _advect_spherical(
     )
     fe, fn = fluxes["x"], fluxes["y"]
     here = _written(grid, "open" if extends(scheme, bc) else wall)
-    plane = here[-2:]  # the cos(lat) arrays are 2-D
+    # the cos(lat) arrays are 2-D
+    plane = here[-2:]
     cos_t = _metric_like(grid._cos_lat("T"), fe)[plane]
     cos_v = _metric_like(grid._cos_lat("V"), fn)
     dlon, dlat, R = (_metric_like(m, fe) for m in (grid.dlon, grid.dlat, grid.R))
-    # -1/(R cos φ_T) [ (Fλ[i+1/2] - Fλ[i-1/2]) / dλ
-    #                + (cos φ_N Fφ[j+1/2] - cos φ_S Fφ[j-1/2]) / dφ ]
+    # -1/(R cos φ_T) [ (Fλ[i+½] - Fλ[i-½]) / dλ
+    #                + (cos φ_N Fφ[j+½] - cos φ_S Fφ[j-½]) / dφ ]
     du = (fe[here] - fe[_back(here, -1)]) / dlon
     dv = (
         cos_v[plane] * fn[here] - cos_v[_back(plane, -2)] * fn[_back(here, -2)]

@@ -54,58 +54,47 @@ def advect_vertical(
 ) -> Float[Array, "..."]:
     """The vertical part of the tendency of a tracer, ``-∂(w q)/∂z``, at T.
 
-    ``dq/dt[k] = -(w q̂[k+1/2] - w q̂[k-1/2]) / Δz``, with ``q̂`` the face values of
+    ``dq/dt[k] = −(w q̂[k+½] − w q̂[k−½]) / Δz``, with ``q̂`` the face values of
     ``q`` by ``scheme`` (:func:`reconstruct`). The horizontal part is
     :func:`advect`.
 
-    Parameters
-    ----------
-    q : CField or Float[Array, "*batch Nz Ny Nx"]
-        Cell averages at T, with one ghost level at the bottom and the top.
-    w : CField or Float[Array, "*batch Nz Ny Nx"]
-        The vertical velocity, at W: ``w[k]`` on the top face of ``T[k]``, so
-        ``w[0]`` is on the floor and ``w[Nz-2]`` on the lid. A velocity at T is
-        ``interpolate(w, grid, src="T", dst="W")`` inside, with ``w[0]`` for the
-        caller to set.
-    grid : CartesianCGrid3D or SphericalCGrid3D
-        The grid.
-    scheme : Scheme
-        Any of `gridax.schemes`.
-    mask : Mask3D, optional
-        The wet cells. Dry values are not read, no flux crosses a dry face, and
-        the tendency is zero on dry cells.
-    wall : {"closed", "open"}, default "closed"
-        ``"closed"``: no flux through the floor and the lid, whatever ``w``
-        is there. ``"open"``: their flux is first-order upwind of the ghost
-        levels, which the caller has filled.
-    bc : BC, optional
-        The condition of ``q`` at the bottom and the top, instead of ``wall``:
-        as many ghost levels as the scheme reads are filled from it, and the
-        flux through the floor and the lid is that of ``w`` there.
+    Args:
+        q: The tracer q, cell averages at T, with one ghost level at the bottom
+            and the top.
+        w: The vertical velocity w, at W: ``w[k]`` on the top face of ``T[k]``,
+            so ``w[0]`` is on the floor and ``w[Nz−2]`` on the lid. A velocity
+            at T is ``interpolate(w, grid, src="T", dst="W")`` inside, with
+            ``w[0]`` for the caller to set.
+        grid: A 3-D C-grid, ``CartesianCGrid3D`` or ``SphericalCGrid3D``.
+        scheme: Any of `gridax.schemes`.
+        mask: The wet cells, a 3-D mask, or None. Dry values are not read, no
+            flux crosses a dry face, and the tendency is zero on dry cells.
+        wall: ``"closed"`` (the default): no flux through the floor and the lid,
+            whatever ``w`` is there. ``"open"``: their flux is first-order upwind
+            of the ghost levels, which the caller has filled.
+        bc: The condition of ``q`` at the bottom and the top, a ``gridax.BC``,
+            or None, instead of ``wall``: as many ghost levels as the scheme
+            reads are filled from it, and the flux through the floor and the lid
+            is that of ``w`` there.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch Nz Ny Nx"]
-        At T, on every interior cell, with a zero ghost ring.
+    Returns:
+        The tendency at T, on every interior cell, with a zero ghost ring.
 
-    Raises
-    ------
-    TypeError
-        If ``scheme`` is not a scheme.
-    ValueError
-        If ``wall`` is unknown, or ``bc`` comes with an open wall or lacks a face.
-    NotImplementedError
-        If the grid is not a 3-D C-grid with a uniform z.
+    Raises:
+        TypeError: If ``scheme`` is not a scheme.
+        ValueError: If ``wall`` is unknown, or ``bc`` comes with an open wall or
+            lacks a face.
+        NotImplementedError: If the grid is not a 3-D C-grid with a uniform z.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> from gridax.schemes import Upwind
-    >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 4, 2.0, 2.0, 4.0)
-    >>> q = np.broadcast_to(np.arange(6.0)[:, None, None], grid.shape)
-    >>> w = np.ones(grid.shape)  # upwards
-    >>> gridax.advect_vertical(q, w, grid, scheme=Upwind(1))[:, 1, 1].tolist()
-    [0.0, -1.0, -1.0, -1.0, 3.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> from gridax.schemes import Upwind
+        >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 4, 2.0, 2.0, 4.0)
+        >>> q = np.broadcast_to(np.arange(6.0)[:, None, None], grid.shape)
+        >>> w = np.ones(grid.shape)  # upwards
+        >>> tend = gridax.advect_vertical(q, w, grid, scheme=Upwind(1))
+        >>> bool(np.allclose(tend[:, 1, 1], [0.0, -1.0, -1.0, -1.0, 3.0, 0.0]))
+        True
     """
     check_scheme(scheme)
     _check_wall(wall)
@@ -126,44 +115,33 @@ def diffuse_vertical(
 ) -> Float[Array, "..."]:
     """The vertical diffusion of a tracer, ``∂(κ ∂f/∂z)/∂z``, at T.
 
-    ``df/dt[k] = (κ ∂f/∂z[k+1/2] - κ ∂f/∂z[k-1/2]) / Δz[k]``, with ``κ`` the mean
+    ``df/dt[k] = (κ ∂f/∂z[k+½] − κ ∂f/∂z[k−½]) / Δz[k]``, with ``κ`` the mean
     of the two cells on each face. The horizontal part is :func:`diffuse`.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch Nz Ny Nx"]
-        The tracer, at T.
-    grid : grid
-        A 3-D C-grid; a stretched one has its own level thicknesses.
-    kappa : float, CField or Float[Array, "*batch Nz Ny Nx"]
-        The vertical diffusivity: a number, or a field at T.
-    mask : Mask3D, optional
-        The wet cells: no flux crosses a dry face, dry values are not read, and
-        the tendency is zero on dry cells.
-    wall : {"closed", "open"}, default "closed"
-        ``"closed"``: no flux through the floor and the lid. ``"open"``: their
-        flux is that of the ghost levels of ``f`` (and of a field ``kappa``),
-        which the caller has filled, so a surface flux enters there.
+    Args:
+        f: The tracer f, at T.
+        grid: A 3-D C-grid; a stretched one has its own level thicknesses.
+        kappa: The vertical diffusivity κ: a number, or a field at T.
+        mask: The wet cells, a 3-D mask, or None: no flux crosses a dry face,
+            dry values are not read, and the tendency is zero on dry cells.
+        wall: ``"closed"`` (the default): no flux through the floor and the lid.
+            ``"open"``: their flux is that of the ghost levels of ``f`` (and of a
+            field ``kappa``), which the caller has filled, so a surface flux
+            enters there.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch Nz Ny Nx"]
-        At T, on every interior cell, with a zero ghost ring.
+    Returns:
+        The tendency at T, on every interior cell, with a zero ghost ring.
 
-    Raises
-    ------
-    ValueError
-        If ``wall`` is unknown.
-    NotImplementedError
-        If the grid is not a 3-D C-grid.
+    Raises:
+        ValueError: If ``wall`` is unknown.
+        NotImplementedError: If the grid is not a 3-D C-grid.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 4, 2.0, 2.0, 4.0)
-    >>> z = np.broadcast_to(np.arange(6.0)[:, None, None], grid.shape)
-    >>> gridax.diffuse_vertical(z**2, grid, kappa=0.5)[:, 1, 1].tolist()
-    [0.0, 1.5, 1.0, 1.0, -3.5, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 4, 2.0, 2.0, 4.0)
+        >>> z = np.broadcast_to(np.arange(6.0)[:, None, None], grid.shape)
+        >>> gridax.diffuse_vertical(z**2, grid, kappa=0.5)[:, 1, 1].tolist()
+        [0.0, 1.5, 1.0, 1.0, -3.5, 0.0]
     """
     _check_wall(wall)
     return diffuse_vertical._impl(grid, f, kappa=kappa, mask=mask, wall=wall)
@@ -175,7 +153,7 @@ def _check_wall(wall: str) -> None:
 
 
 def _column(flux: Any, f: Any, grid: Any, mask: Any) -> Any:
-    """``(F[k+1/2] - F[k-1/2]) / Δz`` on the interior, zero elsewhere and on land."""
+    """``(F[k+½] − F[k−½]) / Δz`` on the interior, zero elsewhere and on land."""
     xp = namespace_of(flux, f)
     step = _spacing(grid, "z", flux)
     if np.ndim(step):
@@ -221,14 +199,14 @@ def _diffuse_vertical(grid: Any, f: Any, *, kappa: Any, mask: Any, wall: str) ->
     step = f[..., 1:, :, :] - f[..., :-1, :, :]  # [Nz-1]: f[k+1] - f[k]
     kappa = xp.asarray(kappa)
     if kappa.ndim >= 3:
-        # κ[k+1/2] = 1/2 (κ[k] + κ[k+1])
+        # κ[k+½] = ½ (κ[k] + κ[k+1])
         kappa = 0.5 * (kappa[..., 1:, :, :] + kappa[..., :-1, :, :])
     if mask is not None:
         # a difference is linear: zero here keeps a NaN out of the gradient too
         wet = mask.wet(at="W")[..., :-1, :, :]
         step = xp.where(wet, step, 0.0)
         kappa = xp.where(wet, kappa, 0.0) if kappa.ndim >= 3 else kappa
-    # F[k+1/2] = κ[k+1/2] (f[k+1] - f[k]) / Δz[k+1/2]
+    # F[k+½] = κ[k+½] (f[k+1] - f[k]) / Δz[k+½]
     between = _spacing(grid, "z", f, at="W")
     if np.ndim(between):
         between = between[:-1]

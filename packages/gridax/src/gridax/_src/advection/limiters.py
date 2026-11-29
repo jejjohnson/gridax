@@ -7,7 +7,7 @@ Each function takes the ratio of consecutive upwind differences
 and returns a limiter value φ(r) ∈ [0, 2] that blends between 1st-order
 upwind (φ = 0) and an anti-diffusive correction.
 
-TVD reconstruction at east face i+1/2:
+TVD reconstruction at east face i+½:
 
     Positive flow (u ≥ 0):
         r   = (h[i] − h[i−1]) / (h[i+1] − h[i])
@@ -17,12 +17,11 @@ TVD reconstruction at east face i+1/2:
         r   = (h[i+1] − h[i+2]) / (h[i] − h[i+1])
         h_R = h[i+1] + ½ φ(r) (h[i]   − h[i+1])
 
-References
-----------
-LeVeque, R. J., "Finite Volume Methods for Hyperbolic Problems", Cambridge,
-2002, §6.6.
-Sweby, P. K., "High resolution schemes using flux limiters for hyperbolic
-conservation laws", SIAM J. Numer. Anal. 21 (1984), 995-1011.
+References:
+    LeVeque, R. J., "Finite Volume Methods for Hyperbolic Problems", Cambridge,
+    2002, §6.6.
+    Sweby, P. K., "High resolution schemes using flux limiters for hyperbolic
+    conservation laws", SIAM J. Numer. Anal. 21 (1984), 995-1011.
 """
 
 from __future__ import annotations
@@ -47,15 +46,17 @@ def minmod(r: Float[Array, "..."]) -> Float[Array, "..."]:
     The most diffusive TVD limiter; uses only the minimum of the two
     consecutive slopes.  Equivalent to the most restrictive TVD limiter.
 
-    Parameters
-    ----------
-    r : array
-        Ratio of consecutive upwind differences.
+    Args:
+        r: The ratio of consecutive upwind differences r.
 
-    Returns
-    -------
-    array
-        Limiter values φ(r) ∈ [0, 1].
+    Returns:
+        The limiter values φ(r), in [0, 1].
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import minmod
+        >>> minmod(np.array([-1.0, 0.5, 2.0])).tolist()
+        [0.0, 0.5, 1.0]
     """
     xp = namespace_of(r)
     return xp.maximum(0.0, xp.minimum(1.0, r))
@@ -69,19 +70,21 @@ def van_leer(r: Float[Array, "..."]) -> Float[Array, "..."]:
     A smooth limiter that is symmetric around r = 1.  Returns 0 for r ≤ 0
     and approaches 2 for r → ∞.
 
-    Parameters
-    ----------
-    r : array
-        Ratio of consecutive upwind differences.
+    Args:
+        r: The ratio of consecutive upwind differences r.
 
-    Returns
-    -------
-    array
-        Limiter values φ(r) ∈ [0, 2).
+    Returns:
+        The limiter values φ(r), in [0, 2).
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import van_leer
+        >>> van_leer(np.array([-1.0, 1.0, 3.0])).tolist()
+        [0.0, 1.0, 1.5]
     """
     xp = namespace_of(r)
     # (r + |r|) / (1 + |r|) = 2a / (1 + a) with a = max(r, 0); a is capped at
-    # 1e20 (phi = 2 to all digits) so phi(inf) = 2, not inf / inf.
+    # 1e20 (φ = 2 to all digits) so φ(inf) = 2, not inf / inf.
     a = xp.clip(r, 0.0, 1e20)
     return 2.0 * a / (1.0 + a)
 
@@ -94,15 +97,17 @@ def superbee(r: Float[Array, "..."]) -> Float[Array, "..."]:
     The most compressive TVD limiter; produces the sharpest fronts but can
     introduce steepening artefacts on smooth solutions.
 
-    Parameters
-    ----------
-    r : array
-        Ratio of consecutive upwind differences.
+    Args:
+        r: The ratio of consecutive upwind differences r.
 
-    Returns
-    -------
-    array
-        Limiter values φ(r) ∈ [0, 2].
+    Returns:
+        The limiter values φ(r), in [0, 2].
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import superbee
+        >>> superbee(np.array([-1.0, 0.5, 1.5, 3.0])).tolist()
+        [0.0, 1.0, 1.5, 2.0]
     """
     xp = namespace_of(r)
     return xp.maximum(
@@ -120,15 +125,17 @@ def mc(r: Float[Array, "..."]) -> Float[Array, "..."]:
     and smoother than Minmod.  Sometimes called the MC limiter or
     Monotonized Central-difference limiter.
 
-    Parameters
-    ----------
-    r : array
-        Ratio of consecutive upwind differences.
+    Args:
+        r: The ratio of consecutive upwind differences r.
 
-    Returns
-    -------
-    array
-        Limiter values φ(r) ∈ [0, 2].
+    Returns:
+        The limiter values φ(r), in [0, 2].
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import mc
+        >>> mc(np.array([-1.0, 0.5, 1.0, 3.0])).tolist()
+        [0.0, 0.75, 1.0, 2.0]
     """
     xp = namespace_of(r)
     return xp.maximum(

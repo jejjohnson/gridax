@@ -20,19 +20,19 @@ else:
     Array = np.ndarray
 
 # Relative WENO floor (#243).  The weights are the textbook
-# ``g_k / (beta_k + eps)²`` with ``eps = eps_rel · Σβ``, a floor relative to
+# ``gₖ / (βₖ + ε)²`` with ``ε = ε_rel · ∑β``, a floor relative to
 # the stencil's own smoothness, so rescaling the field rescales the
 # reconstruction exactly.  They are evaluated on the normalised indicators
-# ``b_k = beta_k / Σβ`` (O(1), so nothing over- or underflows at any
-# amplitude, float32 included), with ``Σβ`` held out of the gradient: the
-# weights depend on the ratios ``beta_j / beta_k`` only (homogeneous of
+# ``bₖ = βₖ / ∑β`` (O(1), so nothing over- or underflows at any
+# amplitude, float32 included), with ``∑β`` held out of the gradient: the
+# weights depend on the ratios ``βⱼ / βₖ`` only (homogeneous of
 # degree 0), so by Euler's theorem that is exact.  A flat stencil
-# (``Σβ = 0``) gives the linear weights.
+# (``∑β = 0``) gives the linear weights.
 _WENO_EPS_REL = 1e-6
 
 
 def _normalised(betas: tuple[Array, ...], *extra: Array) -> list[Array]:
-    """``(*betas, *extra) / Σβ`` with ``Σβ`` held out of the gradient.
+    """``(*betas, *extra) / ∑β`` with ``∑β`` held out of the gradient.
 
     Exact (see above); ``extra`` carries WENO-Z's ``tau``, a difference of
     indicators that scales like them.
@@ -48,8 +48,8 @@ class _WenoTables(NamedTuple):
     """The linear parts of one WENO scheme, from Layer 0 (``gridax.stencils``)."""
 
     coeffs: tuple[tuple[float, ...], ...]  # one cell-average stencil per sub-stencil
-    betas: tuple[np.ndarray, ...]  # Jiang-Shu matrices, beta_k = q^T B_k q
-    weights: tuple[float, ...]  # the optimal (linear) weights g_k
+    betas: tuple[np.ndarray, ...]  # Jiang-Shu matrices, βₖ = qᵀ Bₖ q
+    weights: tuple[float, ...]  # the optimal (linear) weights gₖ
 
 
 @functools.cache
@@ -104,7 +104,7 @@ def _weno_reconstruct(
         _smoothness_indicator(beta_matrix, stencil)
         for beta_matrix, stencil in zip(beta_matrices, stencils, strict=True)
     ]
-    # alpha_k = g_k / (b_k + eps_rel)², b_k = beta_k / Σβ
+    # αₖ = gₖ / (bₖ + ε_rel)², bₖ = βₖ / ∑β
     alphas = [
         weight / (b + _WENO_EPS_REL) ** 2
         for weight, b in zip(linear_weights, _normalised(tuple(betas)), strict=True)
@@ -119,7 +119,7 @@ def _weno_reconstruct(
     )
 
 
-#: The weights of WENO-Z's global indicator ``tau = |sum_k t_k beta_k|``, by
+#: The weights of WENO-Z's global indicator ``τ = |∑ₖ tₖ βₖ|``, by
 #: the number of sub-stencils.
 _TAU: dict[int, tuple[int, ...]] = {
     2: (1, -1),
@@ -136,29 +136,24 @@ def weno_kernel(
     """The WENO face value of any odd order, generated from Layer 0.
 
     ``r = (order + 1) / 2`` sub-stencils of ``r`` cells, with the face values
-    ``q_k`` of their cell averages, the smoothness ``beta_k = q^T B_k q`` and the
-    weights ``g_k`` whose combination is the upwind value of order ``2 r - 1``
-    (``_weno_tables``). With ``b_k = beta_k / sum beta`` and the floor ``eps``::
+    ``q_k`` of their cell averages, the smoothness ``βₖ = qᵀ Bₖ q`` and the
+    weights ``gₖ`` whose combination is the upwind value of order ``2r − 1``
+    (``_weno_tables``). With ``bₖ = βₖ / ∑β`` and the floor ``ε``::
 
-        "js"    alpha_k = g_k / (eps + b_k)^2
-        "z"     alpha_k = g_k (1 + (tau / (eps + b_k))^2)
+        "js"    αₖ = gₖ / (ε + bₖ)²
+        "z"     αₖ = gₖ (1 + (τ / (ε + bₖ))²)
 
-    ``tau`` is the modulus of the combination of the ``beta_k`` that vanishes
+    ``τ`` is the modulus of the combination of the ``βₖ`` that vanishes
     to the highest order on smooth data (``_TAU``).
 
-    Parameters
-    ----------
-    order : int
-        Odd, at least 3; at most 9 for ``"z"``.
-    bias : {"left", "right"}
-        The upwind side.
-    variant : {"js", "z"}
-        Jiang-Shu or WENO-Z.
+    Args:
+        order: Odd, at least 3; at most 9 for ``"z"``.
+        bias: The upwind side, ``"left"`` or ``"right"``.
+        variant: Jiang-Shu (``"js"``, the default) or WENO-Z (``"z"``).
 
-    Returns
-    -------
-    Callable
-        ``order`` cell values, in order → the face value.
+    Returns:
+        A callable of ``order`` cell values, in order, that returns the face
+        value.
     """
     r = (order + 1) // 2
     # The matrices annihilate constants, so the reconstructed cell may be taken
@@ -207,6 +202,14 @@ def weno_3pts(qm: Array, q0: Array, qp: Array) -> Array:
 
     Efficient Implementation of Weighted ENO Schemes, Jiang and Shu,
     Journal of Computation Physics 126, 202–228 (1996)
+
+    Examples:
+        A linear profile q = x, with the cells at x = -1, 0 and 1, gives the
+        face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_3pts
+        >>> round(float(weno_3pts(-1.0, 0.0, 1.0)), 12)
+        0.5
     """
 
     qi1 = -1.0 / 2.0 * qm + 3.0 / 2.0 * q0
@@ -233,6 +236,14 @@ def weno_3pts_improved(qm: Array, q0: Array, qp: Array) -> Array:
 
     An improved weighted essentially non-oscillatory scheme for hyperbolic
     conservation laws, Borges et al, Journal of Computational Physics 227 (2008).
+
+    Examples:
+        A linear profile q = x, with the cells at x = -1, 0 and 1, gives the
+        face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_3pts_improved
+        >>> round(float(weno_3pts_improved(-1.0, 0.0, 1.0)), 12)
+        0.5
     """
     xp = namespace_of(qm, q0, qp)
 
@@ -261,6 +272,14 @@ def weno_5pts(qmm: Array, qm: Array, q0: Array, qp: Array, qpp: Array) -> Array:
 
     Efficient Implementation of Weighted ENO Schemes, Jiang and Shu,
     Journal of Computation Physics 126, 202–228 (1996)
+
+    Examples:
+        A linear profile q = x, with the cells at x = -2, -1, 0, 1 and 2, gives
+        the face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_5pts
+        >>> round(float(weno_5pts(-2.0, -1.0, 0.0, 1.0, 2.0)), 12)
+        0.5
     """
     qi1 = 1.0 / 3.0 * qmm - 7.0 / 6.0 * qm + 11.0 / 6.0 * q0
     qi2 = -1.0 / 6.0 * qm + 5.0 / 6.0 * q0 + 1.0 / 3.0 * qp
@@ -292,6 +311,14 @@ def weno_5pts_improved(
 
     An improved weighted essentially non-oscillatory scheme for hyperbolic
     conservation laws, Borges et al, Journal of Computational Physics 227 (2008)
+
+    Examples:
+        A linear profile q = x, with the cells at x = -2, -1, 0, 1 and 2, gives
+        the face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_5pts_improved
+        >>> round(float(weno_5pts_improved(-2.0, -1.0, 0.0, 1.0, 2.0)), 12)
+        0.5
     """
     xp = namespace_of(qmm, qm, q0, qp, qpp)
 
@@ -326,6 +353,14 @@ def weno_3pts_right(q0: Array, qp: Array, qpp: Array) -> Array:
     Uses sub-stencils {q0, qp} and {qp, qpp} with reversed optimal weights.
 
     Jiang and Shu, J. Comput. Phys. 126, 202–228 (1996), Section 2.3.
+
+    Examples:
+        A linear profile q = x, with the cells at x = 0, 1 and 2, gives the face
+        value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_3pts_right
+        >>> round(float(weno_3pts_right(0.0, 1.0, 2.0)), 12)
+        0.5
     """
 
     qi1 = 0.5 * (q0 + qp)
@@ -349,6 +384,14 @@ def weno_3pts_improved_right(q0: Array, qp: Array, qpp: Array) -> Array:
     q0--x--qp-----qpp
 
     Borges et al, J. Comput. Phys. 227 (2008).
+
+    Examples:
+        A linear profile q = x, with the cells at x = 0, 1 and 2, gives the face
+        value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_3pts_improved_right
+        >>> round(float(weno_3pts_improved_right(0.0, 1.0, 2.0)), 12)
+        0.5
     """
     xp = namespace_of(q0, qp, qpp)
 
@@ -377,9 +420,17 @@ def weno_5pts_right(qm: Array, q0: Array, qp: Array, qpp: Array, qppp: Array) ->
     the right (upwind for negative velocity).
 
     Jiang and Shu, J. Comput. Phys. 126, 202–228 (1996), Section 2.3.
+
+    Examples:
+        A linear profile q = x, with the cells at x = -1, 0, 1, 2 and 3, gives
+        the face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_5pts_right
+        >>> round(float(weno_5pts_right(-1.0, 0.0, 1.0, 2.0, 3.0)), 12)
+        0.5
     """
 
-    # Candidate reconstructions at face q0+1/2
+    # Candidate reconstructions at face q0+½
     qi1 = 1.0 / 3.0 * qppp - 7.0 / 6.0 * qpp + 11.0 / 6.0 * qp
     qi2 = -1.0 / 6.0 * qpp + 5.0 / 6.0 * qp + 1.0 / 3.0 * q0
     qi3 = 1.0 / 3.0 * qp + 5.0 / 6.0 * q0 - 1.0 / 6.0 * qm
@@ -408,6 +459,14 @@ def weno_5pts_improved_right(
     qm-----q0--x--qp----qpp---qppp
 
     Borges et al, J. Comput. Phys. 227 (2008).
+
+    Examples:
+        A linear profile q = x, with the cells at x = -1, 0, 1, 2 and 3, gives
+        the face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_5pts_improved_right
+        >>> round(float(weno_5pts_improved_right(-1.0, 0.0, 1.0, 2.0, 3.0)), 12)
+        0.5
     """
     xp = namespace_of(qm, q0, qp, qpp, qppp)
 
@@ -447,6 +506,14 @@ def weno_7pts(
 
     Efficient finite-volume WENO-7 reconstruction using Jiang-Shu
     smoothness indicators.
+
+    Examples:
+        A linear profile q = x, with the cells at x = -3, -2, ..., 3, gives the
+        face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_7pts
+        >>> round(float(weno_7pts(-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0)), 12)
+        0.5
     """
     stencils = (
         (qmmm, qmm, qm, q0),
@@ -475,6 +542,15 @@ def weno_9pts(
 
     Efficient finite-volume WENO-9 reconstruction using Jiang-Shu
     smoothness indicators.
+
+    Examples:
+        A linear profile q = x, with the cells at x = -4, -3, ..., 4, gives the
+        face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_9pts
+        >>> args = [float(x) for x in range(-4, 5)]
+        >>> round(float(weno_9pts(*args)), 12)
+        0.5
     """
     stencils = (
         (qmmmm, qmmm, qmm, qm, q0),
@@ -500,11 +576,20 @@ def weno_7pts_right(
 
     qmm----qm-----q0--x--qp----qpp---qppp--qpppp
 
-    Uses cells {q_{i-2}..q_{i+4}} for right-biased (negative-flow) WENO-7
+    Uses cells {q[i−2] … q[i+4]} for right-biased (negative-flow) WENO-7
     reconstruction.  Sub-stencil coefficients, optimal weights, and smoothness
     indicators are the mirror of the left-biased formulas.
 
     Jiang and Shu, J. Comput. Phys. 126, 202–228 (1996), Section 2.3.
+
+    Examples:
+        A linear profile q = x, with the cells at x = -2, -1, ..., 4, gives the
+        face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_7pts_right
+        >>> args = [float(x) for x in range(-2, 5)]
+        >>> round(float(weno_7pts_right(*args)), 12)
+        0.5
     """
     stencils = (
         (qmm, qm, q0, qp),
@@ -531,11 +616,20 @@ def weno_9pts_right(
 
     qmmm---qmm----qm-----q0--x--qp----qpp---qppp--qpppp-qppppp
 
-    Uses cells {q_{i-3}..q_{i+5}} for right-biased (negative-flow) WENO-9
+    Uses cells {q[i−3] … q[i+5]} for right-biased (negative-flow) WENO-9
     reconstruction.  Sub-stencil coefficients, optimal weights, and smoothness
     indicators are the mirror of the left-biased formulas.
 
     Jiang and Shu, J. Comput. Phys. 126, 202–228 (1996), Section 2.3.
+
+    Examples:
+        A linear profile q = x, with the cells at x = -3, -2, ..., 5, gives the
+        face value at x = ½:
+
+        >>> from gridax.advection.kernels import weno_9pts_right
+        >>> args = [float(x) for x in range(-3, 6)]
+        >>> round(float(weno_9pts_right(*args)), 12)
+        0.5
     """
     stencils = (
         (qmmm, qmm, qm, q0, qp),

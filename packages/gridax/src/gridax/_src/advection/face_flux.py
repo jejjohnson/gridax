@@ -22,63 +22,52 @@ def rusanov_flux(
     axis: int = -1,
     eps: float = 1e-8,
 ) -> Float[Array, "..."]:
-    r"""Local Lax--Friedrichs (Rusanov) numerical flux at faces along ``axis``.
+    """Local Lax--Friedrichs (Rusanov) numerical flux at faces along ``axis``.
 
     For a conserved scalar ``q`` advected at face-normal velocity ``a``, the
     Rusanov flux at the face between two adjacent cells is
 
-    .. math::
-
-        F = \tfrac12\, a\, (q_L + q_R) - \tfrac12\, |a|_\varepsilon\, (q_R - q_L),
-        \qquad |a|_\varepsilon = \sqrt{a^2 + \varepsilon^2},
+        F = ½ a (q_L + q_R) − ½ |a|_ε (q_R − q_L),   |a|_ε = √(a² + ε²),
 
     where ``q_L``/``q_R`` are the cell values on either side of the face.  The
-    dissipation term :math:`\tfrac12 |a| (q_R - q_L)` makes the flux monotone
+    dissipation term ½ |a| (q_R − q_L) makes the flux monotone
     (first-order, no reconstruction).  This is the standard robust, AD-friendly
     fallback for the continuity/height flux: unlike WENO it has no nonlinear
     smoothness weights, so its adjoint stays well-conditioned.
 
     The absolute value uses the smooth surrogate :func:`smooth_abs`
-    (:math:`\sqrt{a^2 + \varepsilon^2}`) so the dissipation term is
+    (√(a² + ε²)) so the dissipation term is
     differentiable at ``a = 0``.  Pass ``eps=0`` to recover the exact textbook
     flux with a hard :func:`jax.numpy.abs` (non-smooth at ``a = 0``).
 
-    Parameters
-    ----------
-    q : Float[Array, "..."]
-        Cell-centred scalar (e.g. layer thickness on the h-grid), including
-        any ghost ring.  Reconstructed left/right values are the adjacent
-        cells along ``axis``.
-    a : Float[Array, "..."]
-        Face-normal advecting velocity sampled at the ``N - 1`` faces along
-        ``axis`` (i.e. broadcastable to ``q`` with one fewer element along
-        ``axis``).  Following the MASSH convention, ``a`` already lives on the
-        faces; no interpolation is performed here.
-    axis : int, optional
-        Axis along which to take the flux.  Default ``-1`` (x / east faces);
-        use ``-2`` for y / north faces.
-    eps : float, optional
-        Smoothing floor for ``|a|``.  ``eps > 0`` (default ``1e-8``) gives the
-        AD-safe variant; ``eps == 0`` gives the exact non-smooth flux.
+    Args:
+        q: The conserved scalar q, cell-centred (e.g. layer thickness on the
+            h-grid), including any ghost ring.  Reconstructed left/right values
+            are the adjacent cells along ``axis``.
+        a: The face-normal advecting velocity a, sampled at the ``N − 1`` faces
+            along ``axis`` (i.e. broadcastable to ``q`` with one fewer element
+            along ``axis``).  Following the MASSH convention, ``a`` already
+            lives on the faces; no interpolation is performed here.
+        axis: Axis along which to take the flux.  Default ``-1`` (x / east
+            faces); use ``-2`` for y / north faces.
+        eps: Smoothing floor ε for ``|a|``.  ``eps > 0`` (default ``1e-8``) gives
+            the AD-safe variant; ``eps == 0`` gives the exact non-smooth flux.
 
-    Returns
-    -------
-    Float[Array, "..."]
-        Numerical flux on the ``N - 1`` interior faces along ``axis``.  This is
-        a reduced-shape array (one fewer element along ``axis``), **not** a full
-        ghost-padded C-grid field, so :func:`divergence` (which expects full
+    Returns:
+        The numerical flux on the ``N − 1`` interior faces along ``axis``.  This
+        is a reduced-shape array (one fewer element along ``axis``), **not** a
+        full ghost-padded C-grid field, so :func:`divergence` (which expects full
         ``[Ny, Nx]`` inputs) does not apply to it directly — take the divergence
         by differencing the faces along the same axis instead.
 
-    Examples
-    --------
-    >>> import jax.numpy as jnp
-    >>> from gridax import rusanov_flux
-    >>> h = jnp.ones((6, 6))
-    >>> u = jnp.ones((6, 5))  # face-normal velocity on the 5 x-faces
-    >>> fx = rusanov_flux(h, u, axis=-1)
-    >>> fx.shape
-    (6, 5)
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from gridax import rusanov_flux
+        >>> h = jnp.ones((6, 6))
+        >>> u = jnp.ones((6, 5))  # face-normal velocity on the 5 x-faces
+        >>> fx = rusanov_flux(h, u, axis=-1)
+        >>> fx.shape
+        (6, 5)
     """
     xp = namespace_of(q, a)
     ndim = q.ndim
