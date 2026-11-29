@@ -1,11 +1,12 @@
 """One axis-generic face flux (Layer 1) and the canonical ``reconstruct``.
 
-``face_flux(q, u, axis=..., scheme=...)`` is the advective flux ``F[i+1/2] =
-q[i+1/2] u[i+1/2]`` on the faces along ``axis`` of a C-grid array with one
+``face_flux(q, u, axis=..., scheme=...)`` is the advective flux ``F[i+½] =
+q[i+½] u[i+½]`` on the faces along ``axis`` of a C-grid array with one
 ghost ring, on bare arrays. The face value comes from the widest tier of
 ``scheme`` that fits: inside the array, and with ``mask`` on wet cells too.
 Upwind reconstructions narrow at a wall rather than shift, so they never read a
-cell downwind of the face. :func:`reconstruct` and :func:`~gridax.advect` call this function.
+cell downwind of the face. :func:`reconstruct` and :func:`~gridax.advect` call this
+function.
 """
 
 from __future__ import annotations
@@ -75,45 +76,35 @@ def reconstruct(
     """The advective flux ``q̂ u`` on the faces along ``axis``.
 
     ``q̂`` is the face value of the cell averages ``q`` by ``scheme``. For flow
-    towards ``+axis`` the face ``i + 1/2`` takes the cells ``i + lo … i + hi``
+    towards ``+axis`` the face ``i + ½`` takes the cells ``i + lo … i + hi``
     of the widest tier of the scheme that fits, and for flow towards ``-axis``
     their mirror; a scheme that is not upwinded takes the same cells for
     either. A tier fits if its cells are inside the array, or ``bc`` says what
     is outside it, and, with ``mask``, wet; so no face reads a dry cell, and a
     face between two wet cells always has a flux.
 
-    Parameters
-    ----------
-    q : CField or Float[Array, "*batch *grid"]
-        Cell averages at T, with one ghost ring.
-    u : CField or Float[Array, "*batch *grid"]
-        The velocity normal to the faces: at U for x, V for y, W for z.
-    grid : grid
-        A C-grid. The metric does not enter.
-    axis : str
-        One of ``grid.axes``.
-    scheme : Scheme
-        Any of `gridax.schemes`.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        The wet cells.
-    bc : BC, optional
-        The condition of ``q`` on the faces normal to ``axis``. The ghost ring
-        of ``q`` is filled from it, and as many layers beyond as the widest
-        tier reads, so every face takes that tier.
+    Args:
+        q: The cell averages q at T, with one ghost ring.
+        u: The velocity u normal to the faces: at U for x, V for y, W for z.
+        grid: A C-grid. The metric does not enter.
+        axis: One of ``grid.axes``.
+        scheme: Any of `gridax.schemes`.
+        mask: The wet cells, a mask of the grid's rank, or None.
+        bc: The condition of ``q`` on the faces normal to ``axis``, a
+            ``gridax.BC``, or None. The ghost ring of ``q`` is filled from it,
+            and as many layers beyond as the widest tier reads, so every face
+            takes that tier.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         The flux, at U, V or W, with a zero ghost ring.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> from gridax.schemes import Upwind
-    >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
-    >>> q, u = np.arange(6.0), np.ones(6)
-    >>> gridax.reconstruct(q, u, grid, axis="x", scheme=Upwind(1)).tolist()
-    [0.0, 1.0, 2.0, 3.0, 4.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> from gridax.schemes import Upwind
+        >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
+        >>> q, u = np.arange(6.0), np.ones(6)
+        >>> gridax.reconstruct(q, u, grid, axis="x", scheme=Upwind(1)).tolist()
+        [0.0, 1.0, 2.0, 3.0, 4.0, 0.0]
     """
     check_scheme(scheme)
     _, edges, _ = policies(scheme, bc, edges="narrow", dry="narrow")
@@ -196,7 +187,7 @@ def axis_flux(
         extra = max(halo - grid.ghost, 1)
         q = extend(q, grid, around, point_stagger("T"), [axis], extra)
         if isinstance(around.faces[axis][0], Periodic):
-            # the two seam faces are one: F[1/2] = F[N-3/2], whatever the
+            # the two seam faces are one: F[½] = F[N-3/2], whatever the
             # caller's ghost face holds
             u = extend(
                 u, grid, wrapping([axis]), point_stagger(_FACES[axis]), [axis], extra
@@ -299,30 +290,21 @@ def face_flux(
 ) -> Float[Array, "*field"]:
     """The advective flux ``q_face * u`` on the faces along ``axis``, on arrays.
 
-        F[i+1/2] = u[i+1/2] * R+(q[i+lo .. i+hi])        u[i+1/2] >= 0
-                 = u[i+1/2] * R-(q[i+1-hi .. i+1-lo])    u[i+1/2] <  0
+        F[i+½] = u[i+½] × R+(q[i+lo … i+hi])        u[i+½] ≥ 0
+               = u[i+½] × R-(q[i+1−hi … i+1−lo])    u[i+½] < 0
 
-    Parameters
-    ----------
-    q : Float[Array, "*field"]
-        Cell averages at T points, with one ghost ring on every spatial axis.
-    u : Float[Array, "*field"]
-        The velocity normal to the faces along ``axis``, on ``q``'s shape.
-    axis : int
-        The axis of the faces, of the array.
-    scheme : Scheme
-        Any of `gridax.schemes`.
-    rank : int, optional
-        The number of spatial axes, the last ones; all of them by default.
-    hierarchy : dict, optional
-        The adaptive masks of the tiers of an upwinded scheme
-        (`hierarchy_of`).
-    wet : Float[Array, "*spatial"], optional
-        The wet cells, for a scheme that is not upwinded.
+    Args:
+        q: The cell averages q at T points, with one ghost ring on every spatial
+            axis.
+        u: The velocity u normal to the faces along ``axis``, on ``q``'s shape.
+        axis: The axis of the faces, of the array.
+        scheme: Any of `gridax.schemes`.
+        rank: The number of spatial axes, the last ones; all of them by default.
+        hierarchy: The adaptive masks of the tiers of an upwinded scheme
+            (`hierarchy_of`), or None.
+        wet: The wet cells, for a scheme that is not upwinded, or None.
 
-    Returns
-    -------
-    Float[Array, "*field"]
+    Returns:
         The flux on the faces along ``axis``, with a zero ghost ring.
     """
     rank = q.ndim if rank is None else rank
@@ -348,7 +330,7 @@ def face_flux(
 def _faces(
     xp: Any, q: Array, tiers: tuple[Tier, ...], sides: tuple[str, ...]
 ) -> dict[str, Array]:
-    """Face values ``i + 1/2``, ``i = 1 .. N-2``, along the last axis, by upwind side.
+    """Face values ``i + ½``, ``i = 1 … N−2``, along the last axis, by upwind side.
 
     Each face takes the first (widest) tier whose cells are in ``[0, N-1]``.
     Each tier is called once for all of its faces, and a narrower tier at the
@@ -383,7 +365,7 @@ def _faces(
 
 
 def _plan(size: int, tiers: tuple[Tier, ...], upwind: str) -> dict[int, list[int]]:
-    """The faces ``i = 1 .. N-2`` of each tier: the first whose cells fit."""
+    """The faces ``i = 1 … N−2`` of each tier: the first whose cells fit."""
     faces: dict[int, list[int]] = {}
     for i in range(1, size - 1):
         fits = [
@@ -415,7 +397,7 @@ def _cells(xp: Any, q: Array, at: list[int], lo: int, hi: int) -> list[Array]:
 def _in_order(
     xp: Any, plan: dict[int, list[int]], values: dict[int, Array], size: int
 ) -> Array:
-    """The values of the tiers as one array of the faces ``i = 1 .. N-2``."""
+    """The values of the tiers as one array of the faces ``i = 1 … N−2``."""
     if len(values) == 1:
         return next(iter(values.values()))
     where = {i: (k, p) for k, at in plan.items() for p, i in enumerate(at)}
@@ -434,7 +416,7 @@ def _in_order(
 
 
 def _reads(tier: Tier, upwind: str) -> tuple[int, int]:
-    """The cells the face ``i + 1/2`` reads, relative to ``i``."""
+    """The cells the face ``i + ½`` reads, relative to ``i``."""
     if upwind == "left":
         return tier.lo, tier.hi
     return 1 - tier.hi, 1 - tier.lo
@@ -478,7 +460,7 @@ def _masked_fixed(
     size = q.shape[position]
 
     def cells(offset: int) -> Array:
-        """Whether cell ``i + offset`` is wet, per face ``i + 1/2``."""
+        """Whether cell ``i + offset`` is wet, per face ``i + ½``."""
         return padded[..., reach + offset : reach + offset + size]
 
     flux = xp.zeros_like(xp.moveaxis(q, position, -1))

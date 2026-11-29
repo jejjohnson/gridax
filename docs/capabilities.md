@@ -85,7 +85,7 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 |---|---|---|
 | `biharmonic` | function | The biharmonic diffusion of a tracer, ``-κ₄ ∇²(∇²f)``, at T. |
 | `diffuse` | function | The harmonic diffusion of a tracer, ``∇·(κ∇f)``, at T. |
-| `diffusive_fluxes` | function | The fluxes whose divergence is `diffuse`, ``κ δₓf`` and ``κ δᵧf``. |
+| `diffusive_fluxes` | function | The fluxes whose divergence is `diffuse`, ``κ δₓf`` and ``κ δ_y f``. |
 
 #### `CField` — an array with named dims and the point of the grid it sits on (`gridax._src.fields.cfield`)
 
@@ -454,13 +454,13 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 
 | Name | Kind | What it does |
 |---|---|---|
-| `linear_2pts` | function | 2-point centred reconstruction at face i+1/2. |
-| `linear_3pts_left` | function | 3-point left-biased reconstruction at face i+1/2. |
-| `linear_3pts_right` | function | 3-point right-biased reconstruction at face i+1/2. |
-| `linear_4pts` | function | 4-point centred reconstruction at face i+1/2. |
-| `linear_5pts_left` | function | 5-point left-biased reconstruction at face i+1/2. |
-| `linear_5pts_right` | function | 5-point right-biased reconstruction at face i+1/2. |
-| `linear_6pts` | function | 6-point centred reconstruction at face i+1/2. |
+| `linear_2pts` | function | 2-point centred reconstruction at face i+½. |
+| `linear_3pts_left` | function | 3-point left-biased reconstruction at face i+½. |
+| `linear_3pts_right` | function | 3-point right-biased reconstruction at face i+½. |
+| `linear_4pts` | function | 4-point centred reconstruction at face i+½. |
+| `linear_5pts_left` | function | 5-point left-biased reconstruction at face i+½. |
+| `linear_5pts_right` | function | 5-point right-biased reconstruction at face i+½. |
+| `linear_6pts` | function | 6-point centred reconstruction at face i+½. |
 
 #### weno (`gridax._src.advection.weno`)
 
