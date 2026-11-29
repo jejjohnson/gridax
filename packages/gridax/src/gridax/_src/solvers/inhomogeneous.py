@@ -3,29 +3,21 @@
 Provides the building blocks for solving elliptic PDEs with prescribed
 (non-zero) values at boundary cells and/or sparse interior locations:
 
-Where the known values sit
---------------------------
 The prescribed values live on the **coast ring**: the dry cells 4-adjacent
 to a wet cell.  That is where :func:`~gridax.solvers.masked_laplacian` (and so
 ``method="cg"``) puts its homogeneous Dirichlet wall -- for ψ on the X points
 of a ``Mask2D.wet(at="X", kind="strict")`` mask, the C-grid wall nodes.  Every wet
 cell stays an unknown unless ``known_mask`` pins it.
 
-Primitives
-----------
-:func:`coast_ring` — the dry cells adjacent to at least one wet cell (where
-the known values sit).
+:func:`coast_ring` gives the dry cells adjacent to at least one wet cell (where
+the known values sit), and :func:`boundary_ring` gives the inner boundary ring
+(wet cells adjacent to at least one dry cell).
 
-:func:`boundary_ring` — the inner boundary ring (wet cells adjacent to at
-least one dry cell).
+:class:`SolveDomain` bundles all derived masks (coast ring, all-known
+cells, effective solve domain) from a user mask and an optional known_mask.
 
-Operator API
-------------
-:class:`SolveDomain` — bundles all derived masks (coast ring, all-known
-cells, effective solve domain) from a user mask + optional known_mask.
-
-:class:`KnownValueLifting` — pre/post-processing wrapper for the lifting
-trick.  Sandwiches any solver with RHS correction and reconstruction.
+:class:`KnownValueLifting` is the pre/post-processing wrapper for the lifting
+trick.  It sandwiches any solver with RHS correction and reconstruction.
 """
 
 from __future__ import annotations
@@ -50,15 +42,22 @@ def boundary_ring(mask: Float[Array, "Ny Nx"]) -> Bool[Array, "Ny Nx"]:
     JIT-compatible but intended for offline (one-shot) use — the mask
     is typically fixed at setup time.
 
-    Parameters
-    ----------
-    mask : Float[Array, "Ny Nx"] or Bool[Array, "Ny Nx"]
-        Binary wet/dry mask (1 / True = wet, 0 / False = dry).
+    Args:
+        mask: The binary wet/dry mask of shape [Ny, Nx]: 1 or True is wet, and
+            0 or False is dry.
 
-    Returns
-    -------
-    Bool[Array, "Ny Nx"]
-        True at wet cells that neighbor at least one dry cell.
+    Returns:
+        A boolean array of shape [Ny, Nx], True at wet cells that neighbour at
+        least one dry cell.
+
+    Examples:
+        In a 3 by 3 wet block inside a dry frame, the centre cell is not on the
+        inner ring and the corner cells are:
+
+        >>> import jax.numpy as jnp
+        >>> mask = jnp.zeros((5, 5), dtype=bool).at[1:4, 1:4].set(True)
+        >>> bool(boundary_ring(mask)[2, 2]), bool(boundary_ring(mask)[1, 1])
+        (False, True)
     """
     wet = mask > 0.5
     dry = ~wet
@@ -66,10 +65,14 @@ def boundary_ring(mask: Float[Array, "Ny Nx"]) -> Bool[Array, "Ny Nx"]:
     padded_dry = jnp.pad(dry, pad_width=1, mode="constant", constant_values=False)
     # adjacent_to_dry[j, i] = dry[j+1, i] | dry[j-1, i] | dry[j, i+1] | dry[j, i-1]
     adjacent_to_dry = (
-        padded_dry[2:, 1:-1]  # dry[j+1, i]  (north neighbour)
-        | padded_dry[:-2, 1:-1]  # dry[j-1, i]  (south neighbour)
-        | padded_dry[1:-1, 2:]  # dry[j, i+1]  (east neighbour)
-        | padded_dry[1:-1, :-2]  # dry[j, i-1]  (west neighbour)
+        # dry[j+1, i]  (north neighbour)
+        padded_dry[2:, 1:-1]
+        # dry[j-1, i]  (south neighbour)
+        | padded_dry[:-2, 1:-1]
+        # dry[j, i+1]  (east neighbour)
+        | padded_dry[1:-1, 2:]
+        # dry[j, i-1]  (west neighbour)
+        | padded_dry[1:-1, :-2]
     )
     return wet & adjacent_to_dry
 
@@ -86,26 +89,22 @@ def coast_ring(mask: Float[Array, "Ny Nx"]) -> Bool[Array, "Ny Nx"]:
     Uses pad-then-slice (cells outside the array count as dry), so it never
     wraps around.
 
-    Parameters
-    ----------
-    mask : Float[Array, "Ny Nx"] or Bool[Array, "Ny Nx"]
-        Binary wet/dry mask (1 / True = wet, 0 / False = dry).
+    Args:
+        mask: The binary wet/dry mask of shape [Ny, Nx]: 1 or True is wet, and
+            0 or False is dry.
 
-    Returns
-    -------
-    Bool[Array, "Ny Nx"]
-        True at dry cells that neighbour at least one wet cell.
+    Returns:
+        A boolean array of shape [Ny, Nx], True at dry cells that neighbour at
+        least one wet cell.
 
-    Examples
-    --------
-    >>> import jax.numpy as jnp
-    >>> mask = jnp.zeros((5, 5), dtype=bool).at[1:-2, 1:-2].set(True)
-    >>> coast_ring(mask).astype(int)[:, :4]
-    Array([[0, 1, 1, 0],
-           [1, 0, 0, 1],
-           [1, 0, 0, 1],
-           [0, 1, 1, 0],
-           [0, 0, 0, 0]], dtype=int32)
+    Examples:
+        The dry frame around a 3 by 3 wet block is the coast ring, and the
+        corners of the frame are not in it:
+
+        >>> import jax.numpy as jnp
+        >>> mask = jnp.zeros((5, 5), dtype=bool).at[1:-2, 1:-2].set(True)
+        >>> coast_ring(mask).astype(int)[:, :4].tolist()
+        [[0, 1, 1, 0], [1, 0, 0, 1], [1, 0, 0, 1], [0, 1, 1, 0], [0, 0, 0, 0]]
     """
     wet = jnp.asarray(mask) > 0.5
     # coast = the inner ring of the dry set: dry cells 4-adjacent to a wet one
@@ -129,27 +128,37 @@ class SolveDomain(eqx.Module):
         all_known = coast_ring | (known_mask & wet)
         effective_mask = wet & ~known_mask
 
-    Parameters
-    ----------
-    mask : Float[Array, "Ny Nx"] or Mask2D
-        Binary wet/dry mask (1 = wet, 0 = dry).  A :class:`Mask2D` gives its
-        ψ (X-point) mask ``xy_corner_strict``.
-    known_mask : Bool[Array, "Ny Nx"] or None
-        Locations of additional known values (e.g., sparse interior
-        observations).  Merged with the coast ring.
+    Args:
+        mask: The binary wet/dry mask of shape [Ny, Nx], 1 for wet and 0 for
+            dry, or a Mask2D. A Mask2D gives its ψ (X-point) mask
+            ``xy_corner_strict``.
+        known_mask: The boolean locations of additional known values (e.g.
+            sparse interior observations), of shape [Ny, Nx], or None. They
+            are merged with the coast ring.
 
-    Attributes
-    ----------
-    wet_mask : Bool[Array, "Ny Nx"]
-        The wet cells.
-    coast_ring : Bool[Array, "Ny Nx"]
-        Dry cells adjacent to a wet cell, where the boundary values sit.
-    boundary_ring : Bool[Array, "Ny Nx"]
-        Wet cells adjacent to a dry cell (informational; they are unknowns).
-    all_known : Bool[Array, "Ny Nx"]
-        Cells whose value is prescribed.
-    effective_mask : Bool[Array, "Ny Nx"]
-        Wet cells that are solved for.
+    Attributes:
+        wet_mask: The wet cells.
+        coast_ring: The dry cells adjacent to a wet cell, where the boundary
+            values sit.
+        boundary_ring: The wet cells adjacent to a dry cell (informational;
+            they are unknowns).
+        all_known: The cells whose value is prescribed.
+        effective_mask: The wet cells that are solved for.
+
+    Examples:
+        A 3 by 3 wet block in a 5 by 5 grid has 9 unknowns and a 12-cell coast
+        ring. A known interior cell takes one unknown away:
+
+        >>> import numpy as np
+        >>> mask = np.zeros((5, 5), dtype=bool)
+        >>> mask[1:4, 1:4] = True
+        >>> domain = SolveDomain(mask)
+        >>> int(domain.effective_mask.sum()), int(domain.all_known.sum())
+        (9, 12)
+        >>> known = np.zeros((5, 5), dtype=bool)
+        >>> known[2, 2] = True
+        >>> int(SolveDomain(mask, known).effective_mask.sum())
+        8
     """
 
     wet_mask: Bool[Array, "Ny Nx"]
@@ -254,16 +263,38 @@ class KnownValueLifting(eqx.Module):
     The known values sit on the coast ring (the dry cells adjacent to the
     wet mask) and on the wet ``known_mask`` cells.
 
-    Parameters
-    ----------
-    domain : SolveDomain
-        Precomputed domain masks.
-    dx : float
-        Grid spacing in x.
-    dy : float
-        Grid spacing in y.
-    lambda_ : float
-        Helmholtz parameter.
+    Args:
+        domain: The precomputed domain masks, a SolveDomain.
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ.
+
+    Examples:
+        Lift a field whose coast values are known and recover it from the
+        homogeneous solve on the wet cells. The field is a random draw in the
+        wet block and zero elsewhere:
+
+        >>> import gaussx
+        >>> import numpy as np
+        >>> import jax.numpy as jnp
+        >>> from gridax._src.solvers.iterative import masked_laplacian
+        >>> from gridax._src.solvers.linear_operators import masked_helmholtz_operator
+        >>> mask = np.zeros((6, 6), dtype=bool)
+        >>> mask[1:-1, 1:-1] = True
+        >>> lifting = KnownValueLifting(SolveDomain(mask), 1.0, 1.0, 1.0)
+        >>> rng = np.random.default_rng(0)
+        >>> truth = np.where(mask, rng.normal(size=(6, 6)), 0.0).astype(np.float32)
+        >>> ones = jnp.ones((6, 6), dtype=jnp.float32)
+        >>> rhs = masked_laplacian(jnp.asarray(truth), ones, 1.0, 1.0, 1.0)
+        >>> known = np.where(np.asarray(lifting.domain.all_known), truth, 0.0)
+        >>> rhs_corrected, value_lift = lifting.preprocess(rhs, known)
+        >>> wet = mask.ravel()
+        >>> A = masked_helmholtz_operator(mask, 1.0, 1.0, lambda_=1.0)
+        >>> psi_wet = gaussx.solve(A, np.asarray(rhs_corrected).ravel()[wet])
+        >>> psi_hom = jnp.zeros(36).at[wet].set(psi_wet).reshape(6, 6)
+        >>> psi = lifting.postprocess(psi_hom, value_lift)
+        >>> bool(np.allclose(np.asarray(psi), truth, atol=1e-5))
+        True
     """
 
     domain: SolveDomain
@@ -278,24 +309,19 @@ class KnownValueLifting(eqx.Module):
     ) -> tuple[Float[Array, "Ny Nx"], Float[Array, "Ny Nx"]]:
         """Correct RHS for known values.
 
-        Returns ``(rhs_corrected, value_lift)``.  Feed ``rhs_corrected``
-        to your solver, then pass both to :meth:`postprocess`.
+        Feed ``rhs_corrected`` to your solver, then pass both results to
+        :meth:`postprocess`.
 
-        Parameters
-        ----------
-        rhs : Float[Array, "Ny Nx"]
-            Original right-hand side.
-        known_values : Float[Array, "Ny Nx"]
-            Prescribed values at known cells.  Values at non-known cells
-            are ignored.
+        Args:
+            rhs: The original right-hand side, of shape [Ny, Nx].
+            known_values: The prescribed values at the known cells, of shape
+                [Ny, Nx]. Values at the other cells are ignored.
 
-        Returns
-        -------
-        rhs_corrected : Float[Array, "Ny Nx"]
-            Corrected RHS restricted to the effective solve domain.
-        value_lift : Float[Array, "Ny Nx"]
-            Lifting function — add to homogeneous solution to get the
-            full solution.
+        Returns:
+            A tuple ``(rhs_corrected, value_lift)``. ``rhs_corrected`` is the
+            corrected right-hand side restricted to the effective solve
+            domain. ``value_lift`` is the lifting function: add it to the
+            homogeneous solution to get the full solution.
         """
         return lift_rhs(self.domain, rhs, known_values, self.dx, self.dy, self.lambda_)
 

@@ -2,13 +2,11 @@
 
 Solves the generalised Helmholtz equation on masked Arakawa C-grids::
 
-    nabla . (c(x,y) nabla u) - lambda u = rhs
+    ∇·(c(x,y) ∇u) − λu = rhs
 
 where ``c(x,y)`` may vary in space (e.g. layer thickness, spatially varying
 diffusivity, or stratification-dependent coefficient).
 
-Multigrid Overview
-------------------
 Simple iterative smoothers like Jacobi efficiently damp *high-frequency*
 error but leave *low-frequency* error nearly untouched.  Multigrid
 accelerates convergence by transferring the problem to a hierarchy of
@@ -16,8 +14,6 @@ progressively coarser grids, where those low-frequency modes become
 high-frequency and can be cheaply damped.  The cost per V-cycle is
 O(N) thanks to the geometric sum of grid sizes.
 
-Hierarchy
----------
 Every grid shape coarsens, odd or even: a dimension of ``n`` points becomes
 ``(n + 1) // 2``, coarse point ``J`` sitting on fine point ``2J`` (so a
 standard ``N_interior + 2`` grid gets the same depth as ``N_interior``).
@@ -27,8 +23,8 @@ the Galerkin product ``A_c = R A P``; the coarsest level is solved exactly
 with an inverse precomputed at build time.  With equal pre- and
 post-smoothing the V-cycle is a symmetric linear operator.
 
-Public API
-----------
+The public names are:
+
 ``build_multigrid_solver``
     One-time offline precomputation of the multigrid level hierarchy
     (masks, operator stencils, transfer weights, the bottom inverse).
@@ -100,17 +96,14 @@ def _compute_n_levels(ny: int, nx: int, min_coarse: int = 4) -> int:
     depth as ``N_interior``: 34 -> 17 -> 9 -> 5 (4 levels), 130 -> ... -> 5
     (6 levels), 64 -> 32 -> 16 -> 8 -> 4 (5 levels).
 
-    Parameters
-    ----------
-    ny, nx : int
-        Fine-grid dimensions.
-    min_coarse : int
-        Minimum allowed coarse-grid dimension.  Default: 4.
+    Args:
+        ny: The fine-grid size in y.
+        nx: The fine-grid size in x.
+        min_coarse: The minimum allowed coarse-grid size. Default 4.
 
-    Returns
-    -------
-    int
-        Number of levels (>= 1).  Level 0 is finest, level L-1 is coarsest.
+    Returns:
+        The number of levels, at least 1. Level 0 is finest, and level L-1 is
+        coarsest.
     """
     n = 1
     while _coarse_size(ny) >= min_coarse and _coarse_size(nx) >= min_coarse:
@@ -133,7 +126,8 @@ def _prolongation_1d(n_fine: int) -> sparse.csr_matrix:
     cols = [f // 2, f[1::2] // 2 + 1]
     vals = [np.where(f % 2 == 0, 1.0, 0.5), np.full(f[1::2].size, 0.5)]
     rows, cols, vals = (np.concatenate(a) for a in (rows, cols, vals))
-    keep = cols < n_coarse  # the last odd point of an even n has no right partner
+    # the last odd point of an even n has no right partner
+    keep = cols < n_coarse
     return sparse.csr_matrix(
         (vals[keep], (rows[keep], cols[keep])), shape=(n_fine, n_coarse)
     )
@@ -169,23 +163,20 @@ def _coarse_mask(
     Dirichlet and has only the constants as null space for Neumann at
     ``lambda = 0``.
 
-    Parameters
-    ----------
-    mask_f : ndarray, shape (Ny, Nx)
-        Fine mask (1 = wet).
-    p0 : scipy.sparse.csr_matrix, shape (Ny*Nx, Ny_c*Nx_c)
-        Unmasked bilinear prolongation.
-    shape_c : (int, int)
-        Coarse shape.
+    Args:
+        mask_f: The fine mask of shape [Ny, Nx], 1 where wet.
+        p0: The unmasked bilinear prolongation, a sparse matrix of shape
+            [Ny*Nx, Ny_c*Nx_c].
+        shape_c: The coarse shape, (Ny_c, Nx_c).
 
-    Returns
-    -------
-    ndarray, shape_c
-        Coarse mask (1 = wet).
+    Returns:
+        The coarse mask of shape ``shape_c``, 1 where wet.
     """
     wet_f = mask_f.ravel() > 0
-    support = p0.T @ wet_f.astype(np.float64)  # [Nc], wet weight in support
-    keep = (mask_f[::2, ::2] > 0).ravel()  # rule 1: coincident fine point wet
+    # [Nc], wet weight in support
+    support = p0.T @ wet_f.astype(np.float64)
+    # rule 1: coincident fine point wet
+    keep = (mask_f[::2, ::2] > 0).ravel()
     cand = np.flatnonzero((support > 0) & ~keep)
     if cand.size:
         sub = p0[wet_f][:, cand].tocsc()  # [n_wet_f, n_cand]
@@ -193,8 +184,10 @@ def _coarse_mask(
         # peel: a candidate alone on some wet fine point is independent
         active = np.ones(cand.size, dtype=bool)
         while active.any():
-            count = touch @ active.astype(np.int64)  # active candidates per row
-            rows = touch[count == 1].tocoo()  # rows with a single active one
+            # active candidates per row
+            count = touch @ active.astype(np.int64)
+            # rows with a single active one
+            rows = touch[count == 1].tocoo()
             owners = np.zeros(cand.size, dtype=bool)
             owners[rows.col[active[rows.col]]] = True
             if not owners.any():
@@ -240,28 +233,23 @@ def _transfer_operators(
     interpolated exactly (no-flux wall, and the null space of the
     lambda = 0 operator is kept on every level).
 
-    Parameters
-    ----------
-    mask_f : ndarray, shape (Ny, Nx)
-        Fine mask (1 = wet).
-    bc : {"dirichlet", "neumann"}
-        Wall condition.
+    Args:
+        mask_f: The fine mask of shape [Ny, Nx], 1 where wet.
+        bc: The wall condition, ``"dirichlet"`` or ``"neumann"``.
 
-    Returns
-    -------
-    mask_c : ndarray, shape ((Ny+1)//2, (Nx+1)//2)
-        Coarse mask.
-    scale : ndarray, shape (Ny, Nx)
-        Row scale ``s`` of ``P``.
-    P : scipy.sparse.csr_matrix, shape (Ny*Nx, Ny_c*Nx_c)
-        The prolongation, row-major flattening.
+    Returns:
+        A tuple ``(mask_c, scale, P)``. ``mask_c`` is the coarse mask, of shape
+        ((Ny+1)//2, (Nx+1)//2). ``scale`` is the row scale ``s`` of ``P``, of
+        shape [Ny, Nx]. ``P`` is the sparse prolongation, of shape
+        [Ny*Nx, Ny_c*Nx_c], in row-major flattening.
     """
     ny, nx = mask_f.shape
     p0 = sparse.kron(_prolongation_1d(ny), _prolongation_1d(nx), format="csr")
     shape_c = (_coarse_size(ny), _coarse_size(nx))
     mask_c = _coarse_mask(mask_f, p0, shape_c)
     if bc == "neumann":
-        weight = (p0 @ mask_c.ravel()).reshape(ny, nx)  # sum of wet weights
+        # sum of wet weights
+        weight = (p0 @ mask_c.ravel()).reshape(ny, nx)
         scale = np.where(weight > 0, mask_f / np.where(weight > 0, weight, 1.0), 0.0)
     else:
         scale = mask_f.copy()
@@ -284,31 +272,26 @@ def _fine_stencil(
     and sees ``u = 0`` beyond it for ``bc="dirichlet"`` (only the diagonal
     changes), and carries no flux for ``bc="neumann"``::
 
-        (Au)[j,i] = sum_f c_f (u_nb - u[j,i]) / h_f**2 - lambda u[j,i]
+        (Au)[j, i] = ∑_f c_f (u_nb − u[j, i]) / h_f² − λ u[j, i]
 
     With ``c = 1`` and Dirichlet this is :func:`masked_laplacian` with dry
     neighbours zero (no periodic wrap).
 
-    Parameters
-    ----------
-    coeff : ndarray, shape (Ny, Nx)
-        Cell coefficient ``c``, zero on dry cells.
-    mask : ndarray, shape (Ny, Nx)
-        Cell mask (1 = wet).
-    dx, dy : float
-        Grid spacings.
-    lambda_ : float
-        Helmholtz parameter.
-    bc : {"dirichlet", "neumann"}
-        Wall condition.
+    Args:
+        coeff: The cell coefficient ``c`` of shape [Ny, Nx], zero on dry cells.
+        mask: The cell mask of shape [Ny, Nx], 1 where wet.
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ.
+        bc: The wall condition, ``"dirichlet"`` or ``"neumann"``.
 
-    Returns
-    -------
-    ndarray, shape (5, Ny, Nx)
-        Coefficients for :data:`_OFFSETS_5` (centre, west, east, south,
-        north), zero on dry rows and towards dry neighbours.
+    Returns:
+        The coefficients for :data:`_OFFSETS_5` (centre, west, east, south,
+        north) as an array of shape [5, Ny, Nx], zero on dry rows and towards
+        dry neighbours.
     """
-    mp = np.pad(mask, 1)  # [Ny+2, Nx+2], zero ring = dry
+    # [Ny+2, Nx+2], zero ring = dry
+    mp = np.pad(mask, 1)
     cp = np.pad(coeff * mask, 1)
     c = cp[1:-1, 1:-1]
     stencil = np.zeros((5, *mask.shape))
@@ -406,31 +389,27 @@ class MultigridLevel(eqx.Module):
     constructed by :func:`build_multigrid_solver` (offline) and stored
     as frozen JAX arrays in the ``MultigridSolver``.
 
-    Attributes
-    ----------
-    mask : Float[Array, "Ny Nx"]
-        Domain mask (1 = fluid, 0 = land) at this level's resolution.
-    stencil : Float[Array, "K Ny Nx"]
-        Operator coefficients for each offset in ``offsets``::
+    Attributes:
+        mask: The domain mask (1 = fluid, 0 = land) at this level's resolution.
+        stencil: The operator coefficients for each offset in ``offsets``, an
+            array of shape [K, Ny, Nx]::
 
-            (A u)[j, i] = sum_k stencil[k, j, i] * u[j + dj_k, i + di_k]
+                (A u)[j, i] = ∑_k stencil[k, j, i] * u[j + dj_k, i + di_k]
 
-        (``u`` zero beyond the array and on dry points).  The finest level
-        is the 5-point discretisation, coarser levels the 9-point Galerkin
-        products ``R A P``.
-    offsets : tuple of (int, int)
-        The ``(dj, di)`` of each stencil entry (static).
-    inv_diagonal : Float[Array, "Ny Nx"]
-        Precomputed ``1 / diag(A)`` for the weighted Jacobi smoother.
-        Zero outside the mask.
-    prolong_scale : Float[Array, "Ny Nx"] or None
-        Row scale ``s`` of the prolongation from the next coarser level,
-        ``P = diag(s) P0 diag(m_c)`` (see :func:`_prolongate`); ``None`` on
-        the coarsest level.
-    dx, dy : float
-        Grid spacing at this level (doubles at each coarser level).
-    lambda_ : float
-        Helmholtz parameter (same on all levels).
+            (``u`` zero beyond the array and on dry points). The finest level
+            is the 5-point discretisation, coarser levels the 9-point Galerkin
+            products ``R A P``.
+        offsets: The ``(dj, di)`` of each stencil entry (static).
+        inv_diagonal: The precomputed ``1 / diag(A)`` for the weighted Jacobi
+            smoother, zero outside the mask.
+        prolong_scale: The row scale ``s`` of the prolongation from the next
+            coarser level, ``P = diag(s) P0 diag(m_c)`` (see
+            :func:`_prolongate`), or None on the coarsest level.
+        dx: The grid spacing in x at this level (doubles at each coarser
+            level).
+        dy: The grid spacing in y at this level (doubles at each coarser
+            level).
+        lambda_: The Helmholtz parameter (same on all levels).
     """
 
     mask: Float[Array, "Ny Nx"]
@@ -457,35 +436,31 @@ def _apply_operator(
     Stencil form, with ``u`` zeroed on dry points and zero-padded beyond
     the array (nothing wraps across opposite edges)::
 
-        (A u)[j, i] = sum_k stencil[k, j, i] * u[j + dj_k, i + di_k]
+        (A u)[j, i] = ∑_k stencil[k, j, i] · u[j + dj_k, i + di_k]
 
     On the finest level this is the 5-point finite-volume stencil::
 
-        (Au)[j,i] = sum over the 4 faces f of c_f (u_nb - u[j,i]) / h_f^2
-                    - lambda u[j,i]
+        (Au)[j, i] = ∑_f c_f (u_nb − u[j, i]) / h_f² − λ u[j, i]
 
-    with ``u_nb = 0`` beyond a wet–dry face for ``bc="dirichlet"`` and no
-    flux through it for ``bc="neumann"`` (see :func:`_fine_stencil`).  With
-    ``c = 1`` and Dirichlet it equals :func:`masked_laplacian` with dry
-    neighbours zero.
+    where the sum runs over the 4 faces f. Here ``u_nb = 0`` beyond a wet–dry
+    face for ``bc="dirichlet"``, and that face carries no flux for
+    ``bc="neumann"`` (see :func:`_fine_stencil`). With ``c = 1`` and Dirichlet
+    it equals :func:`masked_laplacian` with dry neighbours zero.
 
-    Parameters
-    ----------
-    u : Float[Array, "Ny Nx"]
-        Input field (solution iterate).
-    level : MultigridLevel
-        Precomputed operator data for this grid level.
+    Args:
+        u: The input field (the solution iterate), of shape [Ny, Nx].
+        level: The precomputed operator data for this grid level.
 
-    Returns
-    -------
-    Float[Array, "Ny Nx"]
-        Result of ``A u``, zeroed outside the mask.
+    Returns:
+        The result of ``A u``, zeroed outside the mask.
     """
     ny, nx = u.shape
     # the hierarchy is float64; compute in the dtype of u (contract 7)
     mask = level.mask.astype(u.dtype)
-    stencil = level.stencil.astype(u.dtype)  # [K, Ny, Nx]
-    up = jnp.pad(u * mask, 1)  # [Ny+2, Nx+2], zero beyond the array
+    # [K, Ny, Nx]
+    stencil = level.stencil.astype(u.dtype)
+    # [Ny+2, Nx+2], zero beyond the array
+    up = jnp.pad(u * mask, 1)
     out = jnp.zeros_like(up[1:-1, 1:-1])
     for k, (dj, di) in enumerate(level.offsets):
         # term k: stencil[k, j, i] * u[j + dj, i + di]
@@ -505,7 +480,8 @@ def _interp_axis(v: Array, n_fine: int, axis: int) -> Array:
     """
     v = jnp.moveaxis(v, axis, 0)  # [n_c, ...]
     vp = jnp.concatenate([v, jnp.zeros_like(v[:1])], axis=0)  # [n_c+1, ...]
-    odd = 0.5 * (vp[:-1] + vp[1:])  # out[2J+1], [n_c, ...]
+    # out[2J+1], [n_c, ...]
+    odd = 0.5 * (vp[:-1] + vp[1:])
     out = jnp.stack([v, odd], axis=1).reshape(2 * v.shape[0], *v.shape[1:])
     return jnp.moveaxis(out[:n_fine], 0, axis)
 
@@ -518,9 +494,11 @@ def _interp_axis_t(w: Array, n_coarse: int, axis: int) -> Array:
         out[J] = w[2J] + (w[2J+1] + w[2J-1]) / 2      (w beyond the array = 0)
     """
     w = jnp.moveaxis(w, axis, 0)  # [n_f, ...]
-    pad = 2 * n_coarse - w.shape[0]  # 0 or 1 trailing zero
+    # 0 or 1 trailing zero
+    pad = 2 * n_coarse - w.shape[0]
     w = jnp.concatenate([w, jnp.zeros((pad, *w.shape[1:]), w.dtype)], axis=0)
-    even, odd = w[0::2], w[1::2]  # w[2J], w[2J+1]; [n_c, ...] each
+    # w[2J], w[2J+1]; [n_c, ...] each
+    even, odd = w[0::2], w[1::2]
     odd_prev = jnp.concatenate([jnp.zeros_like(odd[:1]), odd[:-1]], axis=0)
     return jnp.moveaxis(even + 0.5 * (odd + odd_prev), 0, axis)
 
@@ -544,20 +522,16 @@ def _prolongate(
     ``P = diag(scale) P0 diag(m_c)`` (``scale = m_f`` for Dirichlet,
     ``m_f / (P0 m_c)`` for Neumann, see :func:`_transfer_operators`).
 
-    Parameters
-    ----------
-    v_coarse : Float[Array, "Ny_c Nx_c"]
-        Coarse-grid field, ``Ny_c = (Ny + 1) // 2``.
-    mask_coarse : Float[Array, "Ny_c Nx_c"]
-        Coarse-grid mask.
-    scale : Float[Array, "Ny Nx"]
-        Row scale of ``P`` (``MultigridLevel.prolong_scale`` of the fine
-        level); its shape sets the fine shape.
+    Args:
+        v_coarse: The coarse-grid field, of shape [Ny_c, Nx_c] with
+            ``Ny_c = (Ny + 1) // 2``.
+        mask_coarse: The coarse-grid mask, of shape [Ny_c, Nx_c].
+        scale: The row scale of ``P`` (``MultigridLevel.prolong_scale`` of the
+            fine level), of shape [Ny, Nx]. Its shape sets the fine shape.
 
-    Returns
-    -------
-    Float[Array, "Ny Nx"]
-        Interpolated fine-grid field, zero outside the fine mask.
+    Returns:
+        The interpolated fine-grid field, of shape [Ny, Nx], zero outside the
+        fine mask.
     """
     ny, nx = scale.shape
     dtype = v_coarse.dtype
@@ -583,24 +557,23 @@ def _restrict(
     The transpose (rather than an independent average) makes the V-cycle
     symmetric and the Galerkin coarse operator ``R A P`` consistent.
 
-    Parameters
-    ----------
-    v : Float[Array, "Ny Nx"]
-        Fine-grid field to restrict (e.g. the residual).
-    scale : Float[Array, "Ny Nx"]
-        Row scale of ``P`` (``MultigridLevel.prolong_scale``).
-    mask_coarse : Float[Array, "Ny_c Nx_c"]
-        Coarse-grid mask.
+    Args:
+        v: The fine-grid field to restrict (e.g. the residual), of shape
+            [Ny, Nx].
+        scale: The row scale of ``P`` (``MultigridLevel.prolong_scale``), of
+            shape [Ny, Nx].
+        mask_coarse: The coarse-grid mask, of shape [Ny_c, Nx_c].
 
-    Returns
-    -------
-    Float[Array, "Ny_c Nx_c"]
-        Coarse field, zero outside the coarse mask.
+    Returns:
+        The coarse field, of shape [Ny_c, Nx_c], zero outside the coarse mask.
     """
     ny_c, nx_c = mask_coarse.shape
-    w = v * scale.astype(v.dtype)  # [Ny, Nx]
-    w = _interp_axis_t(w, nx_c, axis=1)  # [Ny, Nx_c]
-    w = _interp_axis_t(w, ny_c, axis=0)  # [Ny_c, Nx_c]
+    # [Ny, Nx]
+    w = v * scale.astype(v.dtype)
+    # [Ny, Nx_c]
+    w = _interp_axis_t(w, nx_c, axis=1)
+    # [Ny_c, Nx_c]
+    w = _interp_axis_t(w, ny_c, axis=0)
     return 0.25 * w * mask_coarse.astype(v.dtype)
 
 
@@ -610,7 +583,7 @@ def _restrict(
 
 
 class _BottomSolve(eqx.Module):
-    """Exact solve on the coarsest level: ``u = A_c^{-1} rhs`` on its wet points."""
+    """Exact solve on the coarsest level: ``u = A_c⁻¹ rhs`` on its wet points."""
 
     inverse: Float[Array, "n_wet n_wet"]
     index: Int[Array, " n_wet"]
@@ -647,7 +620,7 @@ def _level_operator(
 def _transfers(
     fine: MultigridLevel, coarse: MultigridLevel, dtype: jnp.dtype | type
 ) -> tuple[lx.AbstractLinearOperator, lx.AbstractLinearOperator]:
-    """``P = diag(s) P0 diag(m_c)`` and ``R = P^T / 4`` between two levels."""
+    """``P = diag(s) P0 diag(m_c)`` and ``R = Pᵀ / 4`` between two levels."""
     scale = fine.prolong_scale
     assert scale is not None
     shape_f, shape_c = fine.mask.shape, coarse.mask.shape
@@ -693,35 +666,34 @@ class MultigridSolver(eqx.Module):
     r"""Geometric multigrid V-cycle solver for the variable-coefficient
     Helmholtz equation::
 
-        div(c(x,y) grad u) - lambda u = rhs
+        ∇·(c(x,y) ∇u) − λu = rhs
 
     Supports spatially varying coefficients ``c(x, y)`` on staggered faces
     and masked (irregular) domains.
 
-    V-Cycle Algorithm
-    -----------------
-    The V-cycle is a recursive algorithm that visits coarser grids to
-    correct low-frequency error that the smoother cannot resolve::
+    Algorithm:
+        The V-cycle is a recursive algorithm that visits coarser grids to
+        correct low-frequency error that the smoother cannot resolve::
 
-        Level 0 (fine)    *---smooth---*-----------*---smooth---*
-                               | restrict    prolong |
-        Level 1           .....*---smooth---*---smooth---*.....
-                                    | restrict  prolong |
-        Level 2 (coarse)  ..........*--exact solve--*..........
+            Level 0 (fine)    *---smooth---*-----------*---smooth---*
+                                   | restrict    prolong |
+            Level 1           .....*---smooth---*---smooth---*.....
+                                        | restrict  prolong |
+            Level 2 (coarse)  ..........*--exact solve--*..........
 
-    At each level:
+        At each level:
 
-    1. **Pre-smooth** (nu_1 weighted Jacobi iterations): damp
-       high-frequency error.
-    2. **Compute residual**: ``r = rhs - A u``.
-    3. **Restrict** the residual to the coarse grid (full weighting,
-       ``R = Pᵀ / 4``).
-    4. **Recurse**: solve for the error on the coarse grid, whose operator
-       is the Galerkin product ``A_c = R A P``.
-    5. **Prolongate** the coarse correction back to the fine grid
-       (bilinear interpolation ``P``).
-    6. **Post-smooth** (nu_2 weighted Jacobi iterations): damp any
-       high-frequency error introduced by the prolongation.
+        1. **Pre-smooth** (ν₁ weighted Jacobi iterations): damp
+           high-frequency error.
+        2. **Compute residual**: ``r = rhs - A u``.
+        3. **Restrict** the residual to the coarse grid (full weighting,
+           ``R = Pᵀ / 4``).
+        4. **Recurse**: solve for the error on the coarse grid, whose operator
+           is the Galerkin product ``A_c = R A P``.
+        5. **Prolongate** the coarse correction back to the fine grid
+           (bilinear interpolation ``P``).
+        6. **Post-smooth** (ν₂ weighted Jacobi iterations): damp any
+           high-frequency error introduced by the prolongation.
 
     The coarsest level is solved exactly (an inverse precomputed at build
     time).  With ``n_pre == n_post`` one V-cycle from a zero guess,
@@ -733,17 +705,15 @@ class MultigridSolver(eqx.Module):
     (``n_levels``, ``n_pre``, etc.) are ``eqx.field(static=True)``,
     so the unrolled structure is visible to the XLA compiler.
 
-    Differentiation Modes
-    ---------------------
-    Three solve modes trade off backward-pass cost vs gradient accuracy:
+    The three solve modes trade off backward-pass cost against gradient accuracy:
 
     * ``__call__`` — **Implicit differentiation** via
       ``jax.lax.custom_linear_solve(symmetric=True)``.  The backward pass
-      solves the adjoint system ``A^T v = dL/du`` with one multigrid call.
+      solves the adjoint system ``Aᵀ v = dL/du`` with one multigrid call.
       Since ``A`` is symmetric, this costs the same as the forward pass.
       O(1) memory, exact gradients for the linear system being solved
       (gradient accuracy is limited by how well the V-cycles approximate
-      ``A^{-1}``, i.e. depends on ``n_cycles`` and smoother settings).
+      ``A⁻¹``, i.e. depends on ``n_cycles`` and smoother settings).
 
     * ``solve_onestep`` — **One-step differentiation** (Bolte, Pauwels &
       Vaiter, NeurIPS 2023).  Runs K V-cycles, applies ``stop_gradient``
@@ -756,33 +726,42 @@ class MultigridSolver(eqx.Module):
       forward computation exactly, so gradient accuracy matches the
       forward solve accuracy).
 
-    Attributes
-    ----------
-    levels : tuple of MultigridLevel
-        Precomputed level data, finest (index 0) to coarsest (index L-1).
-    n_levels : int
-        Number of multigrid levels.
-    bottom_inverse : Float[Array, "n_wet n_wet"]
-        Inverse of the coarsest operator on its wet points (the
-        pseudo-inverse, with a relative eigenvalue cut-off, for the singular
-        Neumann ``lambda = 0`` problem).
-    bottom_index : Int[Array, " n_wet"]
-        Flat (row-major) indices of the coarsest level's wet points.
-    n_pre, n_post : int
-        Pre- and post-smoothing iterations (weighted Jacobi).  Keep them
-        equal for a symmetric V-cycle.
-    omega : float
-        Jacobi relaxation weight.
-    n_cycles : int
-        Number of V-cycles per solve.
-    bc : {"dirichlet", "neumann"}
-        Wall condition on the wet–dry faces the hierarchy was built with
-        (see :func:`build_multigrid_solver`).
-    null_labels, null_counts : Array or None
-        Connected-component labels and wet counts of the finest mask, set
-        only for ``bc="neumann"`` with ``lambda_ = 0``, where the operator
-        is singular; the solve then returns the zero-mean solution on each
-        component (and projects ``rhs`` onto the solvable, zero-mean part).
+    Attributes:
+        levels: The precomputed level data, finest (index 0) to coarsest
+            (index L-1).
+        n_levels: The number of multigrid levels.
+        bottom_inverse: The inverse of the coarsest operator on its wet points
+            (the pseudo-inverse, with a relative eigenvalue cut-off, for the
+            singular Neumann ``lambda = 0`` problem).
+        bottom_index: The flat (row-major) indices of the coarsest level's wet
+            points.
+        n_pre: The number of pre-smoothing iterations (weighted Jacobi).
+        n_post: The number of post-smoothing iterations (weighted Jacobi).
+            Keep ``n_pre`` and ``n_post`` equal for a symmetric V-cycle.
+        omega: The Jacobi relaxation weight.
+        n_cycles: The number of V-cycles per solve.
+        bc: The wall condition on the wet–dry faces the hierarchy was built
+            with (see :func:`build_multigrid_solver`).
+        null_labels: The connected-component labels of the finest mask, or
+            None. Set only for ``bc="neumann"`` with ``lambda_ = 0``, where the
+            operator is singular; the solve then returns the zero-mean solution
+            on each component (and projects ``rhs`` onto the solvable, zero-mean
+            part).
+        null_counts: The wet-cell count per label, or None. Set together with
+            ``null_labels``.
+
+    Examples:
+        A solver from :func:`build_multigrid_solver` is a callable module, and
+        its forward solve equals the unrolled solve:
+
+        >>> import jax.numpy as jnp
+        >>> import numpy as np
+        >>> mask = np.zeros((10, 10))
+        >>> mask[1:-1, 1:-1] = 1.0
+        >>> solver = build_multigrid_solver(mask, 1.0, 1.0, lambda_=1.0)
+        >>> rhs = jnp.ones((10, 10), dtype=jnp.float32)
+        >>> bool(jnp.allclose(solver(rhs), solver.solve_unrolled(rhs)))
+        True
     """
 
     levels: tuple[MultigridLevel, ...]
@@ -810,21 +789,17 @@ class MultigridSolver(eqx.Module):
 
         For a scalar loss ``L(u)``, the gradient w.r.t. the RHS is::
 
-            dL/d(rhs) = A^{-T} dL/du = A^{-1} dL/du   (since A = A^T)
+            dL/d(rhs) = A⁻ᵀ dL/du = A⁻¹ dL/du   (since A = Aᵀ)
 
         This adjoint solve is just another multigrid call — so the
         backward pass costs the same as the forward pass, with O(1) extra
         memory (no iteration history stored).
 
-        Parameters
-        ----------
-        rhs : Float[Array, "Ny Nx"]
-            Right-hand side of the linear system.
+        Args:
+            rhs: The right-hand side of the linear system, of shape [Ny, Nx].
 
-        Returns
-        -------
-        Float[Array, "Ny Nx"]
-            Approximate solution ``u``.
+        Returns:
+            The approximate solution ``u``, of shape [Ny, Nx].
         """
         level = self.levels[0]
 
@@ -863,20 +838,15 @@ class MultigridSolver(eqx.Module):
             u_{K-1} = V(u_{K-2}, rhs)      <-- stop_gradient here
             u_K     = V(u_{K-1}, rhs)       <-- autodiff traces only this
 
-        Parameters
-        ----------
-        rhs : Float[Array, "Ny Nx"]
-            Right-hand side.
+        Args:
+            rhs: The right-hand side, of shape [Ny, Nx].
 
-        Returns
-        -------
-        Float[Array, "Ny Nx"]
-            Approximate solution.
+        Returns:
+            The approximate solution, of shape [Ny, Nx].
 
-        References
-        ----------
-        Bolte, Pauwels & Vaiter (NeurIPS 2023). "One-step differentiation
-        of iterative algorithms." https://arxiv.org/abs/2305.13768
+        References:
+            Bolte, Pauwels & Vaiter (NeurIPS 2023). "One-step differentiation
+            of iterative algorithms." https://arxiv.org/abs/2305.13768
         """
         u = jnp.zeros_like(rhs)
 
@@ -905,15 +875,11 @@ class MultigridSolver(eqx.Module):
         ``__call__`` (implicit differentiation) which gives exact gradients
         at O(1) memory cost.
 
-        Parameters
-        ----------
-        rhs : Float[Array, "Ny Nx"]
-            Right-hand side.
+        Args:
+            rhs: The right-hand side, of shape [Ny, Nx].
 
-        Returns
-        -------
-        Float[Array, "Ny Nx"]
-            Approximate solution.
+        Returns:
+            The approximate solution, of shape [Ny, Nx].
         """
         return self._run_vcycles(rhs)
 
@@ -938,17 +904,12 @@ class MultigridSolver(eqx.Module):
         side and the result are projected onto zero mean on each wet
         component, so the cycle stays linear and symmetric.
 
-        Parameters
-        ----------
-        u : Float[Array, "Ny Nx"]
-            Starting iterate.
-        rhs : Float[Array, "Ny Nx"]
-            Right-hand side.
+        Args:
+            u: The starting iterate, of shape [Ny, Nx].
+            rhs: The right-hand side, of shape [Ny, Nx].
 
-        Returns
-        -------
-        Float[Array, "Ny Nx"]
-            The iterate after one V-cycle.
+        Returns:
+            The iterate after one V-cycle, of shape [Ny, Nx].
         """
         if self.null_labels is not None:
             rhs = self._project(rhs)
@@ -970,15 +931,12 @@ class MultigridSolver(eqx.Module):
         ``gaussx.CGSolver(preconditioner=...)`` or ``gaussx.linear_solve``
         with a negative-definite operator.
 
-        Parameters
-        ----------
-        dtype : dtype
-            Dtype of the vectors the cycle will act on.
+        Args:
+            dtype: The dtype of the vectors the cycle will act on.
 
-        Returns
-        -------
-        gaussx.MultigridPreconditioner
-            One V-cycle, ``n_pre`` and ``n_post`` smoothing sweeps per level.
+        Returns:
+            A ``gaussx.MultigridPreconditioner`` doing one V-cycle, with
+            ``n_pre`` and ``n_post`` smoothing sweeps per level.
         """
         null_space = None
         if self.null_labels is not None:
@@ -1043,8 +1001,8 @@ def build_multigrid_solver(
     This is an **offline** function (runs once on CPU with NumPy / SciPy)
     that constructs the entire multigrid hierarchy:
 
-    1. **Finest operator**: the 5-point stencil of ``div(c grad u) -
-       lambda u``, face coefficients the mean of the two cell values, wet–dry
+    1. **Finest operator**: the 5-point stencil of ``∇·(c ∇u) − λu``, face coefficients
+    the mean of the two cell values, wet–dry
        faces set by ``bc`` (below).
     2. **Coarsening**: each dimension of ``n`` points becomes
        ``(n + 1) // 2``, coarse point ``J`` on fine point ``2J`` — odd and
@@ -1074,10 +1032,8 @@ def build_multigrid_solver(
     with frozen JAX arrays.  All subsequent calls (forward solves,
     gradients, JIT compilation) use the precomputed hierarchy.
 
-    Boundary condition
-    ~~~~~~~~~~~~~~~~~~
-    ``bc`` sets what happens on every face between a wet cell and a dry
-    one (land, or outside the array):
+    The boundary condition is set by ``bc``, which sets what happens on every face
+    between a wet cell and a dry one (land, or outside the array):
 
     * ``"dirichlet"`` (default): ``u = 0`` on the dry neighbour, the face
       keeps its coefficient.  With ``coeff=None`` the finest-level operator
@@ -1091,60 +1047,76 @@ def build_multigrid_solver(
       wet component); the solver then projects ``rhs`` and the solution
       onto zero mean on each component.
 
-    Parameters
-    ----------
-    mask : array, shape (Ny, Nx), or Mask2D
-        Domain mask (1 = fluid, 0 = land).  ``None`` is *not* accepted;
-        pass ``np.ones((Ny, Nx))`` for a rectangular domain.
-        When a :class:`Mask2D` is passed, the ψ mask
-        ``xy_corner_strict`` is extracted (pair it with the default
-        ``bc="dirichlet"``); for a T-point problem pass ``mask.wet()``.
-    dx, dy : float
-        Fine-grid spacings (metres or non-dimensional).
-    lambda_ : float
-        Helmholtz parameter (>= 0).  Use 0.0 for pure Poisson (Laplacian
-        only).  For QG PV inversion (``bc="dirichlet"``),
-        ``lambda_ = 1 / Rd**2``.
-    coeff : array, shape (Ny, Nx), or None
-        Spatially varying coefficient ``c(x, y)`` at cell centres.
-        ``None`` -> constant coefficient = 1 everywhere (reduces to the
-        standard constant-coefficient Helmholtz operator).
-    n_levels : int or None
-        Number of multigrid levels.  ``None`` -> auto-detect by coarsening
-        while both dimensions stay >= 4 (see :func:`_compute_n_levels`).
-        Any shape works with any ``n_levels >= 1``; ``1`` is a direct
-        solve.
-    n_pre, n_post : int
-        Number of pre- and post-smoothing Jacobi iterations per V-cycle.
-        Keep them equal: the V-cycle is then a symmetric operator (needed
-        when it preconditions CG).  Default: 3 each.
-    omega : float
-        Jacobi relaxation weight (0 < omega < 1).  Default 0.8, the
-        weight that damps the high-frequency half of the 5-point spectrum
-        best (by at least 3/5 per sweep).
-    n_cycles : int
-        Number of V-cycles applied per solve.  Each cycle reduces the
-        residual by 0.06-0.07 on the default settings (measured on 34² to
-        258² circular basins, independent of the grid size), so 5 cycles
-        reduce it by about 3e-7.  An island is slower: 0.14 / 0.17 per
-        cycle for ``bc="dirichlet"`` in a circular basin with an island at
-        130² / 258² (5 cycles: 7e-5 / 4e-4).  One-cell channels and islands
-        are slower still for ``bc="neumann"`` (0.1-0.5 per cycle, measured on
-        34² masks); use the V-cycle as a CG preconditioner there.
-        Default: 5.
-    bc : {"dirichlet", "neumann"}
-        Condition on wet–dry faces (see above).  Default: ``"dirichlet"``.
+    Args:
+        mask: The domain mask of shape [Ny, Nx] (1 = fluid, 0 = land), or a
+            Mask2D. ``None`` is *not* accepted; pass ``np.ones((Ny, Nx))`` for a
+            rectangular domain. When a Mask2D is passed, its ψ mask
+            ``xy_corner_strict`` is extracted (pair it with the default
+            ``bc="dirichlet"``); for a T-point problem pass ``mask.wet()``.
+        dx: The fine-grid spacing in x (metres or non-dimensional).
+        dy: The fine-grid spacing in y (metres or non-dimensional).
+        lambda_: The Helmholtz parameter λ (≥ 0). Use 0.0 for pure Poisson
+            (Laplacian only). For QG PV inversion (``bc="dirichlet"``),
+            ``lambda_ = 1 / Rd²``.
+        coeff: The spatially varying coefficient ``c(x, y)`` at cell centres,
+            of shape [Ny, Nx], or None. None means a constant coefficient of 1
+            everywhere, which reduces to the standard constant-coefficient
+            Helmholtz operator.
+        n_levels: The number of multigrid levels. None auto-detects them by
+            coarsening while both dimensions stay at least 4 (see
+            :func:`_compute_n_levels`). Any shape works with any
+            ``n_levels >= 1``; ``1`` is a direct solve.
+        n_pre: The number of pre-smoothing Jacobi iterations per V-cycle. Keep
+            it equal to ``n_post``: the V-cycle is then a symmetric operator
+            (needed when it preconditions CG). Default 3.
+        n_post: The number of post-smoothing Jacobi iterations per V-cycle.
+            Keep it equal to ``n_pre``. Default 3.
+        omega: The Jacobi relaxation weight (0 < omega < 1). Default 0.8, the
+            weight that damps the high-frequency half of the 5-point spectrum
+            best (by at least 3/5 per sweep).
+        n_cycles: The number of V-cycles applied per solve. Each cycle reduces
+            the residual by 0.06-0.07 on the default settings (measured on 34²
+            to 258² circular basins, independent of the grid size), so 5 cycles
+            reduce it by about 3e-7. An island is slower: 0.14 / 0.17 per cycle
+            for ``bc="dirichlet"`` in a circular basin with an island at 130²
+            / 258² (5 cycles: 7e-5 / 4e-4). One-cell channels and islands are
+            slower still for ``bc="neumann"`` (0.1-0.5 per cycle, measured on
+            34² masks); use the V-cycle as a CG preconditioner there. Default 5.
+        bc: The condition on wet–dry faces, ``"dirichlet"`` or ``"neumann"``
+            (see above). Default ``"dirichlet"``.
 
-    Returns
-    -------
-    MultigridSolver
-        Ready-to-use solver (JIT-compilable ``equinox.Module``).
+    Returns:
+        The ready-to-use solver, a JIT-compilable ``equinox.Module`` of type
+        :class:`MultigridSolver`.
 
-    Raises
-    ------
-    ValueError
-        If ``n_levels < 1`` or ``bc`` is not ``"dirichlet"`` or
-        ``"neumann"``.
+    Raises:
+        ValueError: If ``n_levels < 1`` or ``bc`` is not ``"dirichlet"`` or
+            ``"neumann"``.
+
+    Examples:
+        On an 8 by 8 basin inside a dry frame, the solver agrees with the
+        direct capacitance solve of :func:`masked_helmholtz_operator` and is
+        zero on the dry cells:
+
+        >>> import gaussx
+        >>> import jax.numpy as jnp
+        >>> import numpy as np
+        >>> from gridax._src.solvers.linear_operators import masked_helmholtz_operator
+        >>> mask = np.zeros((10, 10))
+        >>> mask[1:-1, 1:-1] = 1.0
+        >>> solver = build_multigrid_solver(mask, 1.0, 1.0, lambda_=1.0)
+        >>> solver.n_levels
+        2
+        >>> rhs = np.ones((10, 10), dtype=np.float32)
+        >>> u = np.asarray(solver(jnp.asarray(rhs)))
+        >>> wet = mask.astype(bool).ravel()
+        >>> A = masked_helmholtz_operator(mask.astype(bool), 1.0, 1.0, lambda_=1.0)
+        >>> direct = np.zeros(100)
+        >>> direct[wet] = np.asarray(gaussx.solve(A, rhs.ravel()[wet]))
+        >>> bool(np.allclose(u.ravel(), direct, atol=1e-5))
+        True
+        >>> bool(np.all(u[mask == 0] == 0))
+        True
     """
     if bc not in ("dirichlet", "neumann"):
         raise ValueError(f"bc must be 'dirichlet' or 'neumann'; got {bc!r}")
@@ -1168,7 +1140,8 @@ def build_multigrid_solver(
         coeff_np = np.ones_like(mask_np)
     else:
         coeff_np = np.asarray(coeff, dtype=np.float64)
-    coeff_np = coeff_np * mask_np  # zero outside domain
+    # zero outside domain
+    coeff_np = coeff_np * mask_np
 
     # --- Finest operator, then Galerkin products down the hierarchy ---
     cur_mask = mask_np
@@ -1203,7 +1176,8 @@ def build_multigrid_solver(
             cur_mask, a = next_mask, next_a
             offsets = _OFFSETS_9
             stencil = _sparse_to_stencil(a, cur_mask.shape)
-            cur_dx *= 2.0  # grid spacing doubles at each coarser level
+            # grid spacing doubles at each coarser level
+            cur_dx *= 2.0
             cur_dy *= 2.0
 
     # --- Exact bottom solve: dense inverse on the coarsest wet points ---
@@ -1250,9 +1224,9 @@ def multigrid_levels(
     r"""The C-grid multigrid hierarchy of a mask, as ``gaussx.MultigridLevel``\ s.
 
     The grid-built half of a multigrid solve: the coarsened masks, the
-    5-point fine stencil of ``div(c grad u) - lambda u``, the 9-point
+    5-point fine stencil of ``∇·(c ∇u) − λu``, the 9-point
     Galerkin products ``A_c = R A P``, the bilinear prolongation ``P`` and
-    the full-weighting restriction ``R = P^T / 4`` (see
+    the full-weighting restriction ``R = Pᵀ / 4`` (see
     :func:`build_multigrid_solver`), each level as a lineax operator on the
     flattened ``[Ny, Nx]`` field with a weighted-Jacobi smoother. gaussx
     runs the V-cycle::
@@ -1266,16 +1240,28 @@ def multigrid_levels(
     ``build_multigrid_solver(...).as_preconditioner()``, which wraps the
     same levels.
 
-    Parameters
-    ----------
-    mask, dx, dy, lambda_, coeff, n_levels, omega, bc
-        As in :func:`build_multigrid_solver`.
+    Args:
+        mask: As in :func:`build_multigrid_solver`.
+        dx: As in :func:`build_multigrid_solver`.
+        dy: As in :func:`build_multigrid_solver`.
+        lambda_: As in :func:`build_multigrid_solver`.
+        coeff: As in :func:`build_multigrid_solver`.
+        n_levels: As in :func:`build_multigrid_solver`.
+        omega: As in :func:`build_multigrid_solver`.
+        bc: As in :func:`build_multigrid_solver`.
 
-    Returns
-    -------
-    tuple of gaussx.MultigridLevel
-        The levels, finest first, in the hierarchy's dtype (float64 with
-        x64 on).
+    Returns:
+        The levels, finest first, as a tuple of ``gaussx.MultigridLevel`` in
+        the hierarchy's dtype (float64 with x64 on).
+
+    Examples:
+        A 10 by 10 mask gives two levels, each a ``gaussx.MultigridLevel``:
+
+        >>> import gaussx
+        >>> import numpy as np
+        >>> levels = multigrid_levels(np.ones((10, 10)), 1.0, 1.0, lambda_=1.0)
+        >>> len(levels), all(isinstance(lev, gaussx.MultigridLevel) for lev in levels)
+        (2, True)
     """
     solver = build_multigrid_solver(
         mask,

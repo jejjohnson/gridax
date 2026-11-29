@@ -27,28 +27,28 @@ def check_dtype(x: Any, *, name: str = "input") -> None:
     precisions, integers and booleans, and float64 with x64 on. A JAX array
     already exists at its final dtype, so it always passes; tracers do too.
 
-    Parameters
-    ----------
-    x : array-like
-        The value about to enter a JAX kernel: a NumPy array, a NumPy or
-        Python scalar, or anything with a ``dtype``.
-    name : str, optional
-        What ``x`` is, for the error message. Default ``"input"``.
+    Args:
+        x: The value about to enter a JAX kernel: a NumPy array, a NumPy or
+            Python scalar, or anything with a ``dtype``.
+        name: What ``x`` is, for the error message. Default ``"input"``.
 
-    Raises
-    ------
-    TypeError
-        If ``x`` is float64 or complex128 and ``jax_enable_x64`` is off.
+    Raises:
+        TypeError: If ``x`` is float64 or complex128 and ``jax_enable_x64``
+            is off.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> check_dtype(np.zeros(3, dtype=np.float32))  # passes, x64 on or off
-    >>> jax.config.update("jax_enable_x64", False)
-    >>> check_dtype(np.zeros(3), name="sst")
-    Traceback (most recent call last):
+    Examples:
+        A float32 value passes whatever the x64 setting; a float64 value
+        fails while x64 is off. The context manager turns x64 off only inside
+        the block:
+
+        >>> import jax
+        >>> import numpy as np
+        >>> check_dtype(np.zeros(3, dtype=np.float32))
+        >>> with jax.enable_x64(False):  # doctest: +IGNORE_EXCEPTION_DETAIL
+        ...     check_dtype(np.zeros(3), name="sst")
+        Traceback (most recent call last):
         ...
-    TypeError: sst is float64, but jax_enable_x64 is off, ...
+        TypeError: sst is float64, but jax_enable_x64 is off, ...
     """
     if isinstance(x, jax.Array):
         return

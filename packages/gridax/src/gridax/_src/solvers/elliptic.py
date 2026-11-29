@@ -3,11 +3,10 @@
 This module re-exports the spectral, iterative, and preconditioner APIs from
 their dedicated sub-modules and adds:
 
-Capacitance matrix method (irregular/masked domains)
------------------------------------------------------
-Extends the fast spectral solver to domains that are subsets of a
-rectangle (e.g. ocean basins with land masks) using the classic
-Sherman-Morrison correction via boundary Green's functions.
+The capacitance matrix method for irregular and masked domains: it extends
+the fast spectral solver to domains that are subsets of a rectangle (e.g.
+ocean basins with land masks) using the classic Sherman-Morrison correction
+via boundary Green's functions.
 
 ``build_capacitance_solver`` performs a one-time offline precomputation
 (N_c rectangular solves, where N_c = number of coast cells, the dry cells
@@ -150,52 +149,45 @@ def build_capacitance_solver(
     plus an ``O(N_c²)`` back-substitution per right-hand side and is
     JIT-compilable.
 
-    Parameters
-    ----------
-    mask : np.ndarray of bool shape (Ny, Nx), or Mask2D
-        Physical domain mask.  ``True`` = wet (ocean/fluid), ``False`` = dry
-        (land/walls).  A :class:`Mask2D` gives its ψ (X-point) mask
-        ``xy_corner_strict``.
-    dx : float
-        Grid spacing in x.
-    dy : float
-        Grid spacing in y.
-    lambda_ : float
-        Helmholtz parameter λ ≥ 0.  Use ``0.0`` for pure Poisson.
-    base_bc : {"dst", "fft", "dct"}
-        Rectangular base operator: Dirichlet (DST-I, the default:
-        non-singular for every λ ≥ 0), periodic (FFT) or Neumann (DCT-II).
-        The base only enters through cells beyond the array edge, so every
-        base gives the ``masked_laplacian`` solution as long as no wet cell
-        touches the array edge (true for any mask with a dry ghost ring);
-        ``"fft"`` and ``"dct"`` raise when one does.  A singular base
-        (``"fft"`` / ``"dct"`` at λ = 0) is handled exactly: gaussx borders
-        the capacitance system with the base's null vector.
+    Args:
+        mask: The physical domain mask, a boolean array of shape [Ny, Nx] or
+            a Mask2D. True is wet (ocean/fluid), False is dry (land/walls). A
+            Mask2D gives its ψ (X-point) mask ``xy_corner_strict``.
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ ≥ 0. Use ``0.0`` for pure Poisson.
+        base_bc: The rectangular base operator, one of ``"dst"``, ``"fft"`` or
+            ``"dct"``. ``"dst"`` is Dirichlet (DST-I), the default and
+            non-singular for every λ ≥ 0; ``"fft"`` is periodic; ``"dct"`` is
+            Neumann (DCT-II). The base only enters through cells beyond the
+            array edge, so every base gives the ``masked_laplacian`` solution
+            as long as no wet cell touches the array edge (true for any mask
+            with a dry ghost ring); ``"fft"`` and ``"dct"`` raise when one
+            does. A singular base (``"fft"`` / ``"dct"`` at λ = 0) is handled
+            exactly: gaussx borders the capacitance system with the base's
+            null vector.
 
-    Returns
-    -------
-    CapacitanceSolver
-        A callable equinox Module with all precomputed arrays baked in; it
-        returns ψ on the full grid, zero on every dry cell.
+    Returns:
+        A callable equinox Module, :class:`CapacitanceSolver`, with all
+        precomputed arrays baked in. It returns ψ on the full grid, zero on
+        every dry cell.
 
-    Raises
-    ------
-    ValueError
-        For an unknown ``base_bc``, a mask with no wet cells, a mask with
-        no dry cells (nothing to correct: use the rectangular solver), or a
-        ``"fft"`` / ``"dct"`` base with a wet cell on the array edge.
+    Raises:
+        ValueError: For an unknown ``base_bc``, a mask with no wet cells, a
+            mask with no dry cells (nothing to correct: use the rectangular
+            solver), or a ``"fft"`` / ``"dct"`` base with a wet cell on the
+            array edge.
 
-    Examples
-    --------
-    Solve ``(∇² − λ) ψ = 1`` on a square basin inside a dry ring:
+    Examples:
+        Solve ``(∇² − λ) ψ = 1`` on a square basin inside a dry ring:
 
-    >>> import numpy as np
-    >>> mask = np.zeros((10, 10), dtype=bool)
-    >>> mask[2:-2, 2:-2] = True
-    >>> solver = build_capacitance_solver(mask, 1.0, 1.0, lambda_=4.0)
-    >>> psi = solver(np.ones((10, 10)))
-    >>> psi.shape, bool((psi[~mask] == 0).all())
-    ((10, 10), True)
+        >>> import numpy as np
+        >>> mask = np.zeros((10, 10), dtype=bool)
+        >>> mask[2:-2, 2:-2] = True
+        >>> solver = build_capacitance_solver(mask, 1.0, 1.0, lambda_=4.0)
+        >>> psi = solver(np.ones((10, 10)))
+        >>> psi.shape, bool((psi[~mask] == 0).all())
+        ((10, 10), True)
     """
     if base_bc not in ("fft", "dst", "dct"):
         raise ValueError(f"base_bc must be 'fft', 'dst', or 'dct'; got {base_bc!r}")

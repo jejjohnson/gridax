@@ -122,41 +122,60 @@ def helmholtz_operator(
     closed (``-A``, ``A - c I``, ``c A``), so a
     PSD ``κ² − ∇²`` is ``-helmholtz_operator(..., lambda_=κ²)``.
 
-    Parameters
-    ----------
-    shape : (int, int)
-        Field shape ``(Ny, Nx)``; the operator acts on flat vectors of length
-        ``Ny·Nx`` (row-major), the layout the spectral solvers use.
-    dx, dy : float
-        Grid spacings.
-    lambda_ : float
-        Helmholtz parameter ``λ ≥ 0`` (contract 5). Default ``0`` (Poisson).
-        A concrete ``λ ≥ 0`` tags the operator negative semidefinite.
-    bc : {"fft", "dst", "dct"}
-        Rectangle boundary condition, as for the spectral solvers.
+    Args:
+        shape: The field shape ``(Ny, Nx)``. The operator acts on flat vectors
+            of length ``Ny·Nx`` (row-major), the layout the spectral solvers
+            use.
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ ≥ 0 (contract 5). Default ``0``
+            (Poisson). A concrete λ ≥ 0 tags the operator negative
+            semidefinite.
+        bc: The rectangle boundary condition, one of ``"fft"`` (periodic),
+            ``"dst"`` (Dirichlet, DST-I) or ``"dct"`` (Neumann, DCT-II), as
+            for the spectral solvers.
 
-    Notes
-    -----
-    **The Poisson null mode.** With ``λ = 0`` and ``bc="fft"`` or ``"dct"``
-    the constant is in the null space: ``Λ[0, 0] = 0``. gaussx treats an
-    exactly-zero eigenvalue as the pseudo-inverse (a zero coefficient), so
-    ``gaussx.solve`` and ``gaussx.inv`` return the zero-mean solution — the
-    same gauge as ``solve_helmholtz_fft`` / ``_dct`` — and stay finite, while
-    ``gaussx.logdet`` is ``-inf`` (the ``slogdet`` convention for a singular
-    operator). Use ``λ > 0`` (or ``bc="dst"``) for a log-determinant. A
-    right-hand side with a non-zero mean has no solution; the pseudo-inverse
-    silently drops that mean, exactly as the spectral solvers do.
+    Returns:
+        A symmetric ``gaussx.DiagonalizedOperator`` of size ``(Ny·Nx,
+        Ny·Nx)``, never materialised.
 
-    Returns
-    -------
-    gaussx.DiagonalizedOperator
-        Symmetric, ``(Ny·Nx, Ny·Nx)``, never materialised.
+    Raises:
+        ValueError: If ``bc`` is not ``"fft"``, ``"dst"`` or ``"dct"``.
 
-    Examples
-    --------
-    >>> A = helmholtz_operator((Ny, Nx), dx, dy, lambda_=1.0, bc="dst")
-    >>> psi = gaussx.solve(A, f.ravel()).reshape(Ny, Nx)  # = solve_helmholtz_dst
-    >>> logdet = gaussx.logdet(-A)  # log det(1 - ∇²)
+    Notes:
+        **The Poisson null mode.** With λ = 0 and ``bc="fft"`` or ``"dct"``
+        the constant is in the null space: ``Λ[0, 0] = 0``. gaussx treats an
+        exactly-zero eigenvalue as the pseudo-inverse (a zero coefficient), so
+        ``gaussx.solve`` and ``gaussx.inv`` return the zero-mean solution (the
+        same gauge as ``solve_helmholtz_fft`` / ``_dct``) and stay finite,
+        while ``gaussx.logdet`` is ``-inf`` (the ``slogdet`` convention for a
+        singular operator). Use λ > 0 (or ``bc="dst"``) for a log-determinant.
+        A right-hand side with a non-zero mean has no solution; the
+        pseudo-inverse silently drops that mean, exactly as the spectral
+        solvers do.
+
+    Examples:
+        The Dirichlet operator with λ = 1 solves a right-hand side with zero
+        residual and has a positive log-determinant of ``-A``:
+
+        >>> import gaussx
+        >>> import jax.numpy as jnp
+        >>> import numpy as np
+        >>> A = helmholtz_operator((4, 5), 1.0, 1.0, lambda_=1.0, bc="dst")
+        >>> f = (np.arange(20.0) - 9.5).reshape(4, 5).astype(np.float32)
+        >>> psi = np.asarray(gaussx.solve(A, f.ravel())).reshape(4, 5)
+        >>> bool(np.allclose(np.asarray(A.mv(jnp.asarray(psi.ravel()))), f.ravel()))
+        True
+        >>> bool(gaussx.logdet(-A) > 0)
+        True
+
+        The periodic Poisson operator has the constant in its null space, so
+        the solve returns the zero-mean solution:
+
+        >>> B = helmholtz_operator((4, 5), 1.0, 1.0, lambda_=0.0, bc="fft")
+        >>> phi = np.asarray(gaussx.solve(B, f.ravel())).reshape(4, 5)
+        >>> bool(np.isclose(phi.mean(), 0.0))
+        True
     """
     if bc not in _EIGENVALUES:
         raise ValueError(f"bc must be 'fft', 'dst', or 'dct'; got {bc!r}")
@@ -201,38 +220,44 @@ def masked_helmholtz_operator(
     the ``|C| × |C|`` capacitance factorisation); build it once per geometry
     and reuse it, like ``build_capacitance_solver``.
 
-    Parameters
-    ----------
-    mask : array of shape (Ny, Nx), or Mask2D
-        Wet cells (``True`` / ``1``). A :class:`Mask2D` contributes its
-        ``xy_corner_strict`` (ψ-point) mask, as in ``masked_laplacian``.
-    dx, dy : float
-        Grid spacings.
-    lambda_ : float
-        Helmholtz parameter ``λ ≥ 0``. Default ``0`` (Poisson); the
-        Dirichlet base operator is non-singular at ``λ = 0``.
-    bc : {"dst", "fft", "dct"}
-        Rectangular base operator whose solves the capacitance method uses.
-        The base enters the masked block only through cells beyond the
-        array edge: with ``"dst"`` (default) the block is exactly
-        ``masked_laplacian``'s; ``"fft"`` (periodic wrap) and ``"dct"``
-        give the same block only when no wet cell touches the array edge.
-        A singular base (``"fft"`` / ``"dct"`` at ``λ = 0``) is handled
-        exactly by gaussx (it borders the capacitance system with the
-        base's null vector).
+    Args:
+        mask: The wet cells, a boolean array of shape [Ny, Nx] (``True`` or
+            ``1`` is wet), or a Mask2D. A Mask2D contributes its
+            ``xy_corner_strict`` (ψ-point) mask, as in ``masked_laplacian``.
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ ≥ 0. Default ``0`` (Poisson); the
+            Dirichlet base operator is non-singular at λ = 0.
+        bc: The rectangular base operator whose solves the capacitance method
+            uses, one of ``"dst"``, ``"fft"`` or ``"dct"``. The base enters the
+            masked block only through cells beyond the array edge: with
+            ``"dst"`` (default) the block is exactly ``masked_laplacian``'s;
+            ``"fft"`` (periodic wrap) and ``"dct"`` give the same block only
+            when no wet cell touches the array edge. A singular base
+            (``"fft"`` / ``"dct"`` at λ = 0) is handled exactly by gaussx (it
+            borders the capacitance system with the base's null vector).
 
-    Returns
-    -------
-    gaussx.MaskedOperator
-        ``(n_wet, n_wet)`` with ``n_wet = mask.sum()``; vectors are
-        ``psi.ravel()[mask.ravel()]``.
+    Returns:
+        A ``gaussx.MaskedOperator`` of size ``(n_wet, n_wet)`` with
+        ``n_wet = mask.sum()``. Its vectors are ``psi.ravel()[mask.ravel()]``.
 
-    Examples
-    --------
-    >>> A_m = masked_helmholtz_operator(mask, dx, dy, lambda_=1.0)
-    >>> wet = np.asarray(mask, bool).ravel()
-    >>> psi_wet = gaussx.solve(A_m, f.ravel()[wet])
-    >>> psi = jnp.zeros(mask.size).at[wet].set(psi_wet).reshape(mask.shape)
+    Examples:
+        Solve a masked Helmholtz problem on a 4 by 4 wet basin inside a dry
+        ring. The solution is zero on the dry cells:
+
+        >>> import gaussx
+        >>> import jax.numpy as jnp
+        >>> import numpy as np
+        >>> mask = np.zeros((6, 6), dtype=bool)
+        >>> mask[1:-1, 1:-1] = True
+        >>> M = masked_helmholtz_operator(mask, 1.0, 1.0, lambda_=1.0)
+        >>> M.in_size()
+        16
+        >>> wet = mask.ravel()
+        >>> psi_wet = gaussx.solve(M, np.ones((6, 6)).ravel()[wet])
+        >>> psi = jnp.zeros(mask.size).at[wet].set(psi_wet).reshape(mask.shape)
+        >>> bool(np.allclose(np.asarray(psi)[~mask], 0.0))
+        True
     """
     if isinstance(mask, Mask2D):
         mask = mask.wet(at="X", kind="strict")
