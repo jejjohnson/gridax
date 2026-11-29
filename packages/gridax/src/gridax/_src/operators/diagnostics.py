@@ -66,31 +66,25 @@ def kinetic_energy(
 ) -> Float[Array, "..."]:
     """The kinetic energy per unit mass, at T.
 
-    ``KE = 1/2 (avg_x(u²) + avg_y(v²))`` on a C-grid, the squares of the two
-    faces of each cell averaged; ``1/2 (u² + v²)`` on a collocated grid.
+    ``KE = ½ (avg_x(u²) + avg_y(v²))`` on a C-grid, the squares of the two
+    faces of each cell averaged; ``½ (u² + v²)`` on a collocated grid.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V (at T on a collocated grid).
-    grid : grid
-        Two- or three-dimensional. The metric does not enter.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. Dry interior faces are read as zero, and the result is
-        zero on dry cells (NaN on a collocated grid).
+    Args:
+        u: The velocity, at U and V (at T on a collocated grid).
+        v: The velocity, at U and V (at T on a collocated grid).
+        grid: Two- or three-dimensional. The metric does not enter.
+        mask: The wet cells. Dry interior faces are read as zero, and the result is
+            zero on dry cells (NaN on a collocated grid).
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring on a C-grid.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> u = np.ones(grid.shape)
-    >>> gridax.kinetic_energy(u, u, grid)[2].tolist()
-    [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> u = np.ones(grid.shape)
+        >>> gridax.kinetic_energy(u, u, grid)[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
     """
     return kinetic_energy._impl(grid, u, v, mask=mask)
 
@@ -100,34 +94,28 @@ def kinetic_energy(
 def shear_strain(
     u: Float[Array, "..."], v: Float[Array, "..."], grid: Any, *, mask: Any = None
 ) -> Float[Array, "..."]:
-    """The shear strain ``δₓv + δᵧu``, at X.
+    """The shear strain ``δₓv + δ_y u``, at X.
 
-    On a collocated sphere ``δₓv + δᵧu + u tan φ / R``, with ``δ`` along arc length.
+    On a collocated sphere ``δₓv + δ_y u + u tan φ / R``, with ``δ`` along arc length.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V (at T on a collocated grid).
-    grid : grid
-        A 2-D or 3-D Cartesian C-grid, or any 2-D or 3-D collocated grid.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. Dry interior faces are read as zero, and the result is
-        zero on the corners without four wet cells. On a collocated grid as in
-        :func:`divergence`.
+    Args:
+        u: The velocity, at U and V (at T on a collocated grid).
+        v: The velocity, at U and V (at T on a collocated grid).
+        grid: A 2-D or 3-D Cartesian C-grid, or any 2-D or 3-D collocated grid.
+        mask: The wet cells. Dry interior faces are read as zero, and the result is
+            zero on the corners without four wet cells. On a collocated grid as in
+            :func:`divergence`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At X (T on a collocated grid), with a zero ghost ring on a C-grid. NaN
         on a row at a pole.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)
-    >>> gridax.shear_strain(0.0 * v, v, grid)[2].tolist()
-    [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)
+        >>> gridax.shear_strain(0.0 * v, v, grid)[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
     """
     return shear_strain._impl(grid, u, v, mask=mask)
 
@@ -137,32 +125,26 @@ def shear_strain(
 def tensor_strain(
     u: Float[Array, "..."], v: Float[Array, "..."], grid: Any, *, mask: Any = None
 ) -> Float[Array, "..."]:
-    """The normal (tensor) strain ``δₓu - δᵧv``, at T.
+    """The normal (tensor) strain ``δₓu - δ_y v``, at T.
 
-    On a collocated sphere ``δₓu - δᵧv - v tan φ / R``, with ``δ`` along arc length.
+    On a collocated sphere ``δₓu - δ_y v - v tan φ / R``, with ``δ`` along arc length.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V (at T on a collocated grid).
-    grid : grid
-        A 2-D or 3-D Cartesian C-grid, or any 2-D or 3-D collocated grid.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. Dry interior faces are read as zero, and the result is
-        zero on dry cells. On a collocated grid as in :func:`divergence`.
+    Args:
+        u: The velocity, at U and V (at T on a collocated grid).
+        v: The velocity, at U and V (at T on a collocated grid).
+        grid: A 2-D or 3-D Cartesian C-grid, or any 2-D or 3-D collocated grid.
+        mask: The wet cells. Dry interior faces are read as zero, and the result is
+            zero on dry cells. On a collocated grid as in :func:`divergence`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring on a C-grid. NaN on a row at a pole.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
-    >>> gridax.tensor_strain(u, 0.0 * u, grid)[2].tolist()
-    [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
+        >>> gridax.tensor_strain(u, 0.0 * u, grid)[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
     """
     return tensor_strain._impl(grid, u, v, mask=mask)
 
@@ -182,32 +164,24 @@ def bernoulli_potential(
 
     ``K`` is :func:`kinetic_energy`.
 
-    Parameters
-    ----------
-    h : CField or Float[Array, "*batch *grid"]
-        The layer thickness, at T.
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V.
-    grid : grid
-        A 2-D or 3-D C-grid. The metric does not enter.
-    gravity : float
-        The acceleration of gravity.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. Dry interior values are read as zero, and the result is
-        zero on dry cells.
+    Args:
+        h: The layer thickness, at T.
+        u: The velocity, at U and V.
+        v: The velocity, at U and V.
+        grid: A 2-D or 3-D C-grid. The metric does not enter.
+        gravity: The acceleration of gravity g.
+        mask: The wet cells. Dry interior values are read as zero, and the result is
+            zero on dry cells.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
-    >>> one = np.ones(grid.shape)
-    >>> gridax.bernoulli_potential(one, one, one, grid, gravity=10.0)[2].tolist()
-    [0.0, 11.0, 11.0, 11.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
+        >>> one = np.ones(grid.shape)
+        >>> gridax.bernoulli_potential(one, one, one, grid, gravity=10.0)[2].tolist()
+        [0.0, 11.0, 11.0, 11.0, 0.0]
     """
     return bernoulli_potential._impl(grid, h, u, v, gravity=gravity, mask=mask)
 
@@ -224,30 +198,25 @@ def strain_rate_squared(
     among them, which come from the ghost velocities. On a collocated grid both
     are at T and nothing is averaged.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V, with its ghost ring filled (at T on a
-        collocated grid).
-    grid : CartesianCGrid2D, CartesianAGrid2D or SphericalAGrid2D
-        The grid.
-    mask : Mask2D, optional
-        The wet cells. Dry interior velocities and corners are read as zero,
-        and the result is zero on dry cells. On a collocated grid as in
-        :func:`divergence`.
+    Args:
+        u: The velocity, at U and V, with its ghost ring filled (at T on a
+            collocated grid).
+        v: The velocity, at U and V, with its ghost ring filled (at T on a
+            collocated grid).
+        grid: A 2-D C-grid, or a 2-D collocated grid.
+        mask: The wet cells. Dry interior velocities and corners are read as zero,
+            and the result is zero on dry cells. On a collocated grid as in
+            :func:`divergence`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring on a C-grid. NaN on a row at a pole.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
-    >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)  # shear
-    >>> gridax.strain_rate_squared(0.0 * v, v, grid)[2].tolist()
-    [0.0, 1.0, 1.0, 1.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
+        >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)  # shear
+        >>> gridax.strain_rate_squared(0.0 * v, v, grid)[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 0.0]
     """
     return strain_rate_squared._impl(grid, u, v, mask=mask)
 
@@ -263,28 +232,23 @@ def okubo_weiss_parameter(
     the corners in the same way. Positive where strain dominates. On a
     collocated grid ``ζ`` is :func:`curl`, and nothing is averaged.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V, with its ghost ring filled (at T on a
-        collocated grid).
-    grid : CartesianCGrid2D, CartesianAGrid2D or SphericalAGrid2D
-        The grid.
-    mask : Mask2D, optional
-        The wet cells, as in :func:`strain_rate_squared`.
+    Args:
+        u: The velocity, at U and V, with its ghost ring filled (at T on a
+            collocated grid).
+        v: The velocity, at U and V, with its ghost ring filled (at T on a
+            collocated grid).
+        grid: A 2-D C-grid, or a 2-D collocated grid.
+        mask: The wet cells, as in :func:`strain_rate_squared`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring on a C-grid. NaN on a row at a pole.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
-    >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)
-    >>> gridax.okubo_weiss_parameter(0.0 * v, v, grid)[2].tolist()  # 1 - 1
-    [0.0, 0.0, 0.0, 0.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
+        >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)
+        >>> gridax.okubo_weiss_parameter(0.0 * v, v, grid)[2].tolist()  # 1 - 1
+        [0.0, 0.0, 0.0, 0.0, 0.0]
     """
     return okubo_weiss_parameter._impl(grid, u, v, mask=mask)
 
@@ -305,33 +269,25 @@ def sw_potential_vorticity(
     ``ζ`` is :func:`curl`, and ``f`` and ``h`` are averaged to the corners (on a
     collocated grid they are read as they are). Layers are leading axes.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V (at T on a collocated grid).
-    h : CField or Float[Array, "*batch *grid"]
-        The layer thickness, at T.
-    f : CField or Float[Array, "*batch *grid"]
-        The Coriolis parameter, at T; it broadcasts over leading axes.
-    grid : CartesianCGrid2D, SphericalCGrid2D, CartesianAGrid2D or SphericalAGrid2D
-        The grid.
-    mask : Mask2D, optional
-        The wet cells. The result is zero on the corners without four of them.
-        On a collocated grid as in :func:`divergence`.
+    Args:
+        u: The velocity, at U and V (at T on a collocated grid).
+        v: The velocity, at U and V (at T on a collocated grid).
+        h: The layer thickness, at T.
+        f: The Coriolis parameter, at T; it broadcasts over leading axes.
+        grid: A 2-D C-grid or a 2-D collocated grid, Cartesian or spherical.
+        mask: The wet cells. The result is zero on the corners without four of them.
+            On a collocated grid as in :func:`divergence`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At X (T on a collocated grid), with a zero ghost ring on a C-grid. NaN
         on a (wet) point of zero thickness.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
-    >>> one = np.ones(grid.shape)
-    >>> gridax.sw_potential_vorticity(one, one, 2 * one, 3 * one, grid)[2].tolist()
-    [0.0, 1.5, 1.5, 1.5, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
+        >>> one = np.ones(grid.shape)
+        >>> gridax.sw_potential_vorticity(one, one, 2 * one, 3 * one, grid)[2].tolist()
+        [0.0, 1.5, 1.5, 1.5, 0.0]
     """
     return sw_potential_vorticity._impl(grid, u, v, h, f, mask=mask)
 
@@ -351,40 +307,31 @@ def qg_potential_vorticity(
 ) -> Float[Array, "..."]:
     """The quasi-geostrophic potential vorticity, at T.
 
-    ``q = ∇²ψ / f₀ + β (y - y₀) / f₀``, and with the coupling matrix ``A`` of a
-    stack of layers also ``- f₀ ∑ₘ A[k, m] ψ[m]`` (:func:`stretching_term`).
+    ``q = ∇²ψ / f₀ + β (y − y₀) / f₀``, and with the coupling matrix ``A`` of a
+    stack of layers also ``− f₀ ∑ₘ A[k, m] ψ[m]`` (:func:`stretching_term`).
 
-    Parameters
-    ----------
-    psi : CField or Float[Array, "*batch Ny Nx"]
-        The streamfunction, at T; ``[nl, Ny, Nx]`` with ``A``.
-    grid : CartesianCGrid2D
-        The grid.
-    f0, beta : float
-        The Coriolis parameter and its gradient.
-    y : Float[Array, "..."], optional
-        The meridional coordinate at T; that of the grid by default.
-    y0 : float
-        Where ``β`` is centred.
-    A : Float[Array, "nl nl"], optional
-        The coupling matrix of the layers, as ``build_coupling_matrix`` of
-        sesmax-core gives it (``f₀`` is applied here).
-    mask : Mask2D, optional
-        The wet cells. ``psi`` is read as zero on dry interior cells, and the
-        result is zero on dry cells.
+    Args:
+        psi: The streamfunction, at T; ``[nl, Ny, Nx]`` with ``A``.
+        grid: A 2-D Cartesian C-grid.
+        f0: The Coriolis parameter f₀, a float or a scalar array.
+        beta: The gradient β of the Coriolis parameter, a float or a scalar array,
+            zero by default.
+        y: The meridional coordinate at T; that of the grid by default.
+        y0: Where ``β`` is centred.
+        A: The coupling matrix of the layers, an ``[nl, nl]`` array or None, as
+            ``build_coupling_matrix`` of sesmax-core gives it (``f₀`` is applied here).
+        mask: The wet cells. ``psi`` is read as zero on dry interior cells, and the
+            result is zero on dry cells.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch Ny Nx"]
+    Returns:
         At T, with a zero ghost ring.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
-    >>> psi = np.broadcast_to(grid.coords("x") ** 2, grid.shape)
-    >>> gridax.qg_potential_vorticity(psi, grid, f0=0.5)[2].tolist()
-    [0.0, 4.0, 4.0, 4.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
+        >>> psi = np.broadcast_to(grid.coords("x") ** 2, grid.shape)
+        >>> gridax.qg_potential_vorticity(psi, grid, f0=0.5)[2].tolist()
+        [0.0, 4.0, 4.0, 4.0, 0.0]
     """
     return qg_potential_vorticity._impl(
         grid, psi, f0=f0, beta=beta, y=y, y0=y0, A=A, mask=mask
@@ -407,36 +354,27 @@ def geostrophic_velocity(
     four cells around the face; on a collocated grid ``u = -g/f ∂h/∂y`` and
     ``v = g/f ∂h/∂x`` at T, from :func:`gradient`.
 
-    Parameters
-    ----------
-    h : CField or Float[Array, "Ny Nx"]
-        The height of the surface, at T.
-    grid : SphericalCGrid2D, CartesianAGrid2D or SphericalAGrid2D
-        The grid.
-    f : CField or Float[Array, "Ny Nx"]
-        The Coriolis parameter, at T. It may not be zero on a wet face of a
-        C-grid.
-    gravity : float
-        The acceleration of gravity.
-    mask : Mask2D, optional
-        The wet cells. The velocity is zero on dry faces, and ``f`` is not read
-        there. A wet face next to a coast reads the height of the land beside
-        it, which must be finite. On a collocated grid as in :func:`divergence`.
+    Args:
+        h: The height of the surface, at T.
+        grid: A 2-D spherical C-grid, or a collocated grid.
+        f: The Coriolis parameter, at T. It may not be zero on a wet face of a
+            C-grid.
+        gravity: The acceleration of gravity g.
+        mask: The wet cells. The velocity is zero on dry faces, and ``f`` is not read
+            there. A wet face next to a coast reads the height of the land beside
+            it, which must be finite. On a collocated grid as in :func:`divergence`.
 
-    Returns
-    -------
-    tuple
+    Returns:
         ``(u, v)``, at U and V, with a zero ghost ring (both at T on a
         collocated grid, NaN where ``f`` is zero and on a row at a pole).
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.SphericalCGrid2D.from_interior(4, 3, (0, 8), (40, 46), R=1.0)
-    >>> h = np.broadcast_to(grid.coords("y")[:, None], grid.shape)
-    >>> u, v = gridax.geostrophic_velocity(h, grid, f=1.0 + 0.0 * h, gravity=2.0)
-    >>> u[2].round(6).tolist()
-    [0.0, -2.0, -2.0, -2.0, -2.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.SphericalCGrid2D.from_interior(4, 3, (0, 8), (40, 46), R=1.0)
+        >>> h = np.broadcast_to(grid.coords("y")[:, None], grid.shape)
+        >>> u, v = gridax.geostrophic_velocity(h, grid, f=1.0 + 0.0 * h, gravity=2.0)
+        >>> u[2].round(6).tolist()
+        [0.0, -2.0, -2.0, -2.0, -2.0, 0.0]
     """
     return geostrophic_velocity._impl(grid, h, f=f, gravity=gravity, mask=mask)
 
@@ -451,31 +389,25 @@ def vertical_velocity(
     The horizontal divergence of the interior levels, integrated upwards from a
     rigid floor (``w = 0``)::
 
-        w[k+1/2] = w[k-1/2] - (δₓu + δᵧv)[k] Δz,   k = 1 .. Nz-2
+        w[k+½] = w[k−½] − (δₓu + δ_y v)[k] Δz,   k = 1 .. Nz-2
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch Nz Ny Nx"]
-        The velocity, at U and V.
-    grid : CartesianCGrid3D
-        The grid.
-    mask : Mask3D, optional
-        The wet cells. Dry velocities are not read, dry cells have no
-        divergence, and ``w`` is zero on dry faces.
+    Args:
+        u: The velocity, at U and V.
+        v: The velocity, at U and V.
+        grid: A 3-D Cartesian C-grid.
+        mask: The wet cells. Dry velocities are not read, dry cells have no
+            divergence, and ``w`` is zero on dry faces.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch Nz Ny Nx"]
+    Returns:
         ``w[k]`` on the top face of ``T[k]``, with a zero ghost ring (``w[0]``
         is the floor).
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid3D.from_interior(3, 3, 3, 3.0, 3.0, 3.0)
-    >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
-    >>> gridax.vertical_velocity(u, 0.0 * u, grid)[:, 2, 2].tolist()
-    [0.0, -1.0, -2.0, -3.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid3D.from_interior(3, 3, 3, 3.0, 3.0, 3.0)
+        >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
+        >>> gridax.vertical_velocity(u, 0.0 * u, grid)[:, 2, 2].tolist()
+        [0.0, -1.0, -2.0, -3.0, 0.0]
     """
     return vertical_velocity._impl(grid, u, v, mask=mask)
 
@@ -501,7 +433,7 @@ def _kinetic_energy_staggered(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @kinetic_energy.register(CartesianAGrid3D)
 @kinetic_energy.register(SphericalAGrid2D)
 def _kinetic_energy_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
-    # 1/2 (u² + v²)
+    # ½ (u² + v²)
     out = 0.5 * (u**2 + v**2)
     return out if mask is None else namespace_of(out).where(mask.wet(), out, np.nan)
 
@@ -513,7 +445,7 @@ def _shear_strain_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     dx, dy = _spacing(grid, "x", v, at="X"), _spacing(grid, "y", u, at="X")
     like = u
     u, v = _levels(grid, u), _levels(grid, v)
-    # (v[j+1/2, i+1] - v[j+1/2, i]) / dx + (u[j+1, i+1/2] - u[j, i+1/2]) / dy
+    # (v[j+½, i+1] - v[j+½, i]) / Δx + (u[j+1, i+½] - u[j, i+½]) / Δy
     out = interior(diff_x_fwd_2d(v) / dx + diff_y_fwd_2d(u) / dy, like)
     return _where(None if mask is None else mask.wet(at="X", kind="strict"), out)
 
@@ -525,7 +457,7 @@ def _tensor_strain_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     dx, dy = _spacing(grid, "x", u), _spacing(grid, "y", v)
     like = u
     u, v = _levels(grid, u), _levels(grid, v)
-    # (u[j, i+1/2] - u[j, i-1/2]) / dx - (v[j+1/2, i] - v[j-1/2, i]) / dy
+    # (u[j, i+½] - u[j, i-½]) / Δx - (v[j+½, i] - v[j-½, i]) / Δy
     out = interior(diff_x_bwd_2d(u) / dx - diff_y_bwd_2d(v) / dy, like)
     return _where(None if mask is None else mask.wet(), out)
 
@@ -588,7 +520,7 @@ def _bernoulli_staggered(
 
 
 def _corners(grid: Any, u: Any, v: Any, sign: float, mask: Any) -> Any:
-    """``δₓv + sign δᵧu`` at X, on the south and west ghost corners too.
+    """``δₓv + sign δ_y u`` at X, on the south and west ghost corners too.
 
     The shear strain (+1) or the vorticity (-1). Under a mask the dry interior
     corners are zero; the ghost corners are the caller's, dry or not.
@@ -718,13 +650,14 @@ def _geostrophic_velocity(
         # a dry face does not divide by zero, forwards or backwards
         f_on_u = xp.where(mask.wet(at="U")[c, c], f_on_u, 1.0)
         f_on_v = xp.where(mask.wet(at="V")[c, c], f_on_v, 1.0)
-    # u[j, i+1/2] = -g / (f R) (h[j+1,i] + h[j+1,i+1] - h[j-1,i] - h[j-1,i+1]) / (4 dφ)
+    # u[j, i+½] = -g / (f R) (h[j+1,i] + h[j+1,i+1] - h[j-1,i] - h[j-1,i+1]) / (4 Δφ)
     dlat_h = h[..., 2:, c] + h[..., 2:, 2:] - h[..., :-2, c] - h[..., :-2, 2:]
     dlon_h = h[..., c, 2:] + h[..., 2:, 2:] - h[..., c, :-2] - h[..., 2:, :-2]
     if mask is not None:
         dlat_h, dlon_h = _wet_slopes(h, mask, dlat_h, dlon_h)
     u = interior(-gravity / (f_on_u * R) * (dlat_h / (4.0 * dlat)), h)
-    # v[j+1/2, i] = g / (f R cos φ) (h[j,i+1] + h[j+1,i+1] - h[j,i-1] - h[j+1,i-1]) / (4 dλ)
+    # v[j+½, i] = g / (f R cos φ)
+    #     (h[j,i+1] + h[j+1,i+1] - h[j,i-1] - h[j+1,i-1]) / (4 Δλ)
     cos = _metric_like(grid._cos_lat("V"), h)[c, c]
     v = interior(_safe_div_cos(gravity * (dlon_h / (4.0 * dlon)), cos, f_on_v * R), h)
     if mask is None:
@@ -797,7 +730,7 @@ def _vertical_velocity(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     div = diff_x_bwd_3d(u) / dx + diff_y_bwd_3d(v) / dy
     if mask is not None:
         div = xp.where(mask.wet()[inner], div, 0.0)
-    # w[k+1/2] = -sum_{k'=1..k} div[k'] dz; w[0] = 0 is the floor
+    # w[k+½] = -sum_{k'=1..k} div[k'] Δz; w[0] = 0 is the floor
     w = interior(-xp.cumsum(div, axis=-3) * dz, u)
     return w if mask is None else xp.where(mask.wet(at="W"), w, 0.0)
 
@@ -810,10 +743,10 @@ def _kinetic_energy(
 
 
 def _kinetic_energy_interior(u: Any, v: Any) -> Any:
-    """``1/2 (avg_x(u²) + avg_y(v²))`` on the interior of the last two axes.
+    """``½ (avg_x(u²) + avg_y(v²))`` on the interior of the last two axes.
 
-    u²_T[j, i] = 1/2 (u[j, i+1/2]² + u[j, i-1/2]²)
-    v²_T[j, i] = 1/2 (v[j+1/2, i]² + v[j-1/2, i]²)
+    u²_T[j, i] = ½ (u[j, i+½]² + u[j, i−½]²)
+    v²_T[j, i] = ½ (v[j+½, i]² + v[j−½, i]²)
     """
     xp = namespace_of(u, v)
     dtype = xp.result_type(u, v, 0.0)
@@ -833,24 +766,28 @@ def potential_vorticity(
 ) -> Float[Array, "*batch Ny Nx"]:
     """Potential vorticity (pointwise).
 
-    q = (omega + f) / h
+    q = (ω + f) / h
 
     All inputs must live on the same grid points (typically X-points
     after interpolating ``f`` and ``h`` from T-points).
 
-    Parameters
-    ----------
-    omega : Float[Array, "*batch Ny Nx"]
-        Relative vorticity.
-    f : Float[Array, "*batch Ny Nx"]
-        Coriolis parameter.
-    h : Float[Array, "*batch Ny Nx"]
-        Layer thickness (or depth).
+    Args:
+        omega: Relative vorticity.
+        f: Coriolis parameter.
+        h: Layer thickness (or depth).
 
-    Returns
-    -------
-    Float[Array, "*batch Ny Nx"]
+    Returns:
         Potential vorticity.  Where ``h == 0`` the result is NaN.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> omega, f, h = (
+        ...     np.array([1.0, 1.0]),
+        ...     np.array([1.0, 1.0]),
+        ...     np.array([2.0, 4.0]),
+        ... )
+        >>> gridax.potential_vorticity(omega, f, h).tolist()
+        [1.0, 0.5]
     """
     xp = namespace_of(omega, f, h)
     return xp.where(h == 0, xp.nan, (omega + f) / h)
@@ -867,22 +804,22 @@ def strain_magnitude_squared(
 ) -> Float[Array, "*batch Ny Nx"]:
     """Squared strain magnitude (pointwise).
 
-    sigma^2 = Sn^2 + Ss^2
+    σ² = Sₙ² + S_s²
 
     Inputs must live on the same grid points.  If ``sn`` is at T-points
     and ``ss`` at X-points, interpolate one to the other before calling.
 
-    Parameters
-    ----------
-    sn : Float[Array, "*batch Ny Nx"]
-        Tensor (normal) strain.
-    ss : Float[Array, "*batch Ny Nx"]
-        Shear strain.
+    Args:
+        sn: The normal strain Sₙ, the tensor strain.
+        ss: The shear strain S_s.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny Nx"]
+    Returns:
         Squared strain magnitude.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> gridax.strain_magnitude_squared(np.array([3.0]), np.array([4.0])).tolist()
+        [25.0]
     """
     return sn**2 + ss**2
 
@@ -894,24 +831,28 @@ def okubo_weiss(
 ) -> Float[Array, "*batch Ny Nx"]:
     """Okubo-Weiss parameter (pointwise).
 
-    OW = Sn^2 + Ss^2 - omega^2
+    OW = Sₙ² + S_s² − ω²
 
     All inputs must live on the same grid points.
 
-    Parameters
-    ----------
-    sn : Float[Array, "*batch Ny Nx"]
-        Tensor (normal) strain.
-    ss : Float[Array, "*batch Ny Nx"]
-        Shear strain.
-    omega : Float[Array, "*batch Ny Nx"]
-        Relative vorticity.
+    Args:
+        sn: The normal strain Sₙ, the tensor strain.
+        ss: The shear strain S_s.
+        omega: The relative vorticity ω.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny Nx"]
+    Returns:
         Okubo-Weiss parameter.  Positive = strain-dominated,
         negative = vorticity-dominated.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> sn, ss, omega = (
+        ...     np.array([3.0, 1.0]),
+        ...     np.array([4.0, 1.0]),
+        ...     np.array([0.0, 2.0]),
+        ... )
+        >>> gridax.okubo_weiss(sn, ss, omega).tolist()
+        [25.0, -2.0]
     """
     return sn**2 + ss**2 - omega**2
 
@@ -926,21 +867,22 @@ def enstrophy(
 ) -> Float[Array, "*batch Ny Nx"]:
     """Enstrophy (pointwise).
 
-    Z = 0.5 * omega^2
+    Z = ½ ω²
 
     Mask-free Layer-2 functional helper per #209.  For masked enstrophy,
     multiply the result by your mask at the call site:
     ``z = enstrophy(omega) * mask.wet(at="X", kind="strict")``.
 
-    Parameters
-    ----------
-    omega : Float[Array, "*batch Ny Nx"]
-        Relative vorticity (typically at X-points).
+    Args:
+        omega: The relative vorticity ω (typically at X-points).
 
-    Returns
-    -------
-    Float[Array, "*batch Ny Nx"]
+    Returns:
         Enstrophy at the same grid points as *omega*.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> gridax.enstrophy(np.array([2.0, -3.0])).tolist()
+        [2.0, 4.5]
     """
     return 0.5 * omega**2
 
@@ -951,22 +893,22 @@ def potential_enstrophy(
 ) -> Float[Array, "*batch Ny Nx"]:
     """Potential enstrophy (pointwise).
 
-    PE = 0.5 * q^2 * h
+    PE = ½ q² h
 
     Inputs must live on the same grid points.  Mask-free Layer-2
     functional helper per #209; apply masks at the call site.
 
-    Parameters
-    ----------
-    q : Float[Array, "*batch Ny Nx"]
-        Potential vorticity.
-    h : Float[Array, "*batch Ny Nx"]
-        Layer thickness (or depth).
+    Args:
+        q: Potential vorticity.
+        h: Layer thickness (or depth).
 
-    Returns
-    -------
-    Float[Array, "*batch Ny Nx"]
+    Returns:
         Potential enstrophy.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> gridax.potential_enstrophy(np.array([2.0]), np.array([3.0])).tolist()
+        [6.0]
     """
     return 0.5 * q**2 * h
 
@@ -983,21 +925,21 @@ def available_potential_energy(
 ) -> Float[Array, "*batch Ny Nx"]:
     """Available potential energy at T-points.
 
-    APE = 0.5 * g' * (h - H)^2
+    APE = ½ g′ (h − H)²
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Layer thickness at T-points.
-    H : Float[Array, "*batch Ny Nx"]
-        Mean (reference) layer thickness at T-points.
-    g_prime : float
-        Reduced gravity.
+    Args:
+        h: Layer thickness h at T-points.
+        H: The mean (reference) layer thickness H at T-points.
+        g_prime: The reduced gravity g′.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny Nx"]
+    Returns:
         Available potential energy at T-points.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h, H = np.array([3.0, 1.0]), np.array([2.0, 2.0])
+        >>> gridax.available_potential_energy(h, H, 2.0).tolist()
+        [1.0, 1.0]
     """
     eta = h - H
     return 0.5 * g_prime * eta**2
@@ -1014,28 +956,33 @@ def stretching_term(
 ) -> Float[Array, "nl Ny Nx"]:
     """Cross-layer stretching term for multi-layer QG models.
 
-    Computes ``A . psi`` — the vertical coupling that mixes information
+    Computes A ψ — the vertical coupling that mixes information
     across layers.  This is a cross-layer operation and cannot be vmapped;
     it should be used alongside :func:`qg_potential_vorticity` (which
     handles the per-layer Laplacian + beta terms via
     ``jax.vmap``).
 
-    Parameters
-    ----------
-    A : Float[Array, "nl nl"]
-        Coupling (stretching) matrix.  Shape ``(nl, nl)`` where ``nl``
-        is the number of layers.
-    psi : Float[Array, "nl Ny Nx"]
-        Streamfunction at T-points for all layers.
+    Args:
+        A: Coupling (stretching) matrix.  Shape ``(nl, nl)`` where ``nl``
+            is the number of layers.
+        psi: Streamfunction at T-points for all layers.
 
-    Returns
-    -------
-    Float[Array, "nl Ny Nx"]
+    Returns:
         Stretching contribution, same shape as ``psi``.
         Ghost ring is zero; interior is ``[:, 1:-1, 1:-1]``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> A = np.array([[1.0, 0.0], [0.0, 2.0]])
+        >>> psi = np.ones((2, 4, 4))
+        >>> out = gridax.stretching_term(A, psi)
+        >>> out[:, 2, 2].tolist()
+        [1.0, 2.0]
+        >>> out[:, 0, 0].tolist()
+        [0.0, 0.0]
     """
     xp = namespace_of(A, psi)
-    # (A . psi)_k = sum_j A[k,j] * psi_j  for each spatial point
+    # (A psi)_k = sum_j A[k,j] * psi_j  for each spatial point
     # Flatten spatial dims, matmul along layer axis, reshape back.
     nl = A.shape[0]
     Ny, Nx = psi.shape[-2], psi.shape[-1]
@@ -1061,21 +1008,20 @@ def streamfn_to_ssh(
 ) -> Float[Array, "..."]:
     """Convert streamfunction to sea surface height.
 
-    eta = (f0 / g) * psi
+    η = (f₀ / g) ψ
 
-    Parameters
-    ----------
-    psi : Float[Array, "..."]
-        Streamfunction.
-    f0 : float
-        Reference Coriolis parameter (1/s).
-    g : float
-        Gravitational acceleration (m/s²).  Default: standard gravity, 9.80665.
+    Args:
+        psi: The streamfunction ψ.
+        f0: The reference Coriolis parameter f₀ (1/s).
+        g: The gravitational acceleration g (m/s²).  Default: standard gravity, 9.80665.
 
-    Returns
-    -------
-    Float[Array, "..."]
+    Returns:
         Sea surface height, same shape as *psi*.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> gridax.streamfn_to_ssh(np.array([1.0, 2.0]), f0=2.0, g=4.0).tolist()
+        [0.5, 1.0]
     """
     return (f0 / g) * psi
 
@@ -1087,20 +1033,19 @@ def ssh_to_streamfn(
 ) -> Float[Array, "..."]:
     """Convert sea surface height to streamfunction.
 
-    psi = (g / f0) * eta
+    ψ = (g / f0) η
 
-    Parameters
-    ----------
-    ssh : Float[Array, "..."]
-        Sea surface height.
-    f0 : float
-        Reference Coriolis parameter (1/s).
-    g : float
-        Gravitational acceleration (m/s²).  Default: standard gravity, 9.80665.
+    Args:
+        ssh: The sea surface height η.
+        f0: The reference Coriolis parameter f₀ (1/s).
+        g: The gravitational acceleration g (m/s²).  Default: standard gravity, 9.80665.
 
-    Returns
-    -------
-    Float[Array, "..."]
+    Returns:
         Streamfunction, same shape as *ssh*.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> gridax.ssh_to_streamfn(np.array([0.5]), f0=2.0, g=4.0).tolist()
+        [1.0]
     """
     return (g / f0) * ssh

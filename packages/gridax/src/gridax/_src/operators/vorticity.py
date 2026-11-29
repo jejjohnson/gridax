@@ -44,7 +44,8 @@ def _upwind_face_bwd_last(
     not fit.
     """
     xp = namespace_of(omega, vel)
-    v = vel[..., 1:-1]  # advecting velocity at interior faces i = 1 .. N-2
+    # advecting velocity at interior faces i = 1 .. N-2
+    v = vel[..., 1:-1]
 
     # Order 1: pure upwind neighbour.
     f1 = xp.where(v >= 0.0, omega[..., 0:-2], omega[..., 1:-1])
@@ -120,38 +121,46 @@ def vorticity_flux_upwind(
     ``dt_u += omega_V`` and ``dt_v -= omega_U`` (caller's responsibility).
     Mirrors ``MASSH sw.py::_omega_adv_upwind{3,5}``.
 
-    Parameters
-    ----------
-    omega : Float[Array, "*batch Ny Nx"]
-        Absolute vorticity ``zeta + f`` (or PV) at X-points (corners),
-        including ghost ring.
-    U : Float[Array, "*batch Ny Nx"]
-        x mass flux ``h * u`` at U-points.
-    V : Float[Array, "*batch Ny Nx"]
-        y mass flux ``h * v`` at V-points.
-    order : int, optional
-        Upwind stencil width, one of ``{1, 3, 5}``.  Default ``3``.  Near the
-        boundary, where the wide stencil does not fit, it falls back to a
-        lower order.
+    Args:
+        omega: Absolute vorticity ζ + f (or PV) at X-points (corners),
+            including ghost ring.
+        U: The x mass flux h × u at U-points.
+        V: The y mass flux h × v at V-points.
+        order: Upwind stencil width, one of ``{1, 3, 5}``.  Default ``3``.  Near the
+            boundary, where the wide stencil does not fit, it falls back to a
+            lower order.
 
-    Returns
-    -------
-    tuple[Float[Array, "*batch Ny Nx"], Float[Array, "*batch Ny Nx"]]
+    Returns:
         ``(omega_V, omega_U)`` — the vortex-force flux at U-points (for the
         u-equation) and V-points (for the v-equation).  Ghost ring is zero.
 
-    Raises
-    ------
-    ValueError
-        If ``order`` is not ``1``, ``3``, or ``5``.
+    Raises:
+        ValueError: If ``order`` is not ``1``, ``3``, or ``5``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> shape = (6, 6)
+        >>> omega, U, V = np.ones(shape), np.ones(shape), np.zeros(shape)
+        >>> omega_V, omega_U = gridax.vorticity_flux_upwind(omega, U, V)
+        >>> omega_U[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+        >>> bool(np.allclose(omega_V, 0.0))
+        True
+        >>> gridax.vorticity_flux_upwind(
+        ...     omega, U, V, order=2
+        ... )  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: order must be 1, 3, or 5, got 2
     """
     xp = namespace_of(omega, U, V)
     if order not in (1, 3, 5):
         raise ValueError(f"order must be 1, 3, or 5, got {order!r}")
 
     # Cross mass flux advecting each velocity face.
-    v_on_u = interior(avg_xfwd_ybwd_2d(V), V)  # V_to_U: north flux at U-points
-    u_on_v = interior(avg_xbwd_yfwd_2d(U), U)  # U_to_V: east flux at V-points
+    # V_to_U: north flux at U-points
+    v_on_u = interior(avg_xfwd_ybwd_2d(V), V)
+    # U_to_V: east flux at V-points
+    u_on_v = interior(avg_xbwd_yfwd_2d(U), U)
 
     # omega reconstructed to U-points along y (axis -2): swap y to the last axis.
     omega_y = xp.swapaxes(omega, -2, -1)
