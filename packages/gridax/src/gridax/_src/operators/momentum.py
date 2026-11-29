@@ -213,7 +213,8 @@ def pv_flux(
         >>> import gridax, numpy as np
         >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
         >>> q, u = 2.0 * np.ones(grid.shape), 3.0 * np.ones(grid.shape)
-        >>> gridax.pv_flux(q, u, u, grid)[0][2].tolist()
+        >>> qu, qv = gridax.pv_flux(q, u, u, grid)
+        >>> qu[2].tolist()
         [0.0, 6.0, 6.0, 6.0, 6.0, 0.0]
     """
     _check_form(form, ("energy", "enstrophy", "blend"))
