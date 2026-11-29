@@ -28,21 +28,21 @@ else:
 
 __all__ = ["TVD", "WENO"]
 
-# Relative TVD floor (#294): ``r = num / (den + copysign(eps, den))`` with
-# ``eps = eps_rel · |num| + tiny``, a floor relative to the stencil's own
+# Relative TVD floor (#294): ``r = num / (den + copysign(ε, den))`` with
+# ``ε = ε_rel · |num| + tiny``, a floor relative to the stencil's own
 # slopes with the sign of ``den`` kept.  ``r`` therefore scales exactly with
 # the field (an absolute floor made every limiter first-order upwind at small
-# amplitude), is within a relative ``eps_rel`` of the exact ratio whenever
-# ``|r| ≪ 1 / eps_rel``, and a tiny downwind slope cannot flip its sign.  A
+# amplitude), is within a relative ``ε_rel`` of the exact ratio whenever
+# ``|r| ≪ 1 / ε_rel``, and a tiny downwind slope cannot flip its sign.  A
 # flat stencil gives ``r = 0`` (the floor is the square root of the dtype's
 # smallest normal, so the gradient stays finite there).
 _TVD_EPS_REL: float = 1e-6
 
 
 def _slope_ratio(num: Array, den: Array) -> Array:
-    """TVD slope ratio ``num / (den + copysign(eps_rel |num| + tiny, den))``."""
+    """TVD slope ratio num / (den + copysign(ε_rel |num| + tiny, den))."""
     xp = namespace_of(num, den)
-    # sqrt(tiny): its square (in the gradient's 1 / (den + eps)²) stays normal,
+    # √tiny: its square (in the gradient's 1 / (den + ε)²) stays normal,
     # so a flat stencil has a finite (zero) gradient, float32 included
     floor = float(np.sqrt(xp.finfo(xp.result_type(den)).tiny))
     return num / (den + xp.copysign(_TVD_EPS_REL * xp.abs(num) + floor, den))
@@ -100,20 +100,17 @@ class WENO(Scheme):
     Near a wall the face falls back through the narrower WENO stencils to
     first-order upwind, so it never reads a downwind cell.
 
-    Parameters
-    ----------
-    order : int, default 5
-        The formal order on smooth data: odd, at least 3.
-    variant : {"js", "z"}, default "js"
-        Jiang–Shu, or WENO-Z (orders 3 to 9).
+    Args:
+        order: The formal order on smooth data: odd, at least 3. Default 5.
+        variant: ``"js"`` for Jiang–Shu, or ``"z"`` for WENO-Z (orders 3 to 9).
+            Default ``"js"``.
 
-    Examples
-    --------
-    >>> from gridax.schemes import WENO
-    >>> WENO(5)
-    WENO(order=5, variant='js') # (2, -13, 47, 27, -3)/60 on smooth data
-    >>> WENO(11).halo(staggered=True)
-    6
+    Examples:
+        >>> from gridax.schemes import WENO
+        >>> WENO(5)
+        WENO(order=5, variant='js') # (2, -13, 47, 27, -3)/60 on smooth data
+        >>> WENO(11).halo(staggered=True)
+        6
     """
 
     order: int = 5
@@ -151,20 +148,18 @@ class WENO(Scheme):
 class TVD(Scheme):
     """Second-order TVD: first-order upwind plus a limited anti-diffusive correction.
 
-    ``q[i+1/2] = q[i] + 1/2 phi(r) (q[i+1] - q[i])`` with
-    ``r = (q[i] - q[i-1]) / (q[i+1] - q[i])`` for flow towards ``+axis``,
+    q[i+½] = q[i] + ½ φ(r) (q[i+1] − q[i]) with
+    r = (q[i] − q[i−1]) / (q[i+1] − q[i]) for flow towards ``+axis``,
     and the mirror for flow towards ``-axis``.
 
-    Parameters
-    ----------
-    limiter : {"minmod", "van_leer", "superbee", "mc"}, default "minmod"
-        The flux limiter ``phi``.
+    Args:
+        limiter: The flux limiter φ: ``"minmod"``, ``"van_leer"``,
+            ``"superbee"`` or ``"mc"``. Default ``"minmod"``.
 
-    Examples
-    --------
-    >>> from gridax.schemes import TVD
-    >>> TVD("van_leer")
-    TVD(limiter='van_leer') # q[i] + phi(r) (q[i+1] - q[i])/2
+    Examples:
+        >>> from gridax.schemes import TVD
+        >>> TVD("van_leer")
+        TVD(limiter='van_leer') # q[i] + phi(r) (q[i+1] - q[i])/2
     """
 
     limiter: str = "minmod"

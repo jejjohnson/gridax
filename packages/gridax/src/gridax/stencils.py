@@ -5,7 +5,7 @@ staggered.
 
 - **Layer 0, coefficients.** :func:`difference_offsets` and
   :func:`difference_coeffs` solve the Taylor conditions
-  :math:`\\sum_k c_k s_k^m = n!\\,\\delta_{mn}` exactly, for integer offsets
+  ∑ₖ cₖ sₖᵐ = n! δ_mn exactly, for integer offsets
   (collocated points, as :mod:`gridax.analysis` uses them) and half-integer
   offsets (``method="staggered"``, the faces of a C-grid);
   :func:`nonuniform_coeffs` solves them for arbitrary distances, on any
@@ -18,15 +18,15 @@ staggered.
   ``<op>_<axis>_<side>_<d>d`` (``diff_x_fwd_2d``, ``avg_xfwd_yfwd_3d``, …):
   index arithmetic with no metric and no padding, and :func:`interior`, which
   pads a result back to the full shape. They are the two-point staggered
-  stencils of Layer 0, :math:`(-1, 1)` for ``diff_*`` and
-  :math:`(\\frac12, \\frac12)` for ``avg_*``. The same names stay importable
+  stencils of Layer 0, (−1, 1) for ``diff_*`` and
+  (½, ½) for ``avg_*``. The same names stay importable
   from the top level of ``gridax``. :func:`staggered_difference` and
   :func:`staggered_average` apply the wider staggered stencils (fourth and
   sixth order) the same way, shifting the stencil inwards at the walls.
 
 Everything here imports without JAX.
 
-Example:
+Examples:
     >>> import gridax.stencils as gs
     >>> offsets = gs.difference_offsets(derivative=1, method="staggered")
     >>> offsets, gs.difference_coeffs(offsets, 1)

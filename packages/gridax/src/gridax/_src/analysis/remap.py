@@ -4,9 +4,7 @@ Moved from ``xrops.transforms`` (#423), where the kernels looped over columns
 with ``np.interp``. Here they gather the two bracketing levels of every
 target at once, in the namespace of the values (NumPy, JAX, CuPy, …):
 
-.. math::
-
-    f(\\zeta) = f_{lo} + \\frac{f_{hi} - f_{lo}}{z_{hi} - z_{lo}}\\,(\\zeta - z_{lo})
+    f(ζ) = f_lo + (f_hi − f_lo) / (z_hi − z_lo) · (ζ − z_lo)
 
 which is ``np.interp``'s formula, so the NumPy results equal the old ones.
 
@@ -40,7 +38,8 @@ def _concrete(x: Any) -> np.ndarray | None:
     """``x`` as a NumPy array, or ``None`` when it has no value yet (a tracer)."""
     try:
         return np.asarray(x)
-    except Exception:  # JAX tracers refuse conversion
+    # JAX tracers refuse conversion
+    except Exception:
         return None
 
 
@@ -63,7 +62,7 @@ def _interpolate(
     zk = tgt[(None,) * (z.ndim - 1) + (slice(None),)]  # [..., m]
     z_first, z_last = z[..., :1], z[..., n - 1 :]
     if method == "linear":
-        # hi = clip(#{j: z_j <= zeta}, 1, n - 1), lo = hi - 1
+        # hi = clip(#{j : z_j ≤ ζ}, 1, n - 1), lo = hi - 1
         count = xp.sum(
             xp.astype(z[..., None, :] <= zk[..., :, None], xp.int64), axis=-1
         )
@@ -71,7 +70,7 @@ def _interpolate(
         lo = hi - 1
         z_lo, z_hi = _take(xp, z, lo), _take(xp, z, hi)
         f_lo, f_hi = _take(xp, f, lo), _take(xp, f, hi)
-        # f_lo + (f_hi - f_lo) / (z_hi - z_lo) * (zeta - z_lo), np.interp's order
+        # f_lo + (f_hi - f_lo) / (z_hi - z_lo) · (ζ - z_lo), np.interp's order
         out = (f_hi - f_lo) / (z_hi - z_lo) * (zk - z_lo) + f_lo
         # an exact hit returns that level's value; beyond the ends hold them
         out = xp.where(z_lo == zk, f_lo, out)
@@ -98,41 +97,31 @@ def remap_axis(
 ) -> Inexact[np.ndarray, "..."]:
     """Interpolate ``values`` along ``axis`` from ``source_coords`` to ``target_coords``.
 
-    Parameters
-    ----------
-    values : array [..., src, ...]
-        Real or complex field; complex values are interpolated linearly, which
-        is the same as interpolating the real and imaginary parts apart.
-    axis : int, optional
-        The axis to remap. Default ``-1``.
-    source_coords : array [src]
-        Strictly monotonic (ascending or descending) levels. They must be
-        concrete (NumPy, or a JAX array outside ``jit``): the orientation
-        decides the code path.
-    target_coords : array [tgt]
-        Target levels. Targets outside the source range, or ``NaN``, give
-        ``NaN``.
-    method : {"linear", "nearest"}, optional
-        Default ``"linear"``.
+    Args:
+        values: A real or complex field; complex values are interpolated
+            linearly, which is the same as interpolating the real and imaginary
+            parts apart. The axis to remap has one entry per source level.
+        axis: The axis to remap. Default ``-1``.
+        source_coords: Strictly monotonic (ascending or descending) levels, one
+            per entry along ``axis``. They must be concrete (NumPy, or a JAX
+            array outside ``jit``): the orientation decides the code path.
+        target_coords: Target levels. Targets outside the source range, or
+            ``NaN``, give ``NaN``.
+        method: ``"linear"`` or ``"nearest"``. Default ``"linear"``.
 
-    Returns
-    -------
-    array
+    Returns:
         ``values``' shape with ``axis`` of length ``len(target_coords)``,
         in ``values``' namespace and dtype.
 
-    Raises
-    ------
-    ValueError
-        If a coordinate is not 1-D, the lengths disagree, the source is not
-        strictly monotonic, or ``method`` is unknown.
+    Raises:
+        ValueError: If a coordinate is not 1-D, the lengths disagree, the source
+            is not strictly monotonic, or ``method`` is unknown.
 
-    Examples
-    --------
-    >>> p = np.array([1000.0, 850.0, 500.0])  # descending pressure
-    >>> t = np.array([[290.0, 280.0, 250.0]])
-    >>> remap_axis(t, source_coords=p, target_coords=np.array([925.0, 675.0]))
-    array([[285., 265.]])
+    Examples:
+        >>> p = np.array([1000.0, 850.0, 500.0])  # descending pressure
+        >>> t = np.array([[290.0, 280.0, 250.0]])
+        >>> remap_axis(t, source_coords=p, target_coords=np.array([925.0, 675.0]))
+        array([[285., 265.]])
     """
     if method not in _METHODS:
         raise ValueError(f"unknown method {method!r}; expected 'linear' or 'nearest'")
@@ -181,35 +170,38 @@ def remap_axis_columns(
     descending; columns may differ). A column that broadcasts one 1-D
     coordinate gives :func:`remap_axis`'s result exactly.
 
-    Parameters
-    ----------
-    values : array
-        At least two levels along ``axis``; real or complex.
-    axis : int
-        The axis to remap.
-    source_coords : array
-        Source levels, ``values``' shape. May be traced: the orientation of
-        each column is chosen with ``where``. The monotonicity check runs
-        only on concrete levels.
-    target_coords : array [tgt]
-        Target levels; ``NaN`` targets give ``NaN``.
-    method : {"linear", "nearest"}, optional
-        Default ``"linear"``.
-    extrapolate : {"nan", "nearest"}, optional
-        Targets outside a column's own range: ``NaN`` (default), or that
-        column's end value.
+    Args:
+        values: At least two levels along ``axis``; real or complex.
+        axis: The axis to remap.
+        source_coords: Source levels, with ``values``' shape. May be traced: the
+            orientation of each column is chosen with ``where``. The
+            monotonicity check runs only on concrete levels.
+        target_coords: Target levels; ``NaN`` targets give ``NaN``.
+        method: ``"linear"`` or ``"nearest"``. Default ``"linear"``.
+        extrapolate: ``"nan"`` (default) or ``"nearest"``. Targets outside a
+            column's own range are ``NaN``, or that column's end value.
 
-    Returns
-    -------
-    array
+    Returns:
         ``values``' shape with ``axis`` of length ``len(target_coords)``.
 
-    Raises
-    ------
-    ValueError
-        If shapes disagree, ``target_coords`` is not 1-D, ``axis`` has fewer
-        than two levels, a concrete column is not strictly monotone, or
-        ``method`` / ``extrapolate`` is unknown.
+    Raises:
+        ValueError: If shapes disagree, ``target_coords`` is not 1-D, ``axis``
+            has fewer than two levels, a concrete column is not strictly
+            monotone, or ``method`` / ``extrapolate`` is unknown.
+
+    Examples:
+        >>> import numpy as np
+        >>> z = np.array([[0.0, 1.0, 2.0], [0.0, 2.0, 4.0]])  # levels per column
+        >>> f = np.array([[0.0, 10.0, 20.0], [0.0, 2.0, 4.0]])
+        >>> t = np.array([0.5, 3.0])
+        >>> remap_axis_columns(f, axis=-1, source_coords=z, target_coords=t)
+        array([[5. , nan],
+               [0.5, 3. ]])
+        >>> remap_axis_columns(
+        ...     f, axis=-1, source_coords=z, target_coords=t, extrapolate="nearest"
+        ... )
+        array([[ 5. , 20. ],
+               [ 0.5,  3. ]])
     """
     if method not in _METHODS:
         raise ValueError(f"unknown method {method!r}; expected 'linear' or 'nearest'")

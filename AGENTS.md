@@ -336,10 +336,7 @@ apply BCs to intermediate fields before chaining operators.
 ### The public API
 
 - Export a new public name from `packages/gridax/src/gridax/__init__.py` (import plus an entry in `__all__`, in its logical group), or, for a name that needs JAX, from `packages/gridax/src/gridax/solvers/__init__.py` (its `__all__` is sorted) or `gridax/pipekit/__init__.py`; give it a `::: gridax.Name` (or `::: gridax.solvers.Name`) entry on its page in `docs/api/` (`tests/test_public_names.py` checks it), and run `make capabilities`.
-- NumPy-style docstrings: the formula (half-index notation in ASCII or
-  Unicode), parameters and returns with shapes, and an `Examples` section for
-  new public names. Doctests are **not** collected (no `--doctest-modules`),
-  so run an example by hand before committing it.
+- Google-style docstrings (`Args:`, `Returns:`, `Raises:`, `Examples:`, with no types, which the signature gives): the one-line summary, then the defining formula in Unicode half-index notation, then the sections; each argument says its symbol. Every public name has an `Examples:` section that builds its own small data and shows shapes, booleans or exact values. `packages/gridax/tests/test_docstring_examples.py` runs every example as a doctest, skipping one that needs an extra that is not installed.
 
 ## What enforces them
 
@@ -368,6 +365,7 @@ docstring before changing what it checks.
 | `tests/test_timestepping*.py`, `tests/test_diffrax_solvers.py` | Convergence order and accuracy of the `integrix.march` step functions and diffrax solvers as gridax's tests use them; the pure steps match their diffrax twins (`TestPureFunctionalVsDiffrax`) |
 | `tests/test_scripts.py` | The example models in `scripts/` run stably on small grids |
 | `tests/test_public_names.py` | Every public function and class has an API page, and the type hints of every public function resolve |
+| `packages/gridax/tests/test_docstring_examples.py` | Every `Examples:` section in gridax's docstrings runs as written (a docstring whose example needs an absent extra is skipped) |
 | `tests/test_capabilities.py` | `docs/capabilities.md` is current; no name shadows a spectraldiffx / gaussx name with a different object |
 | `tests/test_plugin_skill.py` | The downstream plugin's worked example runs and its stated results hold; every `fvx.X` (`gridax`), `gs.X` (`gridax.solvers`) and `gridax.X` / `gridax.solvers.X` the plugin names exists |
 | `pyproject.toml` `filterwarnings = ["error", ...]`, `xfail_strict = true` | Any warning other than a `DeprecationWarning` fails a test; an `xfail` that starts passing fails too |
@@ -497,7 +495,7 @@ All of these must pass, from the repo root:
    loop until it passes. For a multi-step task, state the plan as steps,
    each with its check.
 
-Also: type hints on every public function, NumPy-style docstrings,
+Also: type hints on every public function, Google-style docstrings,
 a `pytree_dataclass` in gridax's operators and an `eqx.Module` in `gridax.solvers` and `gridax.pipekit` (never a plain dataclass) for anything that holds arrays, and
 `from __future__ import annotations` in new modules.
 
@@ -550,7 +548,7 @@ operations.
 
 ## Documentation
 
-Two tools build one site (`docs/README.md` has the details): mystmd builds the theory pages, usage guides, research notes and notebooks from `docs/myst.yml`, and Zensical + mkdocstrings (NumPy docstring style) builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`make docs`) builds both, assembles them into `public/` and fails on any broken link; `docs.yml` runs it on every pull request, and `pages.yml` deploys on every push to `main`. Each topic has a theory page in the MyST `toc` and an API page in the Zensical nav:
+Two tools build one site (`docs/README.md` has the details): mystmd builds the theory pages, usage guides, research notes and notebooks from `docs/myst.yml`, and Zensical + mkdocstrings (Google docstring style) builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`make docs`) builds both, assembles them into `public/` and fails on any broken link; `docs.yml` runs it on every pull request, and `pages.yml` deploys on every push to `main`. Each topic has a theory page in the MyST `toc` and an API page in the Zensical nav:
 
 | Topic | Theory / usage | API |
 |---|---|---|
@@ -572,10 +570,8 @@ Two tools build one site (`docs/README.md` has the details): mystmd builds the t
 
 Writing style:
 
-- NumPy-style docstrings for every public function and class.
-- Be pedantic and pedagogical: every stencil carries a comment with its
-  half-index formula, in ASCII math (`dh_dx[j, i+1/2] = ...`), and array
-  shapes are tracked in comments (`[Ny, Nx]`).
+- Google-style docstrings for every public function and class, with maths in the notation of the GeoStack `style-math` skill written in Unicode (`Δx`, `i+½`, `∂`, `∑`, `ᵀ`; subscripts as `δₓ` or `δ_y`, never `ᵧ`, which is a gamma).
+- Be pedantic and pedagogical: every stencil carries a comment above it with its half-index formula in Unicode (`# δₓh[j, i+½] = (h[j, i+1] - h[j, i]) / Δx`; comments keep the ASCII minus, since ruff's RUF003 flags `−`), and array shapes are tracked in comments (`[Ny, Nx]`). Comments sit above the line they explain, never beside it, except `# noqa` and `# ty: ignore` pragmas.
 - Theory pages are MyST: maths in `$…$` and `$$…$$` is rendered by KaTeX (write `1/2`, not `½`, inside maths), admonitions are `:::{note}` (MkDocs' `!!!` renders as plain text), and a link to a section uses an explicit `(label)=` above its heading.
 - Link from prose to an API object with `[name](xref:api#gridax.Name)` (or `xref:api#gridax.solvers.Name`) and to an API page by its deployed URL (`https://jejjohnson.github.io/gridax/reference/masks/`). A relative link into `docs/api/` publishes the Markdown source as a download, and the build fails on it.
 

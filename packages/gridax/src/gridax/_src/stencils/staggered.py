@@ -12,13 +12,13 @@ The wall rule. A centred stencil of K points reads K/2 cells on each side of
 its face; with one ghost cell it would read past the array on the faces next
 to a wall (the last face of a forward stencil, the first of a backward one,
 and more for K = 6). On those faces the stencil shifts inwards by as many
-cells as it would overhang, keeping K points: order K - n there (n the
+cells as it would overhang, keeping K points: order K − n there (n the
 derivative order) instead of K. It never reads beyond the ghost ring, so the
 ghost ring and the boundary fillers stay as they are. This is the rule for
 centred operators; an upwind reconstruction narrows instead, so that it never
 reads downwind cells.
 
-Example:
+Examples:
     >>> import numpy as np
     >>> from gridax.schemes import Centred
     >>> h = np.arange(8.0) ** 2  # h = x^2 on cell centres x_i = i
@@ -71,47 +71,38 @@ def staggered_difference(
     The result sits half a cell ahead of ``h`` (``side="fwd"``, e.g. T → U) or
     behind it (``"bwd"``, e.g. U → T), on the interior of all ``ndim`` spatial
     axes, as ``diff_<axis>_<side>_<ndim>d``. Divide by the step for the
-    derivative. With :math:`c_k` the Layer 0 coefficients of the staggered
-    offsets :math:`s_k`, the forward face value is
+    derivative. With cₖ the Layer 0 coefficients of the staggered offsets sₖ,
+    the forward face value is
 
-        D h[i+1/2] = sum_k c_k h[i + 1/2 + s_k]
+        D h[i+½] = ∑ₖ cₖ h[i + ½ + sₖ]
 
-    (``Centred(4)``: ``(h[i-1] - 27 h[i] + 27 h[i+1] - h[i+2]) / 24``).
+    (``Centred(4)``: ``(h[i−1] − 27 h[i] + 27 h[i+1] − h[i+2]) / 24``).
 
-    Parameters
-    ----------
-    h : Float[Array, "*field"]
-        Field with one ghost ring on each of its trailing ``ndim`` axes;
-        leading axes are batch axes.
-    axis : {"x", "y", "z"}
-        The axis to difference: the last, second-to-last or third-to-last.
-    side : {"fwd", "bwd"}
-        Where the result sits: half a cell ahead (``"fwd"``) or behind.
-    ndim : {1, 2, 3}
-        The spatial rank.
-    scheme : Scheme, default Centred(2)
-        ``Centred(order)`` or ``Biased(order, side)``; its formal order is the
-        order of the derivative. ``Centred(2)`` is the named two-point stencil.
+    Args:
+        h: Field with one ghost ring on each of its trailing ``ndim`` axes;
+            leading axes are batch axes.
+        axis: The axis to difference, ``"x"``, ``"y"`` or ``"z"``: the last,
+            second-to-last or third-to-last.
+        side: Where the result sits, half a cell ahead (``"fwd"``) or behind
+            (``"bwd"``).
+        ndim: The spatial rank, 1, 2 or 3.
+        scheme: ``Centred(order)`` or ``Biased(order, side)``; its formal order
+            is the order of the derivative. The default is ``Centred(2)``, the
+            named two-point stencil.
 
-    Returns
-    -------
-    Float[Array, "*interior"]
+    Returns:
         The raw difference on the interior of all ``ndim`` spatial axes.
 
-    Raises
-    ------
-    ValueError
-        ``axis`` outside ``ndim`` spatial axes, or an axis shorter than the
-        stencil.
-    TypeError
-        A scheme that is nonlinear or upwinded.
+    Raises:
+        ValueError: ``axis`` outside ``ndim`` spatial axes, or an axis shorter
+            than the stencil.
+        TypeError: A scheme that is nonlinear or upwinded.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> h = np.sin(np.linspace(0.0, 1.0, 10))
-    >>> staggered_difference(h, axis="x", side="fwd", ndim=1).shape
-    (8,)
+    Examples:
+        >>> import numpy as np
+        >>> h = np.sin(np.linspace(0.0, 1.0, 10))
+        >>> staggered_difference(h, axis="x", side="fwd", ndim=1).shape
+        (8,)
     """
     return _staggered(h, axis, side, ndim, scheme, derivative=1)
 
@@ -130,36 +121,29 @@ def staggered_average(
     difference: ``Centred(2)`` is ``avg_<axis>_<side>_<ndim>d``, and
     ``Centred(4)`` is the fourth-order interpolation of point values
 
-        h[i+1/2] = (-h[i-1] + 9 h[i] + 9 h[i+1] - h[i+2]) / 16.
+        h[i+½] = (−h[i−1] + 9 h[i] + 9 h[i+1] − h[i+2]) / 16.
 
-    Cell averages need the cell-average reconstruction (-1, 7, 7, -1) / 12
+    Cell averages need the cell-average reconstruction (−1, 7, 7, −1) / 12
     instead (``Centred(4, data="cell")``).
 
-    Parameters
-    ----------
-    h : Float[Array, "*field"]
-        Field with one ghost ring on each of its trailing ``ndim`` axes.
-    axis : {"x", "y", "z"}
-        The axis to interpolate along.
-    side : {"fwd", "bwd"}
-        Where the result sits: half a cell ahead (``"fwd"``) or behind.
-    ndim : {1, 2, 3}
-        The spatial rank.
-    scheme : Scheme, default Centred(2)
-        ``Centred(order)`` or ``Biased(order, side)``.
+    Args:
+        h: Field with one ghost ring on each of its trailing ``ndim`` axes.
+        axis: The axis to interpolate along, ``"x"``, ``"y"`` or ``"z"``.
+        side: Where the result sits, half a cell ahead (``"fwd"``) or behind
+            (``"bwd"``).
+        ndim: The spatial rank, 1, 2 or 3.
+        scheme: ``Centred(order)`` or ``Biased(order, side)``. The default is
+            ``Centred(2)``.
 
-    Returns
-    -------
-    Float[Array, "*interior"]
+    Returns:
         The interpolated values on the interior of all ``ndim`` spatial axes.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> from gridax.schemes import Centred
-    >>> h = np.arange(6.0) ** 3  # a cubic is interpolated exactly at order 4
-    >>> staggered_average(h, axis="x", side="fwd", ndim=1, scheme=Centred(4))
-    array([ 3.375, 15.625, 42.875, 91.125])
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.schemes import Centred
+        >>> h = np.arange(6.0) ** 3  # a cubic is interpolated exactly at order 4
+        >>> staggered_average(h, axis="x", side="fwd", ndim=1, scheme=Centred(4))
+        array([ 3.375, 15.625, 42.875, 91.125])
     """
     return _staggered(h, axis, side, ndim, scheme, derivative=0)
 
@@ -296,8 +280,8 @@ def reads(
 ) -> tuple[tuple[float, ...], list[int]]:
     """The offsets of a staggered stencil, and the cells it reads.
 
-    Output ``i`` writes the face ``i + delta``, so sample ``k`` is the cell
-    ``i + delta + s_k``.
+    Output ``i`` writes the face ``i + δ``, so sample ``k`` is the cell
+    ``i + δ + sₖ``.
     """
     offsets = scheme.offsets(derivative=derivative, staggered=True)
     delta = 0.5 if side == "fwd" else -0.5
@@ -366,7 +350,7 @@ def wet_windows(scheme: Scheme, side: str, derivative: int) -> list[list[int]]:
 def _runs(
     size: int, side: str, scheme: Scheme, derivative: int, edges: str
 ) -> list[tuple[Scheme | None, int, int, int]]:
-    """``(rung, shift, start, stop)`` runs of the output indices 1 .. size-2."""
+    """``(rung, shift, start, stop)`` runs of the output indices 1 … size−2."""
     _, cells = reads(scheme, side, derivative)
     if edges == "bias":
         if size < len(cells):
@@ -394,10 +378,10 @@ def _runs(
 
 
 def _shift_runs(size: int, lowest: int, highest: int) -> list[tuple[int, int, int]]:
-    """``(shift, start, stop)`` runs of output indices 1 .. size-2 with one shift.
+    """``(shift, start, stop)`` runs of output indices 1 … size−2 with one shift.
 
     Output ``i`` reads cells ``i + lowest + t`` to ``i + highest + t``; ``t`` is
-    0 where that fits in ``[0, size - 1]`` and the smallest inward shift where
+    0 where that fits in ``[0, size − 1]`` and the smallest inward shift where
     it does not.
     """
     runs: list[tuple[int, int, int]] = []
