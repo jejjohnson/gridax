@@ -26,42 +26,34 @@ def combine(fn: Callable[..., Any], *operands: Any) -> CField:
     U field, a profile ``[Ny, 1]`` are fine. Wrap a full array with
     ``f.like(array)``, which asserts that it sits on ``f``'s point.
 
-    Parameters
-    ----------
-    fn : callable
-        An element-wise function of the operands' arrays. Next to JAX arrays
-        it is given NumPy ones as JAX arrays; `pipekit_ops.guard` reports it.
-    *operands : CField, array or number
-        At least one field. A plain array's axes are aligned with the last
-        dims of the first field, as in NumPy broadcasting.
+    Args:
+        fn: An element-wise function of the operands' arrays. Next to JAX arrays
+            it is given NumPy ones as JAX arrays; `pipekit_ops.guard` reports it.
+        *operands: At least one field, and any number of plain arrays or numbers
+            besides. A plain array's axes are aligned with the last dims of the
+            first field, as in NumPy broadcasting.
 
-    Returns
-    -------
-    CField
-        On the point, dims and labels of the first field.
+    Returns:
+        The result of ``fn``, as a `CField` on the point, dims and labels of the
+        first field.
 
-    Raises
-    ------
-    StaggerMismatchError
-        If two fields sit on different points.
-    ValueError
-        If two fields differ in dims, sizes or labels, a plain array does
-        not broadcast as above, or ``fn`` is not element-wise.
-    TypeError
-        If no operand is a field.
+    Raises:
+        StaggerMismatchError: If two fields sit on different points.
+        ValueError: If two fields differ in dims, sizes or labels, a plain array
+            does not broadcast as above, or ``fn`` is not element-wise.
+        TypeError: If no operand is a field.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> from gridax import CField, combine
-    >>> u = CField(np.ones((4, 4)), ("y", "x"), loc="U")
-    >>> h = CField(np.ones((4, 4)), ("y", "x"), loc="T")
-    >>> combine(lambda a, b: a - 2.0 * b, u, u).loc
-    'U'
-    >>> combine(np.multiply, u, h)
-    Traceback (most recent call last):
-        ...
-    gridax._src.fields.cfield.StaggerMismatchError: operand 1 sits at T, not at U
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import CField, combine
+        >>> u = CField(np.ones((4, 4)), ("y", "x"), loc="U")
+        >>> h = CField(np.ones((4, 4)), ("y", "x"), loc="T")
+        >>> combine(lambda a, b: a - 2.0 * b, u, u).loc
+        'U'
+        >>> combine(np.multiply, u, h)
+        Traceback (most recent call last):
+            ...
+        gridax._src.fields.cfield.StaggerMismatchError: operand 1 sits at T, not at U
     """
     fields = [x for x in operands if isinstance(x, CField)]
     if not fields:

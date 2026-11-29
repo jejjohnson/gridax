@@ -38,16 +38,15 @@ def _located(x: CField, like: Any) -> Any:
 class CFieldAdapter:
     """The ``pipekit_ops.NamedArrayAdapter`` for `gridax.CField`.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> import pipekit_array as pa
-    >>> from gridax import CField
-    >>> v = CField(np.ones((3, 6, 8)), ("time", "y", "x"), loc="V")
-    >>> pa.reduce(v, "mean", "x").loc
-    'V'
-    >>> type(pa.reduce(v, "mean", ("y", "x"))).__name__
-    'DimArray'
+    Examples:
+        >>> import numpy as np
+        >>> import pipekit_array as pa
+        >>> from gridax import CField
+        >>> v = CField(np.ones((3, 6, 8)), ("time", "y", "x"), loc="V")
+        >>> pa.reduce(v, "mean", "x").loc
+        'V'
+        >>> type(pa.reduce(v, "mean", ("y", "x"))).__name__
+        'DimArray'
     """
 
     def dims(self, x: CField) -> tuple[str, ...]:
@@ -79,12 +78,9 @@ class CFieldAdapter:
     def check_compatible(self, *xs: Any) -> tuple[Any, ...]:
         """The fields back, if they share one point, sizes and labels.
 
-        Raises
-        ------
-        StaggerMismatchError
-            If two fields sit on different points.
-        ValueError
-            If a dim has two sizes or two sets of labels.
+        Raises:
+            StaggerMismatchError: If two fields sit on different points.
+            ValueError: If a dim has two sizes or two sets of labels.
         """
         fields = [x for x in xs if isinstance(x, CField)]
         for i, x in enumerate(fields[1:], start=1):

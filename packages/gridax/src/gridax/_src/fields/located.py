@@ -52,31 +52,25 @@ def located[F: Callable[..., Any]](
 ) -> Callable[[F], F]:
     """Declare the points of a canonical function, so it accepts `CField`.
 
-    Parameters
-    ----------
-    out : str, tuple of str or None
-        The point of the result, one per result of a function that returns
-        several, or ``None`` for a reduction over the grid axes.
-    **points : str
-        The point of each field argument, by its name. A point is a name
-        (``"U"``) or the keyword argument that holds it (``"src"``); a
-        ``CField`` then supplies that keyword, and one that contradicts it
-        raises.
+    Args:
+        out: The point of the result, one per result of a function that returns
+            several, or ``None`` for a reduction over the grid axes.
+        **points: The point of each field argument, by its name. A point is a
+            name (``"U"``) or the keyword argument that holds it (``"src"``). A
+            ``CField`` then supplies that keyword, and one that contradicts it
+            raises.
 
-    Returns
-    -------
-    callable
+    Returns:
         A decorator. The function it returns has ``__located__``, the
         declaration.
 
-    Notes
-    -----
-    Located operands must have the same dims, whatever their order; the
-    result has the order of the first. A later operand may lack the leading
-    ones (a Coriolis parameter without the levels of the velocity), and
-    broadcasts over them. A plain array next to a field may only
-    broadcast, as in `gridax.combine`. A reduction returns a plain array, or a
-    ``pipekit_array.DimArray`` if other dims are left.
+    Notes:
+        Located operands must have the same dims, whatever their order; the
+        result has the order of the first. A later operand may lack the leading
+        ones (a Coriolis parameter without the levels of the velocity), and
+        broadcasts over them. A plain array next to a field may only
+        broadcast, as in `gridax.combine`. A reduction returns a plain array, or a
+        ``pipekit_array.DimArray`` if other dims are left.
     """
 
     def decorate(fn: F) -> F:

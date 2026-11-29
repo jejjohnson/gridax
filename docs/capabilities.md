@@ -56,8 +56,8 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 | `Extrapolation` | class | Extrapolate the polynomial through the first interior nodes. |
 | `Neumann` | class | A gradient ``∂φ/∂n`` along the outward normal. |
 | `Outflow` | class | Zero gradient by copy: every layer holds the nearest interior node. |
-| `Periodic` | class | Wrap around: ``φ_{-k} = φ_{N+1-k}``, the node one period away. |
-| `Reflective` | class | Even symmetry about the wall: ``φ_{-k} = φ_k``. |
+| `Periodic` | class | Wrap around: ``φ(−k) = φ(N+1−k)``, the node one period away. |
+| `Reflective` | class | Even symmetry about the wall: ``φ(−k) = φₖ``. |
 | `Robin` | class | A mixed condition at the wall, ``a φ + b ∂φ/∂n = c``. |
 | `Slip` | class | The tangential velocity at a solid wall, from no-slip to free-slip. |
 | `Sponge` | class | Relax the ghost layers towards a background value. |
