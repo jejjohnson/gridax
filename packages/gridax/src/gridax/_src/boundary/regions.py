@@ -21,31 +21,24 @@ _SIDES = {"low": 0, "high": 1}
 def interior(f: Any, grid: Any) -> Any:
     """A field without its ghost ring.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        A field on the grid, at any point.
-    grid : grid
-        A grid of gridax. A collocated one has no ring.
+    Args:
+        f: A field on the grid, at any point: a `CField`, or a plain array whose
+            last axes are the grid's.
+        grid: A grid of gridax. A collocated one has no ring.
 
-    Returns
-    -------
-    CField or Float[Array, "*interior"]
-        ``[*batch, Ny, Nx]`` for a field ``[*batch, Ny + 2, Nx + 2]``.
+    Returns:
+        The field without its ring: ``[*batch, Ny, Nx]`` for a field
+        ``[*batch, Ny + 2, Nx + 2]``. A `CField` if ``f`` is one.
 
-    Raises
-    ------
-    TypeError
-        If ``grid`` is not a grid.
-    ValueError
-        If the field is not on the grid.
+    Raises:
+        TypeError: If ``grid`` is not a grid.
+        ValueError: If the field is not on the grid.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid1D.from_interior(3, 3.0)
-    >>> gridax.interior(np.arange(5.0), grid).tolist()
-    [1.0, 2.0, 3.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid1D.from_interior(3, 3.0)
+        >>> gridax.interior(np.arange(5.0), grid).tolist()
+        [1.0, 2.0, 3.0]
     """
     return _on_array(f, grid, lambda x: x[_inner(grid)])
 
@@ -53,33 +46,24 @@ def interior(f: Any, grid: Any) -> Any:
 def embed(values: Any, grid: Any, fill: Any = 0) -> Any:
     """A field from its interior, with ``fill`` on the ghost ring.
 
-    Parameters
-    ----------
-    values : CField or Float[Array, "*interior"]
-        The interior values, as :func:`interior` gives them.
-    grid : grid
-        A grid of gridax.
-    fill : float, default 0
-        What the ghost ring holds.
+    Args:
+        values: The interior values, as :func:`interior` gives them, a `CField`
+            or a plain array.
+        grid: A grid of gridax.
+        fill: What the ghost ring holds. 0 by default.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
-        The field.
+    Returns:
+        The field, with the ring of the grid.
 
-    Raises
-    ------
-    TypeError
-        If ``grid`` is not a grid.
-    ValueError
-        If the values do not have the shape of the interior.
+    Raises:
+        TypeError: If ``grid`` is not a grid.
+        ValueError: If the values do not have the shape of the interior.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid1D.from_interior(3, 3.0)
-    >>> gridax.embed(np.ones(3), grid, fill=-1.0).tolist()
-    [-1.0, 1.0, 1.0, 1.0, -1.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid1D.from_interior(3, 3.0)
+        >>> gridax.embed(np.ones(3), grid, fill=-1.0).tolist()
+        [-1.0, 1.0, 1.0, 1.0, -1.0]
     """
     ghost = _ghost(grid)
     inside = tuple(n - 2 * ghost for n in grid.shape)
@@ -107,52 +91,44 @@ def select(
 ) -> Any:
     """One region of a field, by name, read-only.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        A field with its ghost ring.
-    grid : grid
-        A grid with a ghost ring.
-    region : str or tuple of str
-        - ``"interior"``: as :func:`interior`;
-        - ``"south"``, ``"north"``, ``"west"``, ``"east"`` (``"bottom"``,
-          ``"top"``), or ``(axis, "low" or "high")``: the ghost layer next to
-          the interior, corners included, without the axis normal to it;
-        - ``"wall_south"``, …: the first layer inside that face (the nodes on
-          the wall, where the field has some), without the corners;
-        - ``"ghost"``: the ghost ring, flattened: the low and the high layers
-          of each axis in turn, without those of the axes before it;
-        - ``"corners"``: the ghost corners next to the interior, the first axis
-          varying slowest.
-    stagger : str or Stagger, optional
-        The point of a plain array, for a wall (T by default). A `CField` has
-        its own.
+    Args:
+        f: A field with its ghost ring, a `CField` or a plain array.
+        grid: A grid with a ghost ring.
+        region: The region, by name:
 
-    Returns
-    -------
-    Float[Array, "*batch region"]
-        A plain array: what is selected is no longer on the grid.
+            - ``"interior"``: as :func:`interior`;
+            - ``"south"``, ``"north"``, ``"west"``, ``"east"`` (``"bottom"``,
+              ``"top"``), or ``(axis, "low" or "high")``: the ghost layer next to
+              the interior, corners included, without the axis normal to it;
+            - ``"wall_south"``, …: the first layer inside that face (the nodes on
+              the wall, where the field has some), without the corners;
+            - ``"ghost"``: the ghost ring, flattened: the low and the high layers
+              of each axis in turn, without those of the axes before it;
+            - ``"corners"``: the ghost corners next to the interior, the first axis
+              varying slowest.
 
-    Raises
-    ------
-    TypeError
-        If ``grid`` is not a grid.
-    ValueError
-        If the grid has no such region, or the field is not on the grid.
-    StaggerMismatchError
-        If ``stagger`` is not the point of the `CField`.
+        stagger: The point of a plain array, for a wall. T by default. A `CField`
+            has its own.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(2, 2, 1.0, 1.0)
-    >>> f = np.arange(16.0).reshape(4, 4)
-    >>> gridax.select(f, grid, "north").tolist()
-    [12.0, 13.0, 14.0, 15.0]
-    >>> gridax.select(f, grid, "wall_east", stagger="U").tolist()
-    [6.0, 10.0]
-    >>> gridax.select(f, grid, "corners").tolist()
-    [0.0, 3.0, 12.0, 15.0]
+    Returns:
+        A plain array of shape ``[*batch, region]``. What is selected is no
+        longer on the grid.
+
+    Raises:
+        TypeError: If ``grid`` is not a grid.
+        ValueError: If the grid has no such region, or the field is not on the grid.
+        StaggerMismatchError: If ``stagger`` is not the point of the `CField`.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(2, 2, 1.0, 1.0)
+        >>> f = np.arange(16.0).reshape(4, 4)
+        >>> gridax.select(f, grid, "north").tolist()
+        [12.0, 13.0, 14.0, 15.0]
+        >>> gridax.select(f, grid, "wall_east", stagger="U").tolist()
+        [6.0, 10.0]
+        >>> gridax.select(f, grid, "corners").tolist()
+        [0.0, 3.0, 12.0, 15.0]
     """
     ghost = _ghost(grid)
     point = _point(f, stagger)
@@ -204,35 +180,24 @@ def apply_mask(f: Any, mask: Any, *, at: Any = None, fill: Any = 0) -> Any:
     wet cells. The dry values are not read, so they may be NaN, and their
     gradient is zero.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        The field.
-    mask : Mask1D, Mask2D or Mask3D
-        The wet cells.
-    at : str or Stagger, optional
-        The point of a plain array, required for one. A `CField` has its own.
-    fill : float, default 0
-        What the dry points hold.
+    Args:
+        f: The field, a `CField` or a plain array.
+        mask: The wet cells, as a `Mask1D`, `Mask2D` or `Mask3D`.
+        at: The point of a plain array, required for one. A `CField` has its own.
+        fill: What the dry points hold. 0 by default.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
-        The field.
+    Returns:
+        The field, with the dry points set to ``fill``.
 
-    Raises
-    ------
-    TypeError
-        If ``f`` is a plain array and ``at`` is not given.
-    StaggerMismatchError
-        If ``at`` is not the point of the `CField`.
+    Raises:
+        TypeError: If ``f`` is a plain array and ``at`` is not given.
+        StaggerMismatchError: If ``at`` is not the point of the `CField`.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> mask = gridax.Mask1D.from_mask([0, 1, 1, 0])
-    >>> gridax.apply_mask(np.ones(4), mask, at="U").tolist()
-    [0.0, 1.0, 0.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> mask = gridax.Mask1D.from_mask([0, 1, 1, 0])
+        >>> gridax.apply_mask(np.ones(4), mask, at="U").tolist()
+        [0.0, 1.0, 0.0, 0.0]
     """
     if at is None and not isinstance(f, CField):
         raise TypeError("apply_mask: at= is the point of a plain array")

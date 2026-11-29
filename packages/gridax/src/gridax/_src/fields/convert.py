@@ -76,20 +76,17 @@ def to_dimarray(field: CField) -> Any:
 
     A ``DimArray`` has no stagger: the point is dropped.
 
-    Parameters
-    ----------
-    field : CField
+    Args:
+        field: The field to convert.
 
-    Returns
-    -------
-    pipekit_array.DimArray
+    Returns:
+        The data, dims and labels of ``field`` as a ``pipekit_array.DimArray``.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> from gridax import CField, to_dimarray
-    >>> to_dimarray(CField(np.zeros((2, 3)), ("y", "x"), loc="U")).dims
-    ('y', 'x')
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import CField, to_dimarray
+        >>> to_dimarray(CField(np.zeros((2, 3)), ("y", "x"), loc="U")).dims
+        ('y', 'x')
     """
     return DimArray(field.data, field.dims, field.labels)
 
@@ -103,36 +100,29 @@ def to_right(field: CField, grid: Any, bc: BC) -> CField:
     `fill_ghosts` gives it from ``bc``. Fields already on right faces (NEMO's)
     are returned as they are.
 
-    Parameters
-    ----------
-    field : CField
-        A field with its ghost ring, staggered ``"left"`` along some axes.
-    grid : grid
-        The grid of the field.
-    bc : BC
-        The condition of the faces, for the last index of each shifted axis.
+    Args:
+        field: A field with its ghost ring, staggered ``"left"`` along some axes.
+        grid: The grid of the field.
+        bc: The condition of the faces, for the last index of each shifted axis.
 
-    Returns
-    -------
-    CField
-        The same values on ``"right"`` axes.
+    Returns:
+        The same values on ``"right"`` axes, as a `CField`.
 
-    Raises
-    ------
-    ValueError
-        If an axis is at another position (``"outer"``, ``"inner"``), or
-        ``bc`` has no condition for the high face of a shifted axis.
+    Raises:
+        ValueError: If an axis is at another position (``"outer"``, ``"inner"``),
+            or ``bc`` has no condition for the high face of a shifted axis.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
-    >>> west = gridax.CField(
-    ...     np.broadcast_to(np.arange(6.0), (4, 6)), ("y", "x"), stagger={"x": "left"}
-    ... )
-    >>> bc = gridax.BC(x=gridax.Neumann())
-    >>> gridax.to_right(west, grid, bc).data[1].tolist()
-    [1.0, 2.0, 3.0, 4.0, 5.0, 4.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
+        >>> west = gridax.CField(
+        ...     np.broadcast_to(np.arange(6.0), (4, 6)),
+        ...     ("y", "x"),
+        ...     stagger={"x": "left"},
+        ... )
+        >>> bc = gridax.BC(x=gridax.Neumann())
+        >>> gridax.to_right(west, grid, bc).data[1].tolist()
+        [1.0, 2.0, 3.0, 4.0, 5.0, 4.0]
     """
     positions = dict(field.stagger)
     left = [axis for axis, position in positions.items() if position == "left"]

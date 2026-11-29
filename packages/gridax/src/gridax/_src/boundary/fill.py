@@ -43,36 +43,33 @@ class BC:
     A condition knows neither the point nor the grid: `fill_ghosts` gives
     both, so one `BC` serves every field with the same physics.
 
-    Parameters
-    ----------
-    corners : {"average", "priority"}
-        What a ghost corner holds, where two faces meet. ``"average"``: the
-        mean over the orders the faces can be applied in. ``"priority"``: the
-        later axis of the grid wins (x over y over z).
-    coast : BC, optional
-        The conditions at the coasts inside the domain, where they differ from
-        those of the faces (`fill_ghosts` with ``mask=``). A coast on the east
-        side of the water takes the condition of the east face by default, and
-        none if that face is periodic or left alone.
-    **faces
-        ``x=``, ``y=``, ``z=``: a condition or a ``(low, high)`` pair; or a
-        face name with one condition.
+    Args:
+        corners: What a ghost corner holds, where two faces meet. ``"average"``
+            (the default) is the mean over the orders the faces can be applied
+            in. ``"priority"`` gives the later axis of the grid the corner (x
+            over y over z).
+        coast: The conditions at the coasts inside the domain, where they differ
+            from those of the faces (`fill_ghosts` with ``mask=``). ``None`` by
+            default. A coast on the east side of the water takes the condition
+            of the east face by default, and none if that face is periodic or
+            left alone.
+        **faces: ``x=``, ``y=``, ``z=``: a condition or a ``(low, high)`` pair;
+            or a face name with one condition.
 
-    Raises
-    ------
-    ValueError
-        If a face is given twice or unknown, one side of an axis is periodic
-        and the other is not, or ``corners`` is unknown.
-    TypeError
-        If a condition is not one of gridax's.
+    Raises:
+        ValueError: If a face is given twice or unknown, one side of an axis is
+            periodic and the other is not, or ``corners`` is neither of its two
+            names.
+        TypeError: If a condition is not one of gridax's.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
-    >>> bc = gridax.BC(x=gridax.Periodic(), y=(gridax.Dirichlet(0.0), gridax.Neumann()))
-    >>> gridax.fill_ghosts(np.ones(grid.shape), grid, bc)[:, 2].tolist()
-    [-1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> bc = gridax.BC(
+        ...     x=gridax.Periodic(), y=(gridax.Dirichlet(0.0), gridax.Neumann())
+        ... )
+        >>> gridax.fill_ghosts(np.ones(grid.shape), grid, bc)[:, 2].tolist()
+        [-1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
     """
 
     faces: dict[str, tuple[Atom | None, Atom | None]]
@@ -146,10 +143,8 @@ class BC:
     def no_flux(cls, *axes: str) -> BC:
         """No flux through the walls, ``∂φ/∂n = 0``: tracers, pressure.
 
-        Parameters
-        ----------
-        *axes : str
-            The axes with walls: x and y by default.
+        Args:
+            *axes: The axes with walls: x and y by default.
         """
         return cls._same(Neumann(0.0), axes)
 
@@ -157,10 +152,8 @@ class BC:
     def zero(cls, *axes: str) -> BC:
         """Zero at the walls, ``φ = 0``: a streamfunction.
 
-        Parameters
-        ----------
-        *axes : str
-            The axes with walls: x and y by default.
+        Args:
+            *axes: The axes with walls: x and y by default.
         """
         return cls._same(Dirichlet(0.0), axes)
 
@@ -168,10 +161,8 @@ class BC:
     def periodic(cls, *axes: str) -> BC:
         """Periodic axes.
 
-        Parameters
-        ----------
-        *axes : str
-            The periodic axes: x and y by default.
+        Args:
+            *axes: The periodic axes: x and y by default.
         """
         return cls._same(Periodic(), axes)
 
@@ -183,10 +174,8 @@ class BC:
         alone: ``BC.wall_normal() | BC.wall_tangential(slip="no")`` is a solid
         wall for every component.
 
-        Parameters
-        ----------
-        *axes : str
-            The axes with walls: x and y by default.
+        Args:
+            *axes: The axes with walls: x and y by default.
         """
         return cls._same(Wall(normal=Dirichlet(0.0)), axes)
 
@@ -196,17 +185,13 @@ class BC:
 
         Faces normal to a component are left alone.
 
-        Parameters
-        ----------
-        *axes : str
-            The axes with walls: x and y by default.
-        slip : {"no", "free"}
-            ``"no"``: ``u_t = 0`` at the wall. ``"free"``: ``∂u_t/∂n = 0``.
+        Args:
+            *axes: The axes with walls: x and y by default.
+            slip: ``"no"`` for ``uₜ = 0`` at the wall, ``"free"`` for
+                ``∂uₜ/∂n = 0``.
 
-        Raises
-        ------
-        ValueError
-            If ``slip`` is neither.
+        Raises:
+            ValueError: If ``slip`` is neither.
         """
         if slip not in ("no", "free"):
             raise ValueError(f"slip must be 'no' or 'free', got {slip!r}")
@@ -267,59 +252,46 @@ def fill_ghosts(
     mask, the dry points behind the coasts are filled by the same rules, so a
     coast and a face with the same condition give the same values.
 
-    Parameters
-    ----------
-    f : CField, array or pytree of them
-        A field with its ghost ring. A plain array has its grid axes last, in
-        the order of ``grid.axes``. A state (a dict, a NamedTuple, an
-        ``eqx.Module``, …) is filled leaf by leaf, which needs JAX.
-    grid : grid
-        A Cartesian or spherical C-grid, 1-D, 2-D or 3-D.
-    bc : BC or pytree of BC
-        The condition of each face. Faces it leaves out are not written. For
-        a state, a pytree of its structure with one `BC` per field, or
-        ``None`` to leave the field alone.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        The wet cells. ``width`` layers of dry points behind each coast are
-        written too (and the nodes on it), with the wet points they mirror
-        (``mask.coast_ghosts``). A dry point with water on several sides holds
-        the mean over them. No wet point is written.
-    width : int, optional
-        Number of ghost layers on each side: the grid's by default.
-    stagger : str or Stagger, optional
-        The point of a plain array, e.g. ``"U"`` (T by default). A `CField`
-        has its own. For a state, a pytree of its structure with the point of
-        each field (``None`` for the fields that have their own).
+    Args:
+        f: A field with its ghost ring. A plain array has its grid axes last, in
+            the order of ``grid.axes``. A state (a dict, a NamedTuple, an
+            ``eqx.Module``, …) is filled leaf by leaf, which needs JAX.
+        grid: A Cartesian or spherical C-grid, 1-D, 2-D or 3-D.
+        bc: The condition of each face. Faces it leaves out are not written. For
+            a state, a pytree of its structure with one `BC` per field, or
+            ``None`` to leave the field alone.
+        mask: The wet cells, as a `Mask1D`, `Mask2D` or `Mask3D`, or ``None``
+            (the default). ``width`` layers of dry points behind each coast are
+            written too (and the nodes on it), with the wet points they mirror
+            (``mask.coast_ghosts``). A dry point with water on several sides holds
+            the mean over them. No wet point is written.
+        width: Number of ghost layers on each side: the grid's by default.
+        stagger: The point of a plain array, e.g. ``"U"`` (T by default). A `CField`
+            has its own. For a state, a pytree of its structure with the point of
+            each field (``None`` for the fields that have their own).
 
-    Returns
-    -------
-    CField, array or pytree of them
+    Returns:
         ``f`` with its ghost layers (and the nodes on a wall) written.
 
-    Raises
-    ------
-    StaggerMismatchError
-        If ``stagger`` is not the point of the `CField`.
-    ValueError
-        If ``bc`` has an axis the grid or the field has not, the field is
-        too small for ``width`` ghost layers, or the structure of a state and
-        of its ``bc`` differ.
-    TypeError
-        If ``bc`` holds something other than a `BC` for a field.
+    Raises:
+        StaggerMismatchError: If ``stagger`` is not the point of the `CField`.
+        ValueError: If ``bc`` has an axis the grid or the field has not, the field
+            is too small for ``width`` ghost layers, or the structure of a state
+            and of its ``bc`` differ.
+        TypeError: If ``bc`` holds something other than a `BC` for a field.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
-    >>> state = {
-    ...     "h": gridax.CField(np.ones(grid.shape), ("y", "x"), loc="T"),
-    ...     "u": gridax.CField(np.ones(grid.shape), ("y", "x"), loc="U"),
-    ... }
-    >>> wall, flat = gridax.Dirichlet(0.0), gridax.Neumann()
-    >>> bcs = {"h": gridax.BC(x=flat, y=flat), "u": gridax.BC(x=wall, y=flat)}
-    >>> out = gridax.fill_ghosts(state, grid, bcs)
-    >>> float(out["u"].data[2, 0]), float(out["h"].data[2, 0])
-    (0.0, 1.0)
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> state = {
+        ...     "h": gridax.CField(np.ones(grid.shape), ("y", "x"), loc="T"),
+        ...     "u": gridax.CField(np.ones(grid.shape), ("y", "x"), loc="U"),
+        ... }
+        >>> wall, flat = gridax.Dirichlet(0.0), gridax.Neumann()
+        >>> bcs = {"h": gridax.BC(x=flat, y=flat), "u": gridax.BC(x=wall, y=flat)}
+        >>> out = gridax.fill_ghosts(state, grid, bcs)
+        >>> float(out["u"].data[2, 0]), float(out["h"].data[2, 0])
+        (0.0, 1.0)
     """
     if isinstance(bc, BC):
         return _fill_field(f, grid, bc, mask, width, stagger)
@@ -437,7 +409,8 @@ def _fill_coasts(
             total = total + xp.where(points, values, xp.zeros_like(values))
             count = count + xp.asarray(points, dtype=xp.int8)
         if isinstance(count, int):
-            continue  # no coast at this distance
+            # no coast at this distance
+            continue
         here = count > 0
         mean = total / xp.asarray(xp.where(here, count, 1), dtype=f.dtype)
         if written is not None:

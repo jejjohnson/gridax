@@ -7,10 +7,10 @@ staggering, AGENTS.md contract 1):
 
 - **Cell-centred along the face normal** (T everywhere; U on the y faces, V
   on the x faces): the wall is half a cell outside the first interior node.
-  Layer ``k`` outwards sits ``(k - 1/2) Δn`` outside it, as the interior node
-  ``φ_k`` sits inside, and the atom fills it.
+  Layer ``k`` outwards sits ``(k − ½) Δn`` outside it, as the interior node
+  ``φₖ`` sits inside, and the atom fills it.
 - **Node on the wall** (U and X on the x faces, V and X on the y faces, W on
-  the z faces): the field's own node ``φ_0`` is the wall. The atom writes it,
+  the z faces): the field's own node ``φ₀`` is the wall. The atom writes it,
   and the layers outside it are mirrors about it.
 
 The gradient ``g`` of `Neumann` and `Robin` is along the outward normal, and
@@ -76,28 +76,20 @@ class _Atom:
     ) -> Float[Array, "..."]:
         """Write this face's ghost layers (and the wall node, where there is one).
 
-        Parameters
-        ----------
-        f : array
-            A field whose last axes are ``grid.axes``, with ``width`` ghost
-            layers on each side.
-        grid : grid
-            Gives the axes and the spacing on the face.
-        axis : str
-            The axis normal to the face.
-        side : {0, 1}
-            The low (south, west, bottom) or the high side.
-        point : str or Stagger
-            The point of the field.
-        width : int
-            Number of ghost layers.
+        Args:
+            f: A field whose last axes are ``grid.axes``, with ``width`` ghost
+                layers on each side.
+            grid: Gives the axes and the spacing on the face.
+            axis: The axis normal to the face.
+            side: 0 for the low face (south, west, bottom), 1 for the high one.
+            point: The point of the field.
+            width: Number of ghost layers.
 
-        Returns
-        -------
-        array
+        Returns:
             ``f`` with the face filled.
         """
-        pos = grid.axes.index(axis) - len(grid.axes)  # from the end
+        # the position of the axis, counted from the end
+        pos = grid.axes.index(axis) - len(grid.axes)
         n = f.shape[pos]
 
         def at(i: int) -> Any:
@@ -140,25 +132,16 @@ class _Atom:
         The rules of :meth:`fill`, with the wall wherever the water ends
         instead of at the edge of the array.
 
-        Parameters
-        ----------
-        f : array
-            A field whose last axes are ``grid.axes``.
-        grid : grid
-            Gives the axes and the spacing at the coast.
-        axis : str
-            The axis normal to the coast.
-        side : {0, 1}
-            The side of the water the coast is on, low or high.
-        point : str or Stagger
-            The point of the field.
-        layer : int
-            The dry points between the point and the water, plus one. Where
-            the field has a node on the wall, that is layer 1.
+        Args:
+            f: A field whose last axes are ``grid.axes``.
+            grid: Gives the axes and the spacing at the coast.
+            axis: The axis normal to the coast.
+            side: The side of the water the coast is on: 0 for low, 1 for high.
+            point: The point of the field.
+            layer: The dry points between the point and the water, plus one.
+                Where the field has a node on the wall, that is layer 1.
 
-        Returns
-        -------
-        array
+        Returns:
             The shape of ``f``; it means something on the dry points of the
             layer only.
         """
@@ -219,29 +202,26 @@ def _value_like(value: Any, like: Float[Array, "..."]) -> Any:
 class Dirichlet(_Atom):
     """A value at the wall.
 
-    Cell-centred: ``φ_{-k} = 2 v - φ_k``. On the wall: ``φ_0 = v``, with odd
+    Cell-centred: ``φ(−k) = 2 v − φₖ``. On the wall: ``φ₀ = v``, with odd
     mirrors outside. Zero is a solid wall for the normal velocity.
 
-    Parameters
-    ----------
-    value : float or array
-        The wall value ``v``, broadcast to the face (``[*batch, N_face]``).
-        A pytree leaf, so a loss can be differentiated with respect to it.
+    Args:
+        value: The wall value ``v``, broadcast to the face (``[*batch, N_face]``).
+            A pytree leaf, so a loss can be differentiated with respect to it.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
-    >>> walls = gridax.BC(x=gridax.Dirichlet(0.0))
-    >>> u = gridax.fill_ghosts(np.ones(grid.shape), grid, walls, stagger="U")
-    >>> u[2, 0], u[2, -2]  # the two wall faces
-    (np.float64(0.0), np.float64(0.0))
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> walls = gridax.BC(x=gridax.Dirichlet(0.0))
+        >>> u = gridax.fill_ghosts(np.ones(grid.shape), grid, walls, stagger="U")
+        >>> u[2, 0], u[2, -2]  # the two wall faces
+        (np.float64(0.0), np.float64(0.0))
     """
 
     value: Any
 
     def _ghost(self, phi: Interior, k: int, step: Any) -> Any:
-        # φ_wall = (φ_{-k} + φ_k) / 2 = v
+        # φ_wall = (φ(-k) + φₖ) / 2 = v
         return 2.0 * _value_like(self.value, phi(k)) - phi(k)
 
     def _wall(self, phi: Interior, step: Any) -> Any:
@@ -253,14 +233,21 @@ class Dirichlet(_Atom):
 class Neumann(_Atom):
     """A gradient ``∂φ/∂n`` along the outward normal.
 
-    Cell-centred: ``φ_{-k} = φ_k + (2k - 1) Δn g``, so the difference across
-    the wall is ``g``. On the wall: ``φ_0 = φ_1 + Δn g`` (one-sided) and
-    ``φ_{-k} = φ_k + 2k Δn g`` outside.
+    Cell-centred: ``φ(−k) = φₖ + (2k − 1) Δn g``, so the difference across
+    the wall is ``g``. On the wall: ``φ₀ = φ₁ + Δn g`` (one-sided) and
+    ``φ(−k) = φₖ + 2k Δn g`` outside.
 
-    Parameters
-    ----------
-    gradient : float or array
-        The gradient ``g``, broadcast to the face. Zero by default.
+    Args:
+        gradient: The gradient ``g``, broadcast to the face. Zero by default.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> walls = gridax.BC(x=gridax.Neumann(2.0))
+        >>> out = gridax.fill_ghosts(h, grid, walls)
+        >>> float(out[2, 0]), float(out[2, -1])  # φ₁ + Δx g on each side
+        (1.5, 4.5)
     """
 
     gradient: Any = 0.0
@@ -273,17 +260,25 @@ class Neumann(_Atom):
 
     def _outside(self, wall: Any, phi: Interior, k: int, step: Any) -> Any:
         if k == 1:
-            # 2 φ_0 - φ_1 = φ_1 + 2 Δn g
+            # 2 φ₀ - φ₁ = φ₁ + 2 Δn g
             return 2.0 * wall - phi(1)
         return phi(k) + 2 * k * (_value_like(self.gradient, phi(k)) * step)
 
 
 @pytree_dataclass
 class Periodic(_Atom):
-    """Wrap around: ``φ_{-k} = φ_{N+1-k}``, the node one period away.
+    """Wrap around: ``φ(−k) = φ(N+1−k)``, the node one period away.
 
     Both faces of an axis must be periodic. The rule is the same at every
-    point: ``U[:, 0]`` is the same face as ``U[:, Nx - 2]``.
+    point: ``U[:, 0]`` is the same face as ``U[:, Nx − 2]``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Periodic()))
+        >>> out[2].tolist()  # the west ghost takes the east interior node
+        [4.0, 1.0, 2.0, 3.0, 4.0, 1.0]
     """
 
     def fill(
@@ -309,7 +304,16 @@ class Periodic(_Atom):
 
 @pytree_dataclass
 class Outflow(_Atom):
-    """Zero gradient by copy: every layer holds the nearest interior node."""
+    """Zero gradient by copy: every layer holds the nearest interior node.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Outflow()))
+        >>> out[2].tolist()
+        [1.0, 1.0, 2.0, 3.0, 4.0, 4.0]
+    """
 
     def _ghost(self, phi: Interior, k: int, step: Any) -> Any:
         return phi(1)
@@ -323,7 +327,16 @@ class Outflow(_Atom):
 
 @pytree_dataclass
 class Reflective(_Atom):
-    """Even symmetry about the wall: ``φ_{-k} = φ_k``."""
+    """Even symmetry about the wall: ``φ(−k) = φₖ``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Reflective()))
+        >>> out[2].tolist()
+        [1.0, 1.0, 2.0, 3.0, 4.0, 4.0]
+    """
 
     def _ghost(self, phi: Interior, k: int, step: Any) -> Any:
         return phi(k)
@@ -339,15 +352,20 @@ class Reflective(_Atom):
 class Sponge(_Atom):
     """Relax the ghost layers towards a background value.
 
-    ``φ_{-k} = (1 - w) φ_k + w b``. It acts on the ghost ring only; an
+    ``φ(−k) = (1 − w) φₖ + w b``. It acts on the ghost ring only; an
     interior sponge layer is a tendency of the model.
 
-    Parameters
-    ----------
-    background : float or array
-        The background ``b``, broadcast to the face.
-    weight : float or array
-        The weight ``w`` in ``[0, 1]``.
+    Args:
+        background: The background ``b``, broadcast to the face.
+        weight: The weight ``w`` in ``[0, 1]``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Sponge(0.0, 0.5)))
+        >>> out[2].tolist()  # half the nearest node, pulled towards 0
+        [0.5, 1.0, 2.0, 3.0, 4.0, 2.0]
     """
 
     background: Any
@@ -371,22 +389,30 @@ class Sponge(_Atom):
 class Robin(_Atom):
     """A mixed condition at the wall, ``a φ + b ∂φ/∂n = c``.
 
-    Cell-centred, with ``φ_wall = (φ_{-k} + φ_k) / 2``,
-    ``∂φ/∂n = (φ_{-k} - φ_k) / ((2k - 1) Δn)`` and ``s = b / ((2k - 1) Δn)``::
+    Cell-centred, with ``φ_wall = (φ(−k) + φₖ) / 2``,
+    ``∂φ/∂n = (φ(−k) − φₖ) / ((2k − 1) Δn)`` and ``s = b / ((2k − 1) Δn)``::
 
-        φ_{-k} = (c - φ_k (a/2 - s)) / (a/2 + s)
+        φ(−k) = (c − φₖ (a/2 − s)) / (a/2 + s)
 
     On the wall, with the one-sided gradient and ``s = b / Δn``::
 
-        φ_0 = (c + s φ_1) / (a + s)
+        φ₀ = (c + s φ₁) / (a + s)
 
     ``b = 0`` is `Dirichlet` with ``c / a`` and ``a = 0`` is `Neumann` with
     ``c / b``. The condition is singular where a denominator is zero.
 
-    Parameters
-    ----------
-    a, b, c : float or array
-        The coefficients, broadcast to the face.
+    Args:
+        a: The coefficient of φ, broadcast to the face.
+        b: The coefficient of ∂φ/∂n, broadcast to the face.
+        c: The value on the right-hand side, broadcast to the face.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Robin(1.0, 0.0, 2.0)))
+        >>> out[2].tolist()  # b = 0: the Dirichlet value c / a = 2 on the wall
+        [3.0, 1.0, 2.0, 3.0, 4.0, 0.0]
     """
 
     a: Any
@@ -412,15 +438,21 @@ class Robin(_Atom):
 class Extrapolation(_Atom):
     """Extrapolate the polynomial through the first interior nodes.
 
-    ``φ_{-k} = ∑_m ℓ_m(-k) φ_m`` over ``order + 1`` nodes, with the exact
+    ``φ(−k) = ∑_m ℓ_m(−k) φ_m`` over ``order + 1`` nodes, with the exact
     Lagrange weights of `gridax.stencils.difference_coeffs`. The axis needs
     that many interior nodes. On the wall the node itself is extrapolated,
     with odd mirrors outside.
 
-    Parameters
-    ----------
-    order : int
-        Degree of the polynomial, 1 to 5. Order 0 is `Outflow`.
+    Args:
+        order: Degree of the polynomial, 1 to 5. Order 0 is `Outflow`.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i, a line
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Extrapolation(1)))
+        >>> out[2].tolist()  # a straight line continues straight
+        [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     """
 
     order: int = static_field(default=1)
@@ -447,12 +479,18 @@ class Slip(_Atom):
     """The tangential velocity at a solid wall, from no-slip to free-slip.
 
     The wall value is ``a`` times the interior one: cell-centred
-    ``φ_{-k} = (2a - 1) φ_k``; on the wall ``φ_0 = a φ_1``.
+    ``φ(−k) = (2a − 1) φₖ``; on the wall ``φ₀ = a φ₁``.
 
-    Parameters
-    ----------
-    coefficient : float or array
-        ``a`` in ``[0, 1]``: 1 (the default) is free-slip, 0 no-slip.
+    Args:
+        coefficient: ``a`` in ``[0, 1]``: 1 (the default) is free-slip, 0 no-slip.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Slip(0.0)))
+        >>> out[2].tolist()  # no-slip: the ghost mirrors the node with a sign flip
+        [-1.0, 1.0, 2.0, 3.0, 4.0, -4.0]
     """
 
     coefficient: Any = 1.0
@@ -461,7 +499,7 @@ class Slip(_Atom):
         _check_unit("Slip coefficient", self.coefficient)
 
     def _ghost(self, phi: Interior, k: int, step: Any) -> Any:
-        # φ_wall = (φ_{-k} + φ_k) / 2 = a φ_k
+        # φ_wall = (φ(-k) + φₖ) / 2 = a φₖ
         return (2.0 * _value_like(self.coefficient, phi(k)) - 1.0) * phi(k)
 
     def _wall(self, phi: Interior, step: Any) -> Any:
@@ -477,10 +515,23 @@ class Wall(_Atom):
     one. ``None`` leaves such a field alone. `BC.wall_normal` and
     `BC.wall_tangential` build it.
 
-    Parameters
-    ----------
-    normal, tangential : atom, optional
-        The conditions.
+    Args:
+        normal: The condition of the normal component, or ``None``.
+        tangential: The condition of the tangential components, or ``None``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> wall = gridax.Wall(
+        ...     normal=gridax.Dirichlet(0.0), tangential=gridax.Outflow()
+        ... )
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
+        >>> u = gridax.fill_ghosts(h, grid, gridax.BC(x=wall), stagger="U")
+        >>> u[2].tolist()  # U sits on the east wall: its node is zeroed
+        [0.0, 1.0, 2.0, 3.0, 0.0, -3.0]
+        >>> t = gridax.fill_ghosts(h, grid, gridax.BC(x=wall), stagger="T")
+        >>> t[2].tolist()  # T is tangential here, so it takes the outflow copy
+        [1.0, 1.0, 2.0, 3.0, 4.0, 4.0]
     """
 
     normal: Any = None

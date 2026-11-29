@@ -30,7 +30,17 @@ from gridax._src.grid.points import (
 
 
 class StaggerMismatchError(ValueError):
-    """Fields on different points of the grid met in one operation."""
+    """Fields on different points of the grid met in one operation.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> u = gridax.CField(np.ones(3), ("x",), loc="U")
+        >>> h = gridax.CField(np.ones(3), ("x",), loc="T")
+        >>> gridax.combine(np.add, u, h)  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ...
+        gridax.StaggerMismatchError: operand 1 sits at T, not at U
+    """
 
 
 @dataclasses.dataclass(frozen=True, eq=False, init=False, repr=False)
@@ -44,42 +54,33 @@ class CField:
     fields along ``"batch"`` has the tree structure of one of them, as a stack
     of arrays has.
 
-    Parameters
-    ----------
-    data : array
-        The values, on any backend.
-    dims : iterable of str
-        One unique name per axis, e.g. ``("member", "y", "x")``. The grid
-        axes are called ``"x"``, ``"y"`` and ``"z"``.
-    labels : mapping, optional
-        Static labels per dim (``{"member": (0, 1, 2)}``), one per index.
-        Only on dims the field is not staggered along.
-    stagger : mapping or iterable of (axis, position), optional
-        Position per axis in xgcm's vocabulary (``"left"``, ``"right"``,
-        ``"outer"``, ``"inner"``); an axis left out is centred. The
-        operators compute on centred and ``"right"`` axes.
-    loc : {"T", "U", "V", "X", "W"}, optional
-        Shorthand for ``stagger``: the point's name.
+    Args:
+        data: The values, on any backend.
+        dims: One unique name per axis, e.g. ``("member", "y", "x")``. The grid
+            axes are called ``"x"``, ``"y"`` and ``"z"``.
+        labels: Optional. Static labels per dim (``{"member": (0, 1, 2)}``), one
+            per index. Only on dims the field is not staggered along.
+        stagger: Optional. Position per axis in xgcm's vocabulary (``"left"``,
+            ``"right"``, ``"outer"``, ``"inner"``), as a mapping or as pairs of
+            (axis, position). An axis left out is centred. The operators compute
+            on centred and ``"right"`` axes.
+        loc: Optional. Shorthand for ``stagger``: the point's name, one of ``"T"``,
+            ``"U"``, ``"V"``, ``"X"`` and ``"W"``.
 
-    Attributes
-    ----------
-    stagger : tuple of (axis, position)
-        In normal form: sorted by axis, with no centred axis. Empty at T.
+    Attributes:
+        stagger: In normal form: sorted by axis, with no centred axis. Empty at T.
 
-    Raises
-    ------
-    ValueError
-        If the dims do not match the data's rank or repeat, a stagger axis
-        is not a dim, a labelled dim is staggered or its labels do not match
-        its size, or ``loc`` and ``stagger`` are both given.
+    Raises:
+        ValueError: If the dims do not match the data's rank or repeat, a stagger
+            axis is not a dim, a labelled dim is staggered or its labels do not
+            match its size, or ``loc`` and ``stagger`` are both given.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> from gridax import CField
-    >>> u = CField(np.zeros((3, 10, 12)), dims=("member", "y", "x"), loc="U")
-    >>> u.loc, u.stagger, u.sizes
-    ('U', (('x', 'right'),), {'member': 3, 'y': 10, 'x': 12})
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import CField
+        >>> u = CField(np.zeros((3, 10, 12)), dims=("member", "y", "x"), loc="U")
+        >>> u.loc, u.stagger, u.sizes
+        ('U', (('x', 'right'),), {'member': 3, 'y': 10, 'x': 12})
     """
 
     data: Any
@@ -157,21 +158,15 @@ class CField:
     def like(self, data: Any) -> CField:
         """A full array asserted to sit on this field's point.
 
-        Parameters
-        ----------
-        data : array
-            Values of this field's shape, in its dim order.
+        Args:
+            data: Values of this field's shape, in its dim order.
 
-        Returns
-        -------
-        CField
-            ``data`` with this field's dims, labels and stagger.
+        Returns:
+            ``data`` with this field's dims, labels and stagger, as a `CField`.
 
-        Raises
-        ------
-        ValueError
-            If the shape differs, or if ``data`` is a field (it already has
-            a point).
+        Raises:
+            ValueError: If the shape differs, or if ``data`` is a field (it
+                already has a point).
         """
         if isinstance(data, CField):
             raise ValueError(f"like() takes a plain array, got {data!r}")
@@ -189,10 +184,8 @@ class CField:
     def transpose(self, dims: Iterable[str]) -> CField:
         """This field with its axes in the order ``dims``.
 
-        Raises
-        ------
-        ValueError
-            If ``dims`` is not a permutation of the field's dims.
+        Raises:
+            ValueError: If ``dims`` is not a permutation of the field's dims.
         """
         dims = tuple(dims)
         if sorted(dims) != sorted(self.dims):
@@ -211,31 +204,23 @@ class CField:
         ``c_grid_axis_shift`` attributes, and the variable uses the one it
         sits on. Labels become coordinates.
 
-        Parameters
-        ----------
-        grid : grid
-            The grid of the field; its ``coords`` include the ghost ring.
-        name : str
-            The variable's name.
+        Args:
+            grid: The grid of the field; its ``coords`` include the ghost ring.
+            name: The variable's name.
 
-        Returns
-        -------
-        xr.Dataset
+        Returns:
+            An ``xr.Dataset`` holding the variable and the grid's coordinates.
 
-        Raises
-        ------
-        ImportError
-            If xarray is not installed.
-        ValueError
-            If an axis is at another position than centred or right.
+        Raises:
+            ImportError: If xarray is not installed.
+            ValueError: If an axis is at another position than centred or right.
 
-        Examples
-        --------
-        >>> import gridax, numpy as np
-        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
-        >>> u = gridax.CField(np.zeros(grid.shape), ("y", "x"), loc="U")
-        >>> u.to_xarray(grid, "u")["u"].dims
-        ('y_c', 'x_g')
+        Examples:
+            >>> import gridax, numpy as np
+            >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
+            >>> u = gridax.CField(np.zeros(grid.shape), ("y", "x"), loc="U")
+            >>> u.to_xarray(grid, "u")["u"].dims
+            ('y_c', 'x_g')
         """
         from gridax._src.fields.convert import to_xarray
 
@@ -250,19 +235,14 @@ class CField:
         ``c_grid_axis_shift`` is 0.5 and on the left ones where it is -0.5.
         The other dims keep their names and their coordinates become labels.
 
-        Parameters
-        ----------
-        array : xr.DataArray
-            With its ghost ring.
+        Args:
+            array: A ``xr.DataArray`` with its ghost ring.
 
-        Returns
-        -------
-        CField
+        Returns:
+            The field, as a `CField`.
 
-        Raises
-        ------
-        ValueError
-            If a shift is not 0, 0.5 or -0.5.
+        Raises:
+            ValueError: If a shift is not 0, 0.5 or -0.5.
         """
         from gridax._src.fields.convert import from_xarray
 
