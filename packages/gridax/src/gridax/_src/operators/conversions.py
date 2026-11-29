@@ -92,8 +92,7 @@ def stagger(
             grid decreases.
 
     Warns:
-        LossyConversionWarning
-            Unless ``dst`` is ``"T"``; once per trace under ``jit``.
+        LossyConversionWarning: Unless ``dst`` is ``"T"``; once per trace under ``jit``.
 
     Examples:
         >>> import gridax, numpy as np
@@ -152,8 +151,7 @@ def collocate(
             given.
 
     Warns:
-        LossyConversionWarning
-            Unless ``src`` is ``"T"``; once per trace under ``jit``.
+        LossyConversionWarning: Unless ``src`` is ``"T"``; once per trace under ``jit``.
 
     Examples:
         >>> import gridax, numpy as np
