@@ -4,12 +4,12 @@ These grids are concrete subclasses of :class:`CurvilinearGrid2D` /
 :class:`CurvilinearGrid3D` with the metric of a sphere: the angular
 spacings (``dlon``, ``dlat`` in radians) and the radius ``R`` give
 
-    Δx_P = R cos(lat_P) dlon,    Δy_P = R dlat,
+    Δx_P = R cos(lat_P) Δlon,    Δy_P = R Δlat,
 
 through the same accessor as every other grid, ``grid.spacing(axis, at=P)``,
 and ``grid.coords("y")`` / ``grid.coords("x")`` are the latitudes and
 longitudes in radians. The inherited extents are the arc lengths
-``Lx = R (lon_max - lon_min)`` and ``Ly = R (lat_max - lat_min)``.
+``Lx = R (lon_max − lon_min)`` and ``Ly = R (lat_max − lat_min)``.
 
 The arrays are built with NumPy in float64. The metric (``spacing``,
 ``min_cell_width``, ...) computes with the namespace of the arrays it reads,
@@ -71,45 +71,38 @@ class _SphericalMetric:
     def spacing(self, axis: str, *, at: str = "T") -> Float[Array, "..."]:
         """The grid spacing along ``axis`` at the points ``at``.
 
-        ``R cos(lat_P) dlon`` along ``x``, which shrinks towards the poles,
-        ``R dlat`` along ``y``, and the uniform ``Δz`` along ``z``.
+        ``R cos(lat_P) Δlon`` along ``x``, which shrinks towards the poles,
+        ``R Δlat`` along ``y``, and the uniform ``Δz`` along ``z``.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            axis: One of ``grid.axes``.
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "Ny Nx"] or Float[Array, ""]
+        Returns:
             ``[Ny, Nx]`` along ``x`` (shared by the levels of a 3-D grid),
             0-d along the other axes, in the units of ``R``.
 
-        Notes
-        -----
-        The zonal spacing is the raw metric and is not clamped, so a row at
-        or past a pole carries a degenerate width that can be zero or
-        slightly negative (in float32 ``cos(pi/2)`` evaluates to
-        ``-4.4e-08``). ``min_cell_width`` and ``max_aspect`` do clamp, so
-        prefer them when the value feeds a CFL or resolution guard.
+        Notes:
+            The zonal spacing is the raw metric and is not clamped, so a row at
+            or past a pole carries a degenerate width that can be zero or
+            slightly negative (in float32 ``cos(pi/2)`` evaluates to
+            ``-4.4e-08``). ``min_cell_width`` and ``max_aspect`` do clamp, so
+            prefer them when the value feeds a CFL or resolution guard.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> grid = gridax.SphericalCGrid2D.from_interior(
-        ...     4, 2, (0.0, 90.0), (-60.0, 60.0), R=1.0
-        ... )
-        >>> [round(float(d), 4) for d in grid.spacing("x")[1:-1, 0]]
-        [0.3401, 0.3401]
+        Examples:
+            >>> import gridax
+            >>> grid = gridax.SphericalCGrid2D.from_interior(
+            ...     4, 2, (0.0, 90.0), (-60.0, 60.0), R=1.0
+            ... )
+            >>> [round(float(d), 4) for d in grid.spacing("x")[1:-1, 0]]
+            [0.3401, 0.3401]
         """
         self._staggered(axis, at)
         if axis == "x":
-            # Δx_P = R cos(lat_P) dlon
+            # Δx_P = R cos(lat_P) Δlon
             return self.R * self._cos_lat(at) * self.dlon
         if axis == "y":
-            # Δy = R dlat
+            # Δy = R Δlat
             return self.R * self.dlat
         return cast(Any, super()).spacing(axis, at=at)
 
@@ -120,26 +113,20 @@ class _SphericalMetric:
         half a step at the points staggered along the axis, and ``z`` as on a
         Cartesian grid.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            axis: One of ``grid.axes``.
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "N"]
+        Returns:
             One coordinate per index along the axis.
 
-        Examples
-        --------
-        >>> import gridax, numpy as np
-        >>> grid = gridax.SphericalCGrid2D.from_interior(
-        ...     4, 2, (0.0, 90.0), (-60.0, 60.0)
-        ... )
-        >>> np.rad2deg(grid.coords("y")).round(6).tolist()
-        [-90.0, -30.0, 30.0, 90.0]
+        Examples:
+            >>> import gridax, numpy as np
+            >>> grid = gridax.SphericalCGrid2D.from_interior(
+            ...     4, 2, (0.0, 90.0), (-60.0, 60.0)
+            ... )
+            >>> np.rad2deg(grid.coords("y")).round(6).tolist()
+            [-90.0, -30.0, 30.0, 90.0]
         """
         staggered = self._staggered(axis, at)
         if axis == "x":
@@ -151,13 +138,13 @@ class _SphericalMetric:
     def _area(self, *, at: str = "T", xp: Any = None) -> Float[Array, "Ny Nx"]:
         """The area of the cell around each point ``at``, exact on the sphere.
 
-        ``A = R² dlon (sin(lat_P + dlat/2) − sin(lat_P − dlat/2))
-        = 2 R² dlon sin(dlat / 2) cos(lat_P)``.
+        ``A = R² Δlon (sin(lat_P+Δlat/2) − sin(lat_P−Δlat/2))
+        = 2 R² Δlon sin(Δlat/2) cos(lat_P)``.
 
         Summed over the interior T cells of a grid that spans
         ``[lat_min, lat_max]`` it gives ``R² Lλ (sin lat_max − sin lat_min)``
         exactly (``4πR²`` for the whole sphere), where the midpoint rule
-        ``R² cos(lat) dlon dlat`` overestimates by ``dlat / (2 sin(dlat/2))``.
+        ``R² cos(lat) Δlon Δlat`` overestimates by ``Δlat / (2 sin(Δlat/2))``.
 
         A cell whose ``cos(lat)`` is negative (a ghost row past a pole) or
         indistinguishable from zero (within ``8 eps`` of the dtype) has area
@@ -201,9 +188,7 @@ class _SphericalMetric:
         property is usable inside ``jax.jit``; call ``float(...)`` on
         it in eager code (for example a preflight assertion).
 
-        Returns
-        -------
-        Float[Array, ""]
+        Returns:
             Smallest cell width, never negative.  Zero if the interior
             reaches a pole, where the zonal width degenerates.
         """
@@ -232,9 +217,7 @@ class _SphericalMetric:
         of returning a huge negative ratio in float32 or a merely
         large positive one in float64.
 
-        Returns
-        -------
-        Float[Array, ""]
+        Returns:
             Maximum aspect ratio, ``inf`` if any interior cell has a
             degenerate zonal width (interior reaching a pole).
         """
@@ -253,41 +236,46 @@ class SphericalCGrid2D(_SphericalMetric, CurvilinearGrid2D):
     Inherits ``Nx``, ``Ny``, ``Lx``, ``Ly`` from
     :class:`CurvilinearGrid2D` and adds the spherical metric.  All
     field arrays have total shape ``[Ny, Nx]``; the physical interior
-    is ``(Ny-2) x (Nx-2)`` (slice ``[1:-1, 1:-1]``); one ghost-cell
+    is ``(Ny−2) × (Nx−2)`` (slice ``[1:-1, 1:-1]``); one ghost-cell
     ring on each side is reserved for boundary conditions. Build one with
-    :meth:`from_interior`; ``Lx = R * (lon_max - lon_min)`` and
-    ``Ly = R * (lat_max - lat_min)``.
+    :meth:`from_interior`; ``Lx = R (lon_max − lon_min)`` and
+    ``Ly = R (lat_max − lat_min)``.
 
-    Parameters
-    ----------
-    dlon : float
-        Longitudinal grid spacing in radians.
-    dlat : float
-        Latitudinal grid spacing in radians.
-    R : float
-        Radius of the sphere (metres).
+    Args:
+        dlon: Longitudinal grid spacing Δlon in radians.
+        dlat: Latitudinal grid spacing Δlat in radians.
+        R: Radius of the sphere (metres).
 
-    Notes
-    -----
-    Colocation convention (same-index rule, in spherical coordinates)::
+    Notes:
+        Colocation convention (same-index rule, in spherical coordinates)::
 
-        T[j, i]  cell centre  at  ( lon_i        ,  lat_j         )
-        U[j, i]  east face    at  ( lon_{i+1/2}  ,  lat_j         )
-        V[j, i]  north face   at  ( lon_i        ,  lat_{j+1/2}   )
-        X[j, i]  NE corner    at  ( lon_{i+1/2}  ,  lat_{j+1/2}   )
+            T[j, i]  cell centre  at  ( lon_i        ,  lat_j         )
+            U[j, i]  east face    at  ( lon(i+½)  ,  latⱼ         )
+            V[j, i]  north face   at  ( lonᵢ        ,  lat(j+½)   )
+            X[j, i]  NE corner    at  ( lon(i+½)  ,  lat(j+½)   )
 
-    where ``lon_i = lon_min + (i-1) * dlon`` and
-    ``lat_j = lat_min + (j - 1/2) * dlat``: latitude is a bounded axis, so
-    the T rows are cell centres, the interior rows ``j = 1 .. Ny-2`` span
-    ``lat_min + dlat/2 .. lat_max - dlat/2`` symmetrically, and the V faces
-    ``lat_{j+1/2} = lat_min + j * dlat`` put ``V[0]`` on ``lat_min`` and
-    ``V[Ny-2]`` on ``lat_max``. No T row sits on a pole, and a ghost row
-    lies at most ``dlat/2`` past one. (Longitude is periodic: ``lon_i``
-    keeps the first interior column on ``lon_min``.) Because U-points
-    share the latitude of T-points, and X-points that of V-points.
+        where ``lonᵢ = lon_min + (i−1) Δlon`` and
+        ``latⱼ = lat_min + (j−½) Δlat``: latitude is a bounded axis, so
+        the T rows are cell centres, the interior rows ``j = 1 .. Ny-2`` span
+        ``lat_min + Δlat/2 .. lat_max − Δlat/2`` symmetrically, and the V faces
+        ``lat(j+½) = lat_min + j Δlat`` put ``V[0]`` on ``lat_min`` and
+        ``V[Ny-2]`` on ``lat_max``. No T row sits on a pole, and a ghost row
+        lies at most ``Δlat/2`` past one. (Longitude is periodic: ``lonᵢ``
+        keeps the first interior column on ``lon_min``.) Because U-points
+        share the latitude of T-points, and X-points that of V-points.
 
-    As in the Cartesian case, array index ``[j, i]`` encodes the
-    **south-west** corner of the stencil neighbourhood.
+        As in the Cartesian case, array index ``[j, i]`` encodes the
+        **south-west** corner of the stencil neighbourhood.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.SphericalCGrid2D.from_interior(
+        ...     4, 2, (0.0, 90.0), (-60.0, 60.0), R=1.0
+        ... )
+        >>> grid.shape
+        (4, 6)
+        >>> round(float(grid.spacing("y")), 4)
+        1.0472
     """
 
     dlon: Float[Array, ""]
@@ -301,7 +289,8 @@ class SphericalCGrid2D(_SphericalMetric, CurvilinearGrid2D):
     _cos_lat_V: Float[Array, "Ny Nx"]
 
     @classmethod
-    def from_interior(  # intentionally different signature from Curvilinear
+    # intentionally different signature from Curvilinear
+    def from_interior(
         cls,
         nx_interior: int,
         ny_interior: int,
@@ -311,23 +300,16 @@ class SphericalCGrid2D(_SphericalMetric, CurvilinearGrid2D):
     ) -> SphericalCGrid2D:
         """Construct a spherical grid from interior cell counts and coordinate ranges.
 
-        Parameters
-        ----------
-        nx_interior : int
-            Number of interior (physical) cells in longitude.
-        ny_interior : int
-            Number of interior (physical) cells in latitude.
-        lon_range : tuple[float, float]
-            (lon_min, lon_max) in **degrees**.
-        lat_range : tuple[float, float]
-            (lat_min, lat_max) in **degrees**.
-        R : float
-            Planet radius in metres (default: the IUGG mean radius of WGS84,
-            ``geophysix.earth.SPHERE``, 6,371,008.77 m).
+        Args:
+            nx_interior: Number of interior (physical) cells in longitude.
+            ny_interior: Number of interior (physical) cells in latitude.
+            lon_range: (lon_min, lon_max) in **degrees**.
+            lat_range: (lat_min, lat_max) in **degrees**.
+            R: Planet radius in metres (default: the IUGG mean radius of WGS84,
+                ``geophysix.earth.SPHERE``, 6,371,008.77 m).
 
-        Returns
-        -------
-        SphericalCGrid2D
+        Returns:
+            The grid, with one ghost-cell ring on each side.
         """
         lon_min_rad = np.deg2rad(lon_range[0])
         lon_max_rad = np.deg2rad(lon_range[1])
@@ -346,7 +328,7 @@ class SphericalCGrid2D(_SphericalMetric, CurvilinearGrid2D):
 
         # 1-D coordinate arrays with ghost cells
         # Latitude is bounded: T rows are cell centres,
-        #   lat_T[j] = lat_min + (j - 1/2) * dlat,
+        #   lat_T[j] = lat_min + (j-½) Δlat,
         # so j=1 is half a cell north of lat_min and j=Ny-2 half a cell south
         # of lat_max; the ghost rows j=0, Ny-1 sit half a cell outside.
         lat_1d = lat_min_rad + (np.arange(Ny) - 0.5) * dlat
@@ -378,9 +360,8 @@ class SphericalCGrid2D(_SphericalMetric, CurvilinearGrid2D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        SphericalAGrid2D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import SphericalAGrid2D
 
@@ -402,7 +383,7 @@ def _degenerate_width(
 ) -> Float[Array, "..."]:
     """Boolean mask of zonal widths that have collapsed at a pole.
 
-    ``dx = R cos(lat) dlon`` vanishes at the poles, but ``cos(pi/2)``
+    ``dx = R cos(lat) Δlon`` vanishes at the poles, but ``cos(π/2)``
     is not exactly zero in floating point and its sign depends on the
     precision: ``-4.4e-08`` in float32, ``+6.1e-17`` in float64.  A
     test for ``dx <= 0`` therefore catches the float32 case and misses
@@ -410,27 +391,22 @@ def _degenerate_width(
     cell is nanometres wide.
 
     The cutoff is the floating-point resolution of the nominal width
-    ``R dlon``, with a few ulps of headroom.  Since
-    ``cos(pi/2 + delta) ~ -delta``, a row that is genuinely (rather
+    ``R Δlon``, with a few ulps of headroom.  Since
+    ``cos(π/2+δ) ≈ −δ``, a row that is genuinely (rather
     than spuriously) close to the pole — by more than an ulp of angle
     — still reports its true width.
 
-    Parameters
-    ----------
-    dx : Float[Array, "..."]
-        Zonal cell widths.
-    nominal : Float[Array, ""]
-        The equatorial width ``R * dlon`` these are measured against.
-
     A *genuinely* negative width — a grid whose T rows run past a pole,
     so ``cos(lat)`` is meaningfully below zero rather than roundoff — is
-    degenerate too, and by a wider margin. Testing only ``|dx| <= tol``
+    degenerate too, and by a wider margin. Testing only ``|Δx| ≤ tol``
     would let those through and make ``min_cell_width`` negative, so
     the two conditions are combined.
 
-    Returns
-    -------
-    Float[Array, "..."]
+    Args:
+        dx: Zonal cell widths.
+        nominal: The equatorial width ``R Δlon`` these are measured against.
+
+    Returns:
         True where the width is indistinguishable from zero, or is
         negative.
     """
@@ -443,39 +419,43 @@ class SphericalCGrid3D(_SphericalMetric, CurvilinearGrid3D):
     """3-D Arakawa C-grid on a sphere.
 
     Inherits ``Nx``, ``Ny``, ``Nz``, ``Lx``, ``Ly``, ``Lz`` from
-    :class:`CurvilinearGrid3D` and adds the spherical metric.  Scalar field arrays have total shape
-    ``[Nz, Ny, Nx]`` with one ghost-cell ring on every axis; the
-    physical interior is ``(Nz-2) x (Ny-2) x (Nx-2)`` (slice
-    ``[1:-1, 1:-1, 1:-1]``).  The horizontal metric is 2-D ``[Ny, Nx]``,
-    shared across all z-levels because the horizontal staggering is
-    independent of depth.
+    :class:`CurvilinearGrid3D` and adds the spherical metric.  Scalar field arrays have
+    total shape ``[Nz, Ny, Nx]`` with one ghost-cell ring on every axis; the physical
+    interior is ``(Nz−2) × (Ny−2) × (Nx−2)`` (slice ``[1:-1, 1:-1, 1:-1]``).  The
+    horizontal metric is 2-D ``[Ny, Nx]``, shared across all z-levels because the
+    horizontal staggering is independent of depth.
 
     As with the Cartesian :class:`CartesianCGrid3D`, only the horizontal
-    axes are staggered (T, U, V, X share the same ``k * dz``); W-point fields (vertical velocity at z-interfaces) use the same
-    ``[Nz, Ny, Nx]`` shape, ``w[k]`` on the top face of ``T[k]`` (as
-    ``Mask3D.wet(at="W")`` and ``vertical_velocity``).
+    axes are staggered (T, U, V, X share the same ``k Δz``); W-point fields (vertical
+    velocity at z-interfaces) use the same ``[Nz, Ny, Nx]`` shape, ``w[k]`` on the top
+    face of ``T[k]`` (as ``Mask3D.wet(at="W")`` and ``vertical_velocity``).
 
-    Parameters
-    ----------
-    dlon : float
-        Longitudinal grid spacing in radians.
-    dlat : float
-        Latitudinal grid spacing in radians.
-    R : float
-        Radius of the sphere (metres).
+    Args:
+        dlon: Longitudinal grid spacing Δlon in radians.
+        dlat: Latitudinal grid spacing Δlat in radians.
+        R: Radius of the sphere (metres).
 
-    Notes
-    -----
-    Colocation convention (same-index rule, horizontal staggering only)::
+    Notes:
+        Colocation convention (same-index rule, horizontal staggering only)::
 
-        T[k, j, i]  cell centre  at  ( lon_i       ,  lat_j        ,  k * dz )
-        U[k, j, i]  east face    at  ( lon_{i+1/2} ,  lat_j        ,  k * dz )
-        V[k, j, i]  north face   at  ( lon_i       ,  lat_{j+1/2}  ,  k * dz )
-        X[k, j, i]  NE corner    at  ( lon_{i+1/2} ,  lat_{j+1/2}  ,  k * dz )
+            T[k, j, i]  cell centre  at  ( lonᵢ       ,  latⱼ        ,  k Δz )
+            U[k, j, i]  east face    at  ( lon(i+½) ,  latⱼ        ,  k Δz )
+            V[k, j, i]  north face   at  ( lonᵢ       ,  lat(j+½)  ,  k Δz )
+            X[k, j, i]  NE corner    at  ( lon(i+½) ,  lat(j+½)  ,  k Δz )
 
-    All four point types share the same z-coordinate ``k * dz``, so the
-    horizontal metric is 2-D and broadcasts over the leading ``Nz``
-    axis when used in operators.
+        All four point types share the same z-coordinate ``k Δz``, so the
+        horizontal metric is 2-D and broadcasts over the leading ``Nz``
+        axis when used in operators.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.SphericalCGrid3D.from_interior(
+        ...     4, 2, 3, (0.0, 90.0), (-60.0, 60.0), 1.0, R=1.0
+        ... )
+        >>> grid.shape
+        (5, 4, 6)
+        >>> grid.horizontal_grid().shape
+        (4, 6)
     """
 
     dlon: Float[Array, ""]
@@ -489,7 +469,8 @@ class SphericalCGrid3D(_SphericalMetric, CurvilinearGrid3D):
     _cos_lat_V: Float[Array, "Ny Nx"]
 
     @classmethod
-    def from_interior(  # intentionally different signature from Curvilinear
+    # intentionally different signature from Curvilinear
+    def from_interior(
         cls,
         nx_interior: int,
         ny_interior: int,
@@ -501,27 +482,18 @@ class SphericalCGrid3D(_SphericalMetric, CurvilinearGrid3D):
     ) -> SphericalCGrid3D:
         """Construct a 3-D spherical grid from interior cell counts.
 
-        Parameters
-        ----------
-        nx_interior : int
-            Number of interior cells in longitude.
-        ny_interior : int
-            Number of interior cells in latitude.
-        nz_interior : int
-            Number of interior cells in z.
-        lon_range : tuple[float, float]
-            (lon_min, lon_max) in **degrees**.
-        lat_range : tuple[float, float]
-            (lat_min, lat_max) in **degrees**.
-        Lz : float
-            Physical domain depth/height.
-        R : float
-            Planet radius in metres (default: the IUGG mean radius of WGS84,
-            ``geophysix.earth.SPHERE``, 6,371,008.77 m).
+        Args:
+            nx_interior: Number of interior cells in longitude.
+            ny_interior: Number of interior cells in latitude.
+            nz_interior: Number of interior cells in z.
+            lon_range: (lon_min, lon_max) in **degrees**.
+            lat_range: (lat_min, lat_max) in **degrees**.
+            Lz: Physical domain depth/height.
+            R: Planet radius in metres (default: the IUGG mean radius of WGS84,
+                ``geophysix.earth.SPHERE``, 6,371,008.77 m).
 
-        Returns
-        -------
-        SphericalCGrid3D
+        Returns:
+            The grid, with one ghost-cell ring on each side of every axis.
         """
         # Build the horizontal grid first
         h_grid = SphericalCGrid2D.from_interior(
@@ -547,9 +519,7 @@ class SphericalCGrid3D(_SphericalMetric, CurvilinearGrid3D):
     def horizontal_grid(self) -> SphericalCGrid2D:
         """Extract the horizontal 2-D spherical grid.
 
-        Returns
-        -------
-        SphericalCGrid2D
+        Returns:
             A 2-D grid with the same horizontal fields.
         """
         return SphericalCGrid2D(

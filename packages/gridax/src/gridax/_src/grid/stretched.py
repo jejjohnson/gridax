@@ -72,7 +72,8 @@ class _Stretched:
             xp = namespace_of(x)
             # mirrors of the interior points about the walls
             n, ghost = x.shape[0], self.ghost
-            low = x[ghost - 1] + x[ghost]  # twice the coordinate of the wall
+            # twice the coordinate of the wall
+            low = x[ghost - 1] + x[ghost]
             high = x[n - ghost - 1] + x[n - ghost]
             first = low - x[2 * ghost : 2 * ghost + extra][::-1]
             last = high - x[n - 2 * ghost - extra : n - 2 * ghost][::-1]
@@ -82,16 +83,11 @@ class _Stretched:
     def coords(self, axis: str, *, at: str = "T") -> Float[Array, "N"]:
         """The coordinate of the points ``at`` along ``axis``, ghost ring included.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            axis: One of ``grid.axes``.
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "N"]
+        Returns:
             One coordinate per index along the axis; a face is halfway between
             its cells.
         """
@@ -102,27 +98,22 @@ class _Stretched:
         x = self._line(axis, "T")
         xp = namespace_of(x)
         if axis in point_axes(at, self.axes):
-            # Δ[i+1/2] = x[i+1] - x[i]; the last face repeats the last gap
+            # Δ[i+½] = x[i+1] - x[i]; the last face repeats the last gap
             gaps = x[1:] - x[:-1]
             return xp.concat([gaps, gaps[-1:]])
         faces = _midpoints(x)
-        # Δ[i] = x[i+1/2] - x[i-1/2]; the first cell repeats the half gap
+        # Δ[i] = x[i+½] - x[i-½]; the first cell repeats the half gap
         inner = faces[1:] - faces[:-1]
         return xp.concat([x[1:2] - x[:1], inner])
 
     def spacing(self, axis: str, *, at: str = "T") -> Float[Array, "..."]:
         """The grid spacing along ``axis`` at the points ``at``.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            axis: One of ``grid.axes``.
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "..."]
+        Returns:
             The distance between the faces of a cell, or the cells of a face,
             shaped to broadcast against a field.
         """
@@ -143,14 +134,10 @@ class _Stretched:
     def area(self, *, at: str = "T") -> Float[Array, "..."]:
         """The horizontal cell measure around the points ``at``.
 
-        Parameters
-        ----------
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "..."]
+        Returns:
             One area per horizontal cell (its length in 1-D), ghost ring
             included.
         """
@@ -180,6 +167,14 @@ class StretchedCGrid1D(_Stretched, ArakawaCGrid1D):
 
     Built by ``CartesianAGrid1D.staggered()``. The faces sit halfway between
     the T points.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianAGrid1D.from_coords(x=[0.0, 1.0, 3.0]).staggered()
+        >>> type(grid).__name__
+        'StretchedCGrid1D'
+        >>> grid.coords("x").tolist()
+        [-1.0, 0.0, 1.0, 3.0, 5.0]
     """
 
     _x: Float[Array, "Nx"]
@@ -190,9 +185,8 @@ class StretchedCGrid1D(_Stretched, ArakawaCGrid1D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        CartesianAGrid1D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import CartesianAGrid1D
 
@@ -205,6 +199,16 @@ class StretchedCGrid2D(_Stretched, ArakawaCGrid2D):
 
     Built by ``CartesianAGrid2D.staggered()``. The faces sit halfway between
     the T points.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianAGrid2D.from_coords(
+        ...     y=[0.0, 1.0, 3.0], x=[0.0, 1.0, 3.0]
+        ... ).staggered()
+        >>> type(grid).__name__
+        'StretchedCGrid2D'
+        >>> grid.shape
+        (5, 5)
     """
 
     _x: Float[Array, "Nx"]
@@ -217,9 +221,8 @@ class StretchedCGrid2D(_Stretched, ArakawaCGrid2D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        CartesianAGrid2D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import CartesianAGrid2D
 
@@ -232,6 +235,16 @@ class StretchedCGrid3D(_Stretched, ArakawaCGrid3D):
 
     Built by ``CartesianAGrid3D.staggered()``. The faces sit halfway between
     the T points.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianAGrid3D.from_coords(
+        ...     z=[0.0, 1.0, 3.0], y=[0.0, 1.0, 3.0], x=[0.0, 1.0, 3.0]
+        ... ).staggered()
+        >>> type(grid).__name__
+        'StretchedCGrid3D'
+        >>> grid.shape
+        (5, 5, 5)
     """
 
     _x: Float[Array, "Nx"]
@@ -246,9 +259,8 @@ class StretchedCGrid3D(_Stretched, ArakawaCGrid3D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        CartesianAGrid3D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import CartesianAGrid3D
 

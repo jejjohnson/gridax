@@ -19,40 +19,33 @@ def t_point_coordinates(
 ) -> Float[np.ndarray, "N D"]:
     """Coordinates of every T point of a Cartesian grid, one row per point.
 
-    T[j, i] sits at (y, x) = (j dy, i dx), the same-index convention of
+    T[j, i] sits at (y, x) = (j Δy, i Δx), the same-index convention of
     ``docs/cgrid_discretization.md``, with j and i running over the whole
     array (the ghost ring included, so cell 1 is the first interior cell).
     The columns follow the array's axes, (y, x) for ``[Ny, Nx]``, and the
     rows follow ``field.ravel()``, so a raveled T field and these points
     line up.
 
-    Parameters
-    ----------
-    grid : CartesianCGrid1D or CartesianCGrid2D
-        The grid.
+    Args:
+        grid: The grid, a `CartesianCGrid1D` or a `CartesianCGrid2D`.
 
-    Returns
-    -------
-    np.ndarray
-        ``[Nx, 1]`` points (x) for a 1-D grid, ``[Ny * Nx, 2]`` points
-        (y, x) for a 2-D grid, in float64.
+    Returns:
+        The points in float64, as ``[Nx, 1]`` points (x) for a 1-D grid
+        and ``[Ny * Nx, 2]`` points (y, x) for a 2-D grid.
 
-    Raises
-    ------
-    TypeError
-        If ``grid`` is not a 1-D or 2-D Cartesian grid. A spherical grid's
-        T points are its latitudes ``grid.coords("y")`` and longitudes
-        ``grid.coords("x")``, in radians.
+    Raises:
+        TypeError: If ``grid`` is not a 1-D or 2-D Cartesian grid. A
+            spherical grid's T points are its latitudes ``grid.coords("y")``
+            and longitudes ``grid.coords("x")``, in radians.
 
-    Examples
-    --------
-    >>> import gridax
-    >>> grid = gridax.CartesianCGrid2D.from_interior(2, 1, 2.0, 0.5)
-    >>> points = gridax.t_point_coordinates(grid)
-    >>> points.shape
-    (12, 2)
-    >>> points[:5].tolist()
-    [[0.0, 0.0], [0.0, 1.0], [0.0, 2.0], [0.0, 3.0], [0.5, 0.0]]
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianCGrid2D.from_interior(2, 1, 2.0, 0.5)
+        >>> points = gridax.t_point_coordinates(grid)
+        >>> points.shape
+        (12, 2)
+        >>> points[:5].tolist()
+        [[0.0, 0.0], [0.0, 1.0], [0.0, 2.0], [0.0, 3.0], [0.5, 0.0]]
     """
     if not isinstance(grid, CartesianCGrid1D | CartesianCGrid2D):
         raise TypeError(
