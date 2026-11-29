@@ -199,8 +199,8 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 |---|---|---|
 | `curl` | function | The vertical curl of a horizontal vector (the relative vorticity), at X. |
 | `divergence` | function | The horizontal divergence of a vector, at T. |
-| `grad_perp` | function | The rotated gradient of a streamfunction, ``(u, v) = (-∂ᵧψ, ∂ₓψ)``. |
-| `gradient` | function | The horizontal gradient of a scalar: ``(∂ₓf, ∂ᵧf)``. |
+| `grad_perp` | function | The rotated gradient of a streamfunction, ``(u, v) = (−∂_yψ, ∂ₓψ)``. |
+| `gradient` | function | The horizontal gradient of a scalar: ``(∂ₓf, ∂_yf)``. |
 | `laplacian` | function | The horizontal Laplacian of a scalar, at its own points. |
 
 #### Fields between a collocated grid and its C-grid: `stagger` and `collocate` (`gridax._src.operators.conversions`)

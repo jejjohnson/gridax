@@ -89,64 +89,53 @@ def difference(
 
     ``δₓf|_Q = 1/Δx_Q ∑ₖ cₖ f_{Q + sₖ}``, with ``sₖ`` the offsets of
     ``scheme`` in steps along the axis, ``cₖ`` its weights and ``Δx_Q`` the
-    spacing at ``Q`` (``R cos(lat) dlon`` along x on a sphere). ``Centred(2)``
-    reads the two points of ``src`` on either side of ``Q``, ``(f_{P+} -
-    f_{P-}) / Δx_Q``. A wider stencil shifts inwards at the edge of the array,
+    spacing at ``Q`` (``R cos(lat) Δλ`` along x on a sphere). ``Centred(2)``
+    reads the two points of ``src`` on either side of ``Q``, ``(f_{P+} −
+    f_{P−}) / Δx_Q``. A wider stencil shifts inwards at the edge of the array,
     unless ``bc`` says what is outside it.
 
     On a collocated grid both points are T: a centred or one-sided difference,
     one-sided on the edges that are not periodic, with weights solved for the
     distances on an irregular axis.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        A field at ``src``, with its ghost ring.
-    grid : grid
-        A Cartesian or spherical grid, 1-D, 2-D or 3-D, staggered or
-        collocated.
-    axis : str
-        One of ``grid.axes``.
-    src, dst : str or Stagger
-        The points: ``"T"``, ``"U"``, ``"V"``, ``"X"``, ``"W"``, or their
-        staggers. They differ by half a step along ``axis``. A `CField` has
-        its own ``src``. T, and left out, on a collocated grid.
-    scheme : Scheme, default Centred(2)
-        ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        Zeroes the dry points of ``dst`` (at X, those without four wet
-        cells). A point that a wider stencil than two points would take from a
-        dry one takes the next narrower stencil. On a collocated grid a dry
-        cell is NaN, and a wet one next to it takes the widest stencil that
-        fits on wet cells.
-    bc : BC, optional
-        The condition of the faces normal to ``axis``. The ghost ring of ``f``
-        is filled from it, and as many layers beyond as the stencil reads, so
-        the order is the scheme's up to the wall. Staggered grids only.
+    Args:
+        f: A `CField` or an array at ``src``, with its ghost ring.
+        grid: A Cartesian or spherical grid, 1-D, 2-D or 3-D, staggered or
+            collocated.
+        axis: One of ``grid.axes``.
+        src: The points: ``"T"``, ``"U"``, ``"V"``, ``"X"``, ``"W"``, or their
+            staggers. They differ by half a step along ``axis``. A `CField` has
+            its own ``src``. T, and left out, on a collocated grid.
+        dst: The points: ``"T"``, ``"U"``, ``"V"``, ``"X"``, ``"W"``, or their
+            staggers. They differ by half a step along ``axis``. A `CField` has
+            its own ``dst``. T, and left out, on a collocated grid.
+        scheme: ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
+        mask: None, or a mask of the grid's rank. Zeroes the dry points of ``dst``
+            (at X, those without four wet cells). A point that a wider stencil than two
+            points would take from a dry one takes the next narrower stencil. On a
+            collocated grid a dry cell is NaN, and a wet one next to it takes the widest
+            stencil that fits on wet cells.
+        bc: None, or a `BC`: the condition of the faces normal to ``axis``. The ghost
+            ring of ``f`` is filled from it, and as many layers beyond as the stencil
+            reads, so the order is the scheme's up to the wall. Staggered grids only.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At ``dst``, with a zero ghost ring. ``NaN`` next to a pole, where a
         zonal difference is not defined.
 
-    Raises
-    ------
-    ValueError
-        If there is no such move, or a face ``bc`` is needed on has no condition.
-    TypeError
-        If the scheme is nonlinear or upwinded.
-    NotImplementedError
-        If the grid is of a type the difference is not defined on, or ``bc``
-        is given for a collocated one.
+    Raises:
+        ValueError: If there is no such move, or a face ``bc`` is needed on has no
+            condition.
+        TypeError: If the scheme is nonlinear or upwinded.
+        NotImplementedError: If the grid is of a type the difference is not defined on,
+            or ``bc`` is given for a collocated one.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
-    >>> h = np.broadcast_to(grid.coords("x"), grid.shape)
-    >>> gridax.difference(h, grid, axis="x", src="T", dst="U")[2].tolist()
-    [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
+        >>> h = np.broadcast_to(grid.coords("x"), grid.shape)
+        >>> gridax.difference(h, grid, axis="x", src="T", dst="U")[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
     """
     check_linear(scheme)
     return difference._impl(
@@ -174,48 +163,37 @@ def interpolate(
     turn. ``Centred(2)`` is the mean of two points, or of four. On a
     collocated grid there is only T, and the field is returned.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        A field at ``src``, with its ghost ring.
-    grid : grid
-        A Cartesian or spherical grid, 1-D, 2-D or 3-D, staggered or
-        collocated.
-    src, dst : str or Stagger
-        The points: ``"T"``, ``"U"``, ``"V"``, ``"X"``, ``"W"``, or their
-        staggers. A `CField` has its own ``src``.
-    scheme : Scheme, default Centred(2)
-        ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        Zeroes the dry points of ``dst`` (at X, those without four wet
-        cells). A point that a wider stencil would take from a dry one takes
-        the next narrower stencil; the two points (or four) of ``Centred(2)``
-        are all read, wet or dry.
-    bc : BC, optional
-        The condition of the faces normal to the axes of the move, as in
-        :func:`difference`.
+    Args:
+        f: A `CField` or an array at ``src``, with its ghost ring.
+        grid: A Cartesian or spherical grid, 1-D, 2-D or 3-D, staggered or
+            collocated.
+        src: The points: ``"T"``, ``"U"``, ``"V"``, ``"X"``, ``"W"``, or their
+            staggers. A `CField` has its own ``src``.
+        dst: The points: ``"T"``, ``"U"``, ``"V"``, ``"X"``, ``"W"``, or their
+            staggers. A `CField` has its own ``src``.
+        scheme: ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
+        mask: None, or a mask of the grid's rank. Zeroes the dry points of ``dst``
+            (at X, those without four wet cells). A point that a wider stencil would
+            take from a dry one takes the next narrower stencil; the two points (or
+            four) of ``Centred(2)`` are all read, wet or dry.
+        bc: None, or a `BC`: the condition of the faces normal to the axes of the move,
+            as in :func:`difference`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At ``dst``, with a zero ghost ring.
 
-    Raises
-    ------
-    ValueError
-        If there is no such move, or a face ``bc`` is needed on has no condition.
-    TypeError
-        If the scheme is nonlinear or upwinded.
-    NotImplementedError
-        If the grid is of a type the interpolation is not defined on, or
-        ``bc`` is given for a collocated one.
+    Raises:
+        ValueError: If there is no such move, or a face ``bc`` is needed on has no
+            condition.
+        TypeError: If the scheme is nonlinear or upwinded.
+        NotImplementedError: If the grid is of a type the interpolation is not defined
+            on, or ``bc`` is given for a collocated one.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
-    >>> gridax.interpolate(np.arange(6.0), grid, src="T", dst="U").tolist()
-    [0.0, 1.5, 2.5, 3.5, 4.5, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
+        >>> gridax.interpolate(np.arange(6.0), grid, src="T", dst="U").tolist()
+        [0.0, 1.5, 2.5, 3.5, 4.5, 0.0]
     """
     check_linear(scheme)
     return interpolate._impl(grid, f, src=src, dst=dst, scheme=scheme, mask=mask, bc=bc)
@@ -377,7 +355,8 @@ def _staggered(
         for k in cells
     )
     if dry == "fill":
-        assert bc is not None  # policies() asked for it
+        # policies() asked for it
+        assert bc is not None
         f = fill_coasts(
             f, grid, bc, mask, point_stagger(src), width=grid.ghost, layers=reach
         )
@@ -387,7 +366,8 @@ def _staggered(
     if edges in ("extend", "periodic"):
         # as many layers as the stencil reads, the ring among them
         around = wrapping(along_axes) if edges == "periodic" else bc
-        assert around is not None  # policies() asked for it
+        # policies() asked for it
+        assert around is not None
         extra = max(reach - grid.ghost, 0)
         f = extend(f, grid, around, point_stagger(src), along_axes, extra)
 
@@ -543,11 +523,11 @@ def _difference_spherical(
     mask = _periodic(mask, grid, src, dst, scheme, bc)
     raw = _raw_difference(grid, f, axis, src, dst, scheme, mask, bc)
     if axis == "x":
-        # δf[q] = (f[p+] - f[p-]) / (R cos(lat_q) dlon), NaN next to a pole
+        # δf[q] = (f[p+] - f[p-]) / (R cos(lat_q) Δλ), NaN next to a pole
         cos = _metric_like(grid._cos_lat(dst), f)[1:-1, 1:-1]
         values = _safe_div_cos(raw, cos, _metric_like(grid.R * grid.dlon, f))
     else:
-        # Δy = R dlat and Δz are uniform
+        # Δy = R Δφ and Δz are uniform
         values = raw / _spacing(grid, axis, f, at=dst)
     return _masked(interior(values, f), mask, dst)
 
@@ -565,7 +545,7 @@ def _interpolate(
 ) -> Any:
     src, dst = point_name(src), point_name(dst)
     mask = _periodic(mask, grid, src, dst, scheme, bc)
-    # f̄[q] = 1/2 (f[p-] + f[p+]), or the mean of four
+    # f̄[q] = ½ (f[p-] + f[p+]), or the mean of four
     stencil = choose("interpolation", (src, dst), PAIRS[grid.axes])
     raw = _staggered(
         grid, f, src, dst, scheme, mask, bc, derivative=0, two_point=stencil
@@ -633,7 +613,7 @@ def _difference_collocated(
             raise ValueError(f'edges="periodic" needs a uniform {axis} axis')
         kwargs["coords"] = grid.coords(axis)
         if isinstance(grid, SphericalAGrid2D):
-            # d/dx = 1 / (R cos(lat)) d/dlon, d/dy = 1/R d/dlat
+            # ∂/∂x = 1 / (R cos φ) ∂/∂λ, ∂/∂y = 1/R ∂/∂φ
             scale = grid.R * (grid._cos_lat() if axis == "x" else 1.0)
 
     def plain(f: Any) -> Any:

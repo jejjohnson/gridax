@@ -69,31 +69,26 @@ def divergence(
 ) -> Float[Array, "..."]:
     """The horizontal divergence of a vector, at T.
 
-    ``div = δₓu + δᵧv``, with ``u`` at U and ``v`` at V; on a sphere
+    ``div = δₓu + δ_y v``, with ``u`` at U and ``v`` at V; on a sphere
     ``1/(R cos φ) (∂λ u + ∂φ (v cos φ))``.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The components, at U and V (at T on a collocated grid).
-    grid : grid
-        Two- or three-dimensional, Cartesian or spherical.
-    mask : Mask2D or Mask3D, optional
-        Zeroes the dry cells; on a collocated grid they are NaN, and a wet
-        one next to them takes the widest stencil that fits.
+    Args:
+        u: The x component, a `CField` or an array at U (at T on a collocated grid).
+        v: The y component, a `CField` or an array at V (at T on a collocated grid).
+        grid: Two- or three-dimensional, Cartesian or spherical.
+        mask: None, or a mask of the grid's rank. Zeroes the dry cells; on a collocated
+            grid they are NaN, and a wet one next to them takes the widest stencil that
+            fits.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring on a C-grid.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
-    >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
-    >>> gridax.divergence(u, 0.0 * u, grid)[2, 1:-1].tolist()
-    [1.0, 1.0, 1.0, 1.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
+        >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
+        >>> gridax.divergence(u, 0.0 * u, grid)[2, 1:-1].tolist()
+        [1.0, 1.0, 1.0, 1.0]
     """
     return divergence._impl(grid, u, v, mask=mask)
 
@@ -105,30 +100,24 @@ def curl(
 ) -> Float[Array, "..."]:
     """The vertical curl of a horizontal vector (the relative vorticity), at X.
 
-    ``ζ = δₓv - δᵧu``; on a sphere ``1/(R cos φ) (∂λ v - ∂φ (u cos φ))``.
+    ``ζ = δₓv − δ_y u``; on a sphere ``1/(R cos φ) (∂λ v − ∂φ (u cos φ))``.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The components, at U and V (at T on a collocated grid).
-    grid : grid
-        Two- or three-dimensional, Cartesian or spherical.
-    mask : Mask2D or Mask3D, optional
-        Zeroes the corners without four wet cells; on a collocated grid as in
-        :func:`divergence`.
+    Args:
+        u: The x component, a `CField` or an array at U (at T on a collocated grid).
+        v: The y component, a `CField` or an array at V (at T on a collocated grid).
+        grid: Two- or three-dimensional, Cartesian or spherical.
+        mask: None, or a mask of the grid's rank. Zeroes the corners without four wet
+            cells; on a collocated grid as in :func:`divergence`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At X (T on a collocated grid), with a zero ghost ring on a C-grid.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
-    >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)
-    >>> gridax.curl(0.0 * v, v, grid)[2, 1:-1].tolist()
-    [1.0, 1.0, 1.0, 1.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
+        >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)
+        >>> gridax.curl(0.0 * v, v, grid)[2, 1:-1].tolist()
+        [1.0, 1.0, 1.0, 1.0]
     """
     return curl._impl(grid, u, v, mask=mask)
 
@@ -144,35 +133,27 @@ def laplacian(
 ) -> Float[Array, "..."]:
     """The horizontal Laplacian of a scalar, at its own points.
 
-    ``δₓδₓf + δᵧδᵧf``; on a sphere ``1/(R² cos² φ) ∂λλ f
+    ``δₓδₓf + δ_y δ_yf``; on a sphere ``1/(R² cos² φ) ∂λλ f
     + 1/(R² cos φ) ∂φ (cos φ ∂φ f)``, the last
     as a difference of fluxes, so the area-weighted sum telescopes.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        The scalar, at ``at``.
-    grid : grid
-        Cartesian (1-D to 3-D) or spherical.
-    at : str or Stagger, optional
-        The point of a plain array, ``"T"`` by default. A `CField` has its
-        own.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        Zeroes the dry points of ``at``. No gradient crosses a coast of T points;
-        the dry points of another kind are zero. On a collocated grid as in
-        :func:`divergence`.
+    Args:
+        f: The scalar, a `CField` or an array at ``at``.
+        grid: Cartesian (1-D to 3-D) or spherical.
+        at: The point of a plain array, ``"T"`` by default. A `CField` has its
+            own.
+        mask: None, or a mask of the grid's rank. Zeroes the dry points of ``at``. No
+            gradient crosses a coast of T points; the dry points of another kind are
+            zero. On a collocated grid as in :func:`divergence`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At ``at``, with a zero ghost ring on a C-grid.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
-    >>> gridax.laplacian(grid.coords("x") ** 2, grid)[1:-1].tolist()
-    [2.0, 2.0, 2.0, 2.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
+        >>> gridax.laplacian(grid.coords("x") ** 2, grid)[1:-1].tolist()
+        [2.0, 2.0, 2.0, 2.0]
     """
     return laplacian._impl(grid, f, at=at, mask=mask)
 
@@ -182,30 +163,26 @@ def laplacian(
 def gradient(
     f: Float[Array, "..."], grid: Any, *, mask: Any = None
 ) -> tuple[Float[Array, "..."], Float[Array, "..."]]:
-    """The horizontal gradient of a scalar: ``(∂ₓf, ∂ᵧf)``.
+    """The horizontal gradient of a scalar: ``(∂ₓf, ∂_yf)``.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        The scalar, at T.
-    grid : grid
-        Two- or three-dimensional, Cartesian or spherical.
-    mask : Mask2D or Mask3D, optional
-        Zeroes the dry faces; on a collocated grid as in :func:`divergence`.
+    ``δₓf[j, i+½] = (f[j, i+1] − f[j, i]) / Δx``, and ``δ_y f`` likewise along y.
 
-    Returns
-    -------
-    tuple of CField or Float[Array, "*batch *grid"]
+    Args:
+        f: The scalar, a `CField` or an array at T.
+        grid: Two- or three-dimensional, Cartesian or spherical.
+        mask: None, or a mask of the grid's rank. Zeroes the dry faces; on a collocated
+            grid as in :func:`divergence`.
+
+    Returns:
         At U and V (both at T on a collocated grid).
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
-    >>> h = np.broadcast_to(grid.coords("x"), grid.shape)
-    >>> dx, dy = gridax.gradient(h, grid)
-    >>> dx[2, 2].item(), dy[2, 2].item()
-    (1.0, 0.0)
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
+        >>> h = np.broadcast_to(grid.coords("x"), grid.shape)
+        >>> dx, dy = gridax.gradient(h, grid)
+        >>> dx[2, 2].item(), dy[2, 2].item()
+        (1.0, 0.0)
     """
     return gradient._impl(grid, f, mask=mask)
 
@@ -219,43 +196,34 @@ def grad_perp(
     at: str | Stagger | None = None,
     mask: Any = None,
 ) -> tuple[Float[Array, "..."], Float[Array, "..."]]:
-    """The rotated gradient of a streamfunction, ``(u, v) = (-∂ᵧψ, ∂ₓψ)``.
+    """The rotated gradient of a streamfunction, ``(u, v) = (−∂_yψ, ∂ₓψ)``.
 
     On a C-grid without a mask the velocity is discretely non-divergent. From
-    ψ at X it is the two-point differences, ``u = -δᵧψ`` and ``v = δₓψ``; from
+    ψ at X it is the two-point differences, ``u = −δ_y ψ`` and ``v = δₓψ``; from
     ψ at T the same on ψ averaged to the corners, which is a compact stencil
     over the six cells around a face.
 
-    Parameters
-    ----------
-    psi : CField or Float[Array, "*batch *grid"]
-        The streamfunction, at X or T.
-    grid : grid
-        Two- or three-dimensional, Cartesian or spherical.
-    at : {"X", "T"}, optional
-        The point of a plain array, ``"X"`` by default. A `CField` has its
-        own.
-    mask : Mask2D or Mask3D, optional
-        Zeroes the dry faces; on a collocated grid as in :func:`divergence`.
+    Args:
+        psi: The streamfunction, a `CField` or an array at X or T.
+        grid: Two- or three-dimensional, Cartesian or spherical.
+        at: The point of a plain array, ``"X"`` by default. A `CField` has its
+            own.
+        mask: None, or a mask of the grid's rank. Zeroes the dry faces; on a collocated
+            grid as in :func:`divergence`.
 
-    Returns
-    -------
-    tuple of CField or Float[Array, "*batch *grid"]
+    Returns:
         At U and V (both at T on a collocated grid).
 
-    Raises
-    ------
-    ValueError
-        If ``psi`` is at another point.
+    Raises:
+        ValueError: If ``psi`` is at another point.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
-    >>> psi = np.broadcast_to(grid.coords("x", at="X"), grid.shape)
-    >>> u, v = gridax.grad_perp(psi, grid)
-    >>> abs(u[2, 2].item()), v[2, 2].item()
-    (0.0, 1.0)
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 2.0)
+        >>> psi = np.broadcast_to(grid.coords("x", at="X"), grid.shape)
+        >>> u, v = gridax.grad_perp(psi, grid)
+        >>> abs(u[2, 2].item()), v[2, 2].item()
+        (0.0, 1.0)
     """
     return grad_perp._impl(grid, psi, at=at, mask=mask)
 
@@ -288,7 +256,7 @@ def _divergence_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     u, v = _velocity(grid, u, v, mask)
     like = xp.zeros(u.shape, dtype=xp.result_type(u, v))
     u, v = _levels(grid, u), _levels(grid, v)
-    # div[j, i] = (u[j, i+1/2] - u[j, i-1/2]) / dx + (v[j+1/2, i] - v[j-1/2, i]) / dy
+    # div[j, i] = (u[j, i+½] - u[j, i-½]) / Δx + (v[j+½, i] - v[j-½, i]) / Δy
     out = interior(diff_x_bwd_2d(u) / dx + diff_y_bwd_2d(v) / dy, like)
     return _masked(out, mask, "T")
 
@@ -300,8 +268,8 @@ def _curl_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     u, v = _velocity(grid, u, v, mask)
     like = u
     u, v = _levels(grid, u), _levels(grid, v)
-    # ζ[j+1/2, i+1/2] = (v[j+1/2, i+1] - v[j+1/2, i]) / dx
-    #                 - (u[j+1, i+1/2] - u[j, i+1/2]) / dy
+    # ζ[j+½, i+½] = (v[j+½, i+1] - v[j+½, i]) / Δx
+    #                 - (u[j+1, i+½] - u[j, i+½]) / Δy
     out = interior(diff_x_fwd_2d(v) / dx - diff_y_fwd_2d(u) / dy, like)
     return _masked(out, mask, "X")
 
@@ -329,12 +297,13 @@ def _laplacian_cartesian_1d(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
     at = "T" if at is None else point_name(at)
     f = without_dry(f, mask, at, 1)
     # Each offset is sliced once (see `_Neighbours2D` for why)
-    c, e, w = f[..., 1:-1], f[..., 2:], f[..., :-2]  # f[i], f[i+1], f[i-1]
+    # f[i], f[i+1], f[i-1]
+    c, e, w = f[..., 1:-1], f[..., 2:], f[..., :-2]
     if mask is not None and at == "T":
         # no gradient across a coast
         xp, wet = namespace_of(f), readable(mask.wet(), 1)
         e, w = xp.where(wet[2:], e, c), xp.where(wet[:-2], w, c)
-    # ∇²f[i] = (f[i+1] - 2 f[i] + f[i-1]) / dx²
+    # ∇²f[i] = (f[i+1] - 2 f[i] + f[i-1]) / Δx²
     out = interior(((e - c) - (c - w)) / _spacing(grid, "x", f, at=at) ** 2, f)
     return _masked(out, mask, at)
 
@@ -344,9 +313,10 @@ def _laplacian_cartesian_1d(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
 def _laplacian_cartesian(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
     at = "T" if at is None else point_name(at)
     dx, dy = _spacing(grid, "x", f, at=at), _spacing(grid, "y", f, at=at)
-    # ∇²f[j, i] = (f[j, i+1] - 2 f[j, i] + f[j, i-1]) / dx²
-    #           + (f[j+1, i] - 2 f[j, i] + f[j-1, i]) / dy²
-    nb = _scalar(grid, f, at, mask)  # c, e, w, n, s views  [Ny-2, Nx-2]
+    # ∇²f[j, i] = (f[j, i+1] - 2 f[j, i] + f[j, i-1]) / Δx²
+    #           + (f[j+1, i] - 2 f[j, i] + f[j-1, i]) / Δy²
+    # c, e, w, n, s views  [Ny-2, Nx-2]
+    nb = _scalar(grid, f, at, mask)
     d2x = ((nb.e - nb.c) - (nb.c - nb.w)) / dx**2
     d2y = ((nb.n - nb.c) - (nb.c - nb.s)) / dy**2
     return _masked(interior(d2x + d2y, f), mask, at)
@@ -376,17 +346,17 @@ def _grad_perp_staggered(grid: Any, psi: Any, *, at: Any, mask: Any) -> Any:
     if at != "X" and isinstance(grid, StretchedCGrid2D | StretchedCGrid3D):
         raise NotImplementedError("grad_perp at T is not available on a stretched grid")
     if at == "X":
-        # u[j, i+1/2] = -(ψ[j+1/2, i+1/2] - ψ[j-1/2, i+1/2]) / dy
+        # u[j, i+½] = -(ψ[j+½, i+½] - ψ[j-½, i+½]) / Δy
         u = -difference(psi, grid, axis="y", src="X", dst="U", mask=mask)
-        # v[j+1/2, i] = (ψ[j+1/2, i+1/2] - ψ[j+1/2, i-1/2]) / dx
+        # v[j+½, i] = (ψ[j+½, i+½] - ψ[j+½, i-½]) / Δx
         return u, difference(psi, grid, axis="x", src="X", dst="V", mask=mask)
     if at != "T":
         raise ValueError(f"grad_perp takes a streamfunction at X or T, not {at}")
     p = _levels(grid, without_dry(psi, mask, "T", len(grid.axes)))
-    # u[j, i+1/2] = -(ψ[j+1,i] + ψ[j+1,i+1] - ψ[j-1,i] - ψ[j-1,i+1]) / (4 dy)
+    # u[j, i+½] = -(ψ[j+1,i] + ψ[j+1,i+1] - ψ[j-1,i] - ψ[j-1,i+1]) / (4 Δy)
     u = -(p[..., 2:, 1:-1] + p[..., 2:, 2:] - p[..., :-2, 1:-1] - p[..., :-2, 2:])
     u = _near_coasts(grid, p, u, "U", mask) / (4.0 * _spacing(grid, "y", psi, at="U"))
-    # v[j+1/2, i] = (ψ[j,i+1] + ψ[j+1,i+1] - ψ[j,i-1] - ψ[j+1,i-1]) / (4 dx)
+    # v[j+½, i] = (ψ[j,i+1] + ψ[j+1,i+1] - ψ[j,i-1] - ψ[j+1,i-1]) / (4 Δx)
     v = p[..., 1:-1, 2:] + p[..., 2:, 2:] - p[..., 1:-1, :-2] - p[..., 2:, :-2]
     v = _near_coasts(grid, p, v, "V", mask)
     if isinstance(grid, SphericalCGrid2D | SphericalCGrid3D):
@@ -428,7 +398,7 @@ def _near_coasts(grid: Any, p: Any, plain: Any, dst: str, mask: Any) -> Any:
 @divergence.register(StretchedCGrid2D)
 @divergence.register(StretchedCGrid3D)
 def _divergence_stretched(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
-    # the flux form: (u[i+1/2] - u[i-1/2]) / Δx[i] + (v[j+1/2] - v[j-1/2]) / Δy[j]
+    # the flux form: (u[i+½] - u[i-½]) / Δx[i] + (v[j+½] - v[j-½]) / Δy[j]
     u, v = _velocity(grid, u, v, mask)
     du = difference(u, grid, axis="x", src="U", dst="T")
     out = du + difference(v, grid, axis="y", src="V", dst="T")
@@ -458,7 +428,7 @@ def _laplacian_stretched(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
         if axis == "z":
             continue
         position = grid.axes.index(axis) - len(grid.axes)
-        # ∇²f = ((f[i+1] - f[i]) / Δ[i+1/2] - (f[i] - f[i-1]) / Δ[i-1/2]) / Δ[i]
+        # ∇²f = ((f[i+1] - f[i]) / Δ[i+½] - (f[i] - f[i-1]) / Δ[i-½]) / Δ[i]
         lines = xp.moveaxis(f, position, -1)
         faces = _metric_like(grid._gaps(axis, {"x": "U", "y": "V"}[axis]), f)
         cells = _metric_like(grid._gaps(axis, "T"), f)
@@ -483,7 +453,7 @@ def _divergence_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     cos_T = _metric_like(grid._cos_lat("T"), u)[1:-1, 1:-1]
     dlon, dlat = _metric_like(grid.dlon, u), _metric_like(grid.dlat, v)
     u, v = _levels(grid, u), _levels(grid, v)
-    # div[j, i] = 1/(R cos φ_T) [du/dλ + d(v cos φ_V)/dφ]
+    # div[j, i] = 1/(R cos φ_T) [∂u/∂λ + ∂(v cos φ_V)/∂φ]
     du_dlon = diff_x_bwd_2d(u) / dlon
     v_cos_N = v[..., 1:-1, 1:-1] * cos_V[1:-1, 1:-1]
     v_cos_S = v[..., :-2, 1:-1] * cos_V[:-2, 1:-1]
@@ -502,7 +472,7 @@ def _curl_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
     cos_X = _metric_like(grid._cos_lat("X"), u)[1:-1, 1:-1]
     dlon, dlat = _metric_like(grid.dlon, v), _metric_like(grid.dlat, u)
     u, v = _levels(grid, u), _levels(grid, v)
-    # ζ[j+1/2, i+1/2] = 1/(R cos φ_X) [dv/dλ - d(u cos φ_U)/dφ]
+    # ζ[j+½, i+½] = 1/(R cos φ_X) [∂v/∂λ - ∂(u cos φ_U)/∂φ]
     dv_dlon = diff_x_fwd_2d(v) / dlon
     u_cos_N = u[..., 2:, 1:-1] * cos_U[2:, 1:-1]
     u_cos_S = u[..., 1:-1, 1:-1] * cos_U[1:-1, 1:-1]
@@ -517,7 +487,8 @@ def _curl_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 def _laplacian_spherical(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
     at = "T" if at is None else point_name(at)
     cos = _metric_like(grid._cos_lat(at), f)
-    nb = _scalar(grid, f, at, mask)  # c, e, w, n, s views  [Ny-2, Nx-2]
+    # c, e, w, n, s views  [Ny-2, Nx-2]
+    nb = _scalar(grid, f, at, mask)
     if at in ("T", "U", "W"):
         # the faces along y are the V rows: j (north) and j-1 (south)
         faces = _metric_like(grid._cos_lat("V"), f)
@@ -639,8 +610,8 @@ def _laplacian_collocated_sphere(grid: Any, f: Any, *, at: Any, mask: Any) -> An
         return _d(grid, x, "y", mask, 2)
 
     # 1/(R² cos² φ) ∂²f/∂λ² + 1/(R² cos φ) ∂/∂φ (cos φ ∂f/∂φ), the last as fluxes:
-    # ∂(c ∂f)[j] = (c[j+1/2] (f[j+1] - f[j]) - c[j-1/2] (f[j] - f[j-1])) / Δφ²
-    #            = ½ (δ²(c f) + c δ²f - f δ²c)[j],  c[j+1/2] = ½ (c[j] + c[j+1])
+    # ∂(c ∂f)[j] = (c[j+½] (f[j+1] - f[j]) - c[j-½] (f[j] - f[j-1])) / Δφ²
+    #            = ½ (δ²(c f) + c δ²f - f δ²c)[j],  c[j+½] = ½ (c[j] + c[j+1])
     lon = _safe_div_cos(_d(grid, f, "x", mask, 2), cos, cos)
     flux = 0.5 * (d2(weight * f) + cos * d2(f) - f * d2(weight))
     lat = _safe_div_cos(flux, cos, xp.ones_like(cos))

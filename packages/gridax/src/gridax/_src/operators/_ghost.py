@@ -23,25 +23,28 @@ def interior(values: Array, like: Array, ghost: int = 1) -> Array:
     ``[*batch, Ny, Nx]`` pads back to ``[*batch, Ny, Nx]``, and a 3-D one
     on ``[Nz, Ny, Nx]`` still pads its z ghost slabs.
 
-    Parameters
-    ----------
-    values : Array
-        Interior values to embed, ``[*batch, Ny - 2*ghost, Nx - 2*ghost]``.
-    like : Array
-        Reference array whose shape defines the output.
-    ghost : int, optional
-        Width of the ghost ring (default 1).
+    Args:
+        values: Interior values to embed, ``[*batch, Ny - 2*ghost, Nx - 2*ghost]``.
+        like: Reference array whose shape defines the output.
+        ghost: Width of the ghost ring (default 1).
 
-    Returns
-    -------
-    Array
+    Returns:
         Zero-padded array with ``values`` written to the interior.
 
-    Raises
-    ------
-    ValueError
-        If ``values`` and ``like`` differ in rank, or an axis differs by
-        anything other than ``0`` or ``2 * ghost``.
+    Raises:
+        ValueError: If ``values`` and ``like`` differ in rank, or an axis differs by
+            anything other than ``0`` or ``2 * ghost``.
+
+    Examples:
+        >>> import gridax.stencils, numpy as np
+        >>> values = np.array([[1.0]])  # one interior point of a [3, 3] field
+        >>> gridax.stencils.interior(values, np.zeros((3, 3))).tolist()
+        [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0]]
+        >>> batch = np.ones((2, 1, 1))  # two members, the leading axis is kept
+        >>> gridax.stencils.interior(batch, np.zeros((2, 3, 3))).shape
+        (2, 3, 3)
+        >>> gridax.stencils.interior(values, np.zeros((5, 5)), ghost=2).tolist()[2]
+        [0.0, 0.0, 1.0, 0.0, 0.0]
     """
     if values.ndim != like.ndim:
         raise ValueError(
@@ -66,14 +69,10 @@ def interior(values: Array, like: Array, ghost: int = 1) -> Array:
 def zero_z_ghosts(arr: Array) -> Array:
     """Zero the first and last slices along axis 0.
 
-    Parameters
-    ----------
-    arr : Array
-        3-D (or higher) array whose first and last z-slices should be zeroed.
+    Args:
+        arr: 3-D (or higher) array whose first and last z-slices should be zeroed.
 
-    Returns
-    -------
-    Array
+    Returns:
         Array with ``arr[0]`` and ``arr[-1]`` set to zero.
     """
     # Same values as ``arr.at[0].set(0.0).at[-1].set(0.0)``, written as a
