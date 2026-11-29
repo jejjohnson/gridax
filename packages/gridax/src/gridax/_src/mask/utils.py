@@ -11,24 +11,23 @@ All routines operate on ``np.ndarray`` inputs and return ``np.ndarray``
 outputs (no JAX); conversion to JAX arrays is the caller's
 responsibility.
 
-Public functions
-----------------
-pool_bool
-    n-D average pool of a binary mask with leading-side zero padding.
-    The forward stencil for deriving u/v/w/corner masks from h.
-h_from_pooled
-    Inverse of :func:`pool_bool` for binary inputs.  Used by the
-    ``Mask*.from_<face>`` constructors to derive an h-mask from a
-    staggered mask.  Non-unique → ``mode={'permissive','conservative'}``.
-dilate_mask
-    Binary dilation by 1 cell with an n-D *cross* structuring element
-    (no diagonals).  The building block for the 4-level land/coast
-    classification.
-count_contiguous
-    Per-cell count of consecutive wet cells along an axis in one of the
-    two directions.  The basis for stencil capability.
-make_sponge
-    n-D linear sponge ramp: 0 at every wall, 1 in the interior.
+Public functions:
+    pool_bool
+        n-D average pool of a binary mask with leading-side zero padding.
+        The forward stencil for deriving u/v/w/corner masks from h.
+    h_from_pooled
+        Inverse of :func:`pool_bool` for binary inputs.  Used by the
+        ``Mask*.from_<face>`` constructors to derive an h-mask from a
+        staggered mask.  Non-unique → ``mode={'permissive','conservative'}``.
+    dilate_mask
+        Binary dilation by 1 cell with an n-D *cross* structuring element
+        (no diagonals).  The building block for the 4-level land/coast
+        classification.
+    count_contiguous
+        Per-cell count of consecutive wet cells along an axis in one of the
+        two directions.  The basis for stencil capability.
+    make_sponge
+        n-D linear sponge ramp: 0 at every wall, 1 in the interior.
 """
 
 from __future__ import annotations
@@ -65,71 +64,63 @@ def pool_bool(
     * ``'trailing'`` — pad the **end** of each axis; ``pool[j]`` then
       depends on ``arr[j : j + k]``.  Encodes the *positive* half-step
       convention (north / east / NE endpoint), matching the grid
-      module's same-index rule (``U[j, i]`` at ``i + 1/2``,
-      ``V[j, i]`` at ``j + 1/2``, ``X[j, i]`` at NE corner).  Boundary
+      module's same-index rule (``U[j, i]`` at ``i + ½``,
+      ``V[j, i]`` at ``j + ½``, ``X[j, i]`` at NE corner).  Boundary
       cells at index ``N - 1`` see ``k - 1`` zero-pad neighbours.
 
-    Algorithm
-    ---------
-    1. Cast ``arr`` to float so the mean is well-defined.
-    2. Pre-pad ``k - 1`` zeros on the chosen side of each axis so the
-       windowed sum lines up at the appropriate boundary index.
-    3. Sum every shifted view ``arr_padded[off : off + N, ...]`` over
-       all kernel offsets ``off ∈ [0, k)``.
-    4. Divide by ``prod(kernel)`` to get the local mean and compare
-       against ``threshold``.
+    Algorithm:
+        1. Cast ``arr`` to float so the mean is well-defined.
+        2. Pre-pad ``k - 1`` zeros on the chosen side of each axis so the
+           windowed sum lines up at the appropriate boundary index.
+        3. Sum every shifted view ``arr_padded[off : off + N, ...]`` over
+           all kernel offsets ``off ∈ [0, k)``.
+        4. Divide by ``prod(kernel)`` to get the local mean and compare
+           against ``threshold``.
 
-    Parameters
-    ----------
-    arr : np.ndarray
-        Input mask, shape ``(..., N_a, ...)``.  Treated as float
-        ``{0.0, 1.0}`` internally.
-    kernel : tuple of int
-        Per-axis kernel sizes; ``len(kernel)`` must equal ``arr.ndim``.
-        Each ``k_a`` controls how many cells along axis *a* contribute
-        to each pooled output cell.
-    threshold : float
-        Wet/dry threshold applied to the local mean.  For a binary
-        input the mean takes values in ``{i / prod(kernel) : i = 0..K}``
-        where ``K = prod(kernel)``, so common thresholds are:
+    Args:
+        arr: Input mask, shape ``(..., N_a, ...)``. Treated as float
+            ``{0.0, 1.0}`` internally.
+        kernel: Per-axis kernel sizes; ``len(kernel)`` must equal ``arr.ndim``.
+            Each ``k_a`` controls how many cells along axis *a* contribute to
+            each pooled output cell.
+        threshold: Wet/dry threshold applied to the local mean. For a binary
+            input the mean takes values in ``{i / prod(kernel) : i = 0..K}``
+            where ``K = prod(kernel)``, so common thresholds are:
 
-        * ``> (K-1)/K`` — *all* cells must be wet (strict).
-        * ``> 1/K``     — *at least one* cell must be wet (lenient).
-    direction : {'leading', 'trailing'}
-        Which side of the same-index rule the pooled cell sits on.
-        Default ``'leading'`` (south/west/SW convention).
+            * ``> (K−1)/K`` — *all* cells must be wet (strict).
+            * ``> 1/K``     — *at least one* cell must be wet (lenient).
+        direction: Which side of the same-index rule the pooled cell sits on,
+            ``'leading'`` or ``'trailing'``. Default ``'leading'``
+            (south/west/SW convention).
 
-    Returns
-    -------
-    np.ndarray
-        Boolean array, same shape as ``arr``.
+    Returns:
+        A boolean array with the same shape as ``arr``.
 
-    Examples
-    --------
-    Strict south-face mask under the leading (negative half-step)
-    convention (kernel ``(2,)``, threshold 3/4 → "both adjacent h-cells
-    wet"):
+    Examples:
+        Strict south-face mask under the leading (negative half-step)
+        convention (kernel ``(2,)``, threshold ¾ → "both adjacent h-cells
+        wet"):
 
-    >>> import numpy as np
-    >>> h = np.array([True, True, False, True, True])
-    >>> pool_bool(h, kernel=(2,), threshold=3.0 / 4.0)
-    array([False,  True, False, False,  True])
+        >>> import numpy as np
+        >>> h = np.array([True, True, False, True, True])
+        >>> pool_bool(h, kernel=(2,), threshold=3.0 / 4.0)
+        array([False,  True, False, False,  True])
 
-    The same mask under the trailing (positive half-step) convention.
-    The wet/dry pattern is the same set of physical faces, but indexed
-    one cell to the left because ``pool[j]`` is now ``h[j] AND h[j+1]``
-    instead of ``h[j-1] AND h[j]``:
+        The same mask under the trailing (positive half-step) convention.
+        The wet/dry pattern is the same set of physical faces, but indexed
+        one cell to the left because ``pool[j]`` is now ``h[j] AND h[j+1]``
+        instead of ``h[j-1] AND h[j]``:
 
-    >>> pool_bool(h, kernel=(2,), threshold=3.0 / 4.0, direction="trailing")
-    array([ True, False, False,  True, False])
+        >>> pool_bool(h, kernel=(2,), threshold=3.0 / 4.0, direction="trailing")
+        array([ True, False, False,  True, False])
 
-    Lenient 2x2 corner mask (threshold 1/8 → "at least one of the 4
-    surrounding cells wet"):
+        Lenient 2x2 corner mask (threshold ⅛ → "at least one of the 4
+        surrounding cells wet"):
 
-    >>> h2 = np.array([[True, True], [False, True]])
-    >>> pool_bool(h2, kernel=(2, 2), threshold=1.0 / 8.0)
-    array([[ True,  True],
-           [ True,  True]])
+        >>> h2 = np.array([[True, True], [False, True]])
+        >>> pool_bool(h2, kernel=(2, 2), threshold=1.0 / 8.0)
+        array([[ True,  True],
+               [ True,  True]])
     """
     if len(kernel) != arr.ndim:
         raise ValueError(
@@ -187,27 +178,26 @@ def h_from_pooled(
       smallest h-mask whose every wet h-cell is fully surrounded by
       wet staggered cells.
 
-    Algorithm
-    ---------
-    For each axis *a* where ``kernel[a] = k``:
+    Algorithm:
+        For each axis *a* where ``kernel[a] = k``:
 
-    * ``direction='leading'`` — ``pool[..., j, ...]`` was built from
-      ``arr[..., j-(k-1) : j+1, ...]``, so ``h[..., j, ...]`` is
-      constrained by the pooled cells at indices ``j, j+1, ..., j+k-1``
-      (the function shifts pooled *right* and combines).
-    * ``direction='trailing'`` — ``pool[..., j, ...]`` was built from
-      ``arr[..., j : j+k, ...]``, so ``h[..., j, ...]`` is constrained
-      by the pooled cells at indices ``j-(k-1), ..., j-1, j`` (the
-      function shifts pooled *left* and combines).
+        * ``direction='leading'``: ``pool[..., j, ...]`` was built from
+          ``arr[..., j-(k-1) : j+1, ...]``, so ``h[..., j, ...]`` is
+          constrained by the pooled cells at indices ``j, j+1, ..., j+k-1``
+          (the function shifts pooled *right* and combines).
+        * ``direction='trailing'``: ``pool[..., j, ...]`` was built from
+          ``arr[..., j : j+k, ...]``, so ``h[..., j, ...]`` is constrained
+          by the pooled cells at indices ``j-(k-1), ..., j-1, j`` (the
+          function shifts pooled *left* and combines).
 
-    The function takes shifted views of ``pooled_mask`` along each axis
-    (offsets ``0..k-1``) and reduces them with OR (permissive) or AND
-    (conservative) elementwise.
+        The function takes shifted views of ``pooled_mask`` along each axis
+        (offsets ``0..k-1``) and reduces them with OR (permissive) or AND
+        (conservative) elementwise.
 
-    Indices outside ``[0, N - 1]`` are padded with the *identity element*
-    of the chosen mode — ``False`` for ``permissive`` (OR's identity)
-    and ``True`` for ``conservative`` (AND's identity) — so out-of-bounds
-    entries do not artificially wipe or fill the boundary.
+        Indices outside ``[0, N - 1]`` are padded with the *identity element*
+        of the chosen mode (``False`` for ``permissive``, OR's identity, and
+        ``True`` for ``conservative``, AND's identity), so out-of-bounds
+        entries do not artificially wipe or fill the boundary.
 
     Note that the round-trip ``pool_bool → h_from_pooled`` is **lossy**
     in the permissive direction at isolated wet cells (an h-cell with
@@ -215,43 +205,37 @@ def h_from_pooled(
     and the permissive inverse marks it as dry).  The recovered h-mask
     is always a *subset* of the true h-mask.
 
-    Parameters
-    ----------
-    pooled_mask : np.ndarray
-        Boolean staggered mask (e.g. u, v, w, xy_corner).  Same shape
-        as the desired h-mask.
-    kernel : tuple of int
-        Per-axis forward-pool kernel (the same tuple that was passed
-        to :func:`pool_bool` to derive ``pooled_mask`` from h).
-    mode : {'permissive', 'conservative'}
-        Inversion strategy when the inverse is ambiguous.
-    direction : {'leading', 'trailing'}
-        Pad direction of the forward :func:`pool_bool` call.  Must
-        match the direction the input was produced with.  Default
-        ``'leading'``.
+    Args:
+        pooled_mask: Boolean staggered mask (e.g. u, v, w, xy_corner), with
+            the same shape as the desired h-mask.
+        kernel: Per-axis forward-pool kernel (the same tuple that was passed
+            to :func:`pool_bool` to derive ``pooled_mask`` from h).
+        mode: Inversion strategy when the inverse is ambiguous,
+            ``'permissive'`` or ``'conservative'``.
+        direction: Pad direction of the forward :func:`pool_bool` call,
+            ``'leading'`` or ``'trailing'``. It must match the direction the
+            input was produced with. Default ``'leading'``.
 
-    Returns
-    -------
-    np.ndarray
-        Inferred h-mask, same shape and dtype (bool) as ``pooled_mask``.
+    Returns:
+        The inferred h-mask, a boolean array with the same shape as
+        ``pooled_mask``.
 
-    Examples
-    --------
-    Recover an all-ocean h-mask from its forward y-face pool:
+    Examples:
+        Recover an all-ocean h-mask from its forward y-face pool:
 
-    >>> import numpy as np
-    >>> h = np.ones((4,), dtype=bool)
-    >>> u = pool_bool(h.astype(float), kernel=(2,), threshold=3.0 / 4.0)
-    >>> h_from_pooled(u, kernel=(2,), mode="permissive")
-    array([ True,  True,  True,  True])
+        >>> import numpy as np
+        >>> h = np.ones((4,), dtype=bool)
+        >>> u = pool_bool(h.astype(float), kernel=(2,), threshold=3.0 / 4.0)
+        >>> h_from_pooled(u, kernel=(2,), mode="permissive")
+        array([ True,  True,  True,  True])
 
-    Permissive vs conservative on the same input:
+        Permissive vs conservative on the same input:
 
-    >>> u = np.array([False, True, True, False])
-    >>> h_from_pooled(u, kernel=(2,), mode="permissive")
-    array([ True,  True,  True, False])
-    >>> h_from_pooled(u, kernel=(2,), mode="conservative")
-    array([False,  True, False, False])
+        >>> u = np.array([False, True, True, False])
+        >>> h_from_pooled(u, kernel=(2,), mode="permissive")
+        array([ True,  True,  True, False])
+        >>> h_from_pooled(u, kernel=(2,), mode="conservative")
+        array([False,  True, False, False])
     """
     if mode not in ("permissive", "conservative"):
         raise ValueError(f"mode must be 'permissive' or 'conservative', got {mode!r}")
@@ -272,10 +256,12 @@ def h_from_pooled(
     # for conservative so that out-of-bounds shifted entries are neutral.
     if mode == "permissive":
         result = np.zeros(pooled_b.shape, dtype=bool)
-        identity = False  # x OR False == x
+        # x OR False == x
+        identity = False
     else:
         result = np.ones(pooled_b.shape, dtype=bool)
-        identity = True  # x AND True == x
+        # x AND True == x
+        identity = True
 
     # For each multi-axis offset (o_0, ..., o_{ndim-1}) with 0 <= o_a < k_a,
     # build the shifted view pooled[..., j + o_a, ...] (leading) or
@@ -325,40 +311,35 @@ def dilate_mask(mask: Any) -> Any:
     successive dilations identify the coast (1 ring out from land) and
     near-coast (2 rings out) tiers.
 
-    Parameters
-    ----------
-    mask : array of bool
-        Boolean mask of any number of dimensions, NumPy or JAX.
+    Args:
+        mask: A boolean mask of any number of dimensions, NumPy or JAX.
 
-    Returns
-    -------
-    array of bool
-        Dilated boolean mask, same shape.
+    Returns:
+        The dilated boolean mask, with the same shape as ``mask``.
 
-    Examples
-    --------
-    A single wet cell dilates to a 5-cell cross (no diagonals):
+    Examples:
+        A single wet cell dilates to a 5-cell cross (no diagonals):
 
-    >>> import numpy as np
-    >>> m = np.zeros((5, 5), dtype=bool)
-    >>> m[2, 2] = True
-    >>> dilate_mask(m).astype(int)
-    array([[0, 0, 0, 0, 0],
-           [0, 0, 1, 0, 0],
-           [0, 1, 1, 1, 0],
-           [0, 0, 1, 0, 0],
-           [0, 0, 0, 0, 0]])
+        >>> import numpy as np
+        >>> m = np.zeros((5, 5), dtype=bool)
+        >>> m[2, 2] = True
+        >>> dilate_mask(m).astype(int)
+        array([[0, 0, 0, 0, 0],
+               [0, 0, 1, 0, 0],
+               [0, 1, 1, 1, 0],
+               [0, 0, 1, 0, 0],
+               [0, 0, 0, 0, 0]])
 
-    The cross shape means corner-touching cells do *not* propagate
-    through dilation:
+        The cross shape means corner-touching cells do *not* propagate
+        through dilation:
 
-    >>> m = np.zeros((4, 4), dtype=bool)
-    >>> m[0, 0] = True
-    >>> dilate_mask(m).astype(int)
-    array([[1, 1, 0, 0],
-           [1, 0, 0, 0],
-           [0, 0, 0, 0],
-           [0, 0, 0, 0]])
+        >>> m = np.zeros((4, 4), dtype=bool)
+        >>> m[0, 0] = True
+        >>> dilate_mask(m).astype(int)
+        array([[1, 1, 0, 0],
+               [1, 0, 0, 0],
+               [0, 0, 0, 0],
+               [0, 0, 0, 0]])
     """
     mask = namespace_of(mask).asarray(mask, dtype=bool)
     out = mask
@@ -373,25 +354,18 @@ def shifted(mask: Any, axis: int, offset: int) -> Any:
     ``False`` where ``i + offset`` is outside the array. Works in the array
     namespace of ``mask``, so on a traced mask too.
 
-    Parameters
-    ----------
-    mask : array of bool
-        The mask.
-    axis : int
-        The axis.
-    offset : int
-        The shift, in cells.
+    Args:
+        mask: The boolean mask.
+        axis: The axis.
+        offset: The shift, in cells.
 
-    Returns
-    -------
-    array of bool
-        The shape of ``mask``.
+    Returns:
+        A boolean array with the shape of ``mask``.
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> shifted(np.array([True, False, True]), 0, 1).tolist()
-    [False, True, False]
+    Examples:
+        >>> import numpy as np
+        >>> shifted(np.array([True, False, True]), 0, 1).tolist()
+        [False, True, False]
     """
     if offset == 0:
         return mask
@@ -419,53 +393,45 @@ def count_contiguous(
     A wet cell at the start counts as 1; a dry cell returns 0.  Used to
     derive directional stencil capability for adaptive stencil masks.
 
-    Algorithm
-    ---------
-    Linear single-pass recurrence along the chosen axis:
+    Algorithm:
+        Linear single-pass recurrence along the chosen axis:
 
-    * forward direction (scanning from high indices down)::
+        * forward direction (scanning from high indices down)::
 
-        count[i] = arr[i] * (1 + count[i + 1])
+            count[i] = arr[i] * (1 + count[i + 1])
 
-    * backward direction (scanning from low indices up)::
+        * backward direction (scanning from low indices up)::
 
-        count[i] = arr[i] * (1 + count[i - 1])
+            count[i] = arr[i] * (1 + count[i - 1])
 
-    The scan axis is moved to position 0 with :func:`np.moveaxis` so the
-    Python loop iterates over scalars and the perpendicular axes
-    vectorise.  At ``O(N_axis)`` per perpendicular column, the total
-    cost is ``O(arr.size)``.
+        The scan axis is moved to position 0 with :func:`np.moveaxis` so the
+        Python loop iterates over scalars and the perpendicular axes
+        vectorise.  At ``O(N_axis)`` per perpendicular column, the total
+        cost is ``O(arr.size)``.
 
-    Parameters
-    ----------
-    arr : np.ndarray
-        Boolean / 0-1 wet mask of any number of dimensions.
-    axis : int
-        Axis along which to scan.
-    forward : bool
-        ``True``  → scan in the positive-axis direction (count of wet
-        cells starting *at* this index and going to higher indices).
-        ``False`` → scan in the negative-axis direction (count of wet
-        cells starting *at* this index and going to lower indices).
+    Args:
+        arr: A boolean or 0-1 wet mask of any number of dimensions.
+        axis: The axis along which to scan.
+        forward: ``True`` scans in the positive-axis direction (the count of
+            wet cells starting *at* this index and going to higher indices).
+            ``False`` scans in the negative-axis direction (the count of wet
+            cells starting *at* this index and going to lower indices).
 
-    Returns
-    -------
-    np.ndarray
-        ``int32`` array of the same shape as ``arr``.
+    Returns:
+        An ``int32`` array with the same shape as ``arr``.
 
-    Examples
-    --------
-    Forward count along axis 0 of a 1-D mask with one dry cell:
+    Examples:
+        Forward count along axis 0 of a 1-D mask with one dry cell:
 
-    >>> import numpy as np
-    >>> h = np.array([True, True, False, True, True, True])
-    >>> count_contiguous(h, axis=0, forward=True)
-    array([2, 1, 0, 3, 2, 1], dtype=int32)
+        >>> import numpy as np
+        >>> h = np.array([True, True, False, True, True, True])
+        >>> count_contiguous(h, axis=0, forward=True)
+        array([2, 1, 0, 3, 2, 1], dtype=int32)
 
-    Backward count of the same mask:
+        Backward count of the same mask:
 
-    >>> count_contiguous(h, axis=0, forward=False)
-    array([1, 2, 0, 1, 2, 3], dtype=int32)
+        >>> count_contiguous(h, axis=0, forward=False)
+        array([1, 2, 0, 1, 2, 3], dtype=int32)
     """
     # Cast to int so the recurrence multiplies cleanly (a wet cell contributes
     # 1 + count_neighbour, a dry cell contributes 0).  Shape: arr.shape
@@ -506,53 +472,46 @@ def make_sponge(shape: tuple[int, ...], width: int) -> np.ndarray:
     A width of ``0`` (or any non-positive value, or ``None``) returns
     an all-ones array — i.e. no damping anywhere.
 
-    Algorithm
-    ---------
-    For each axis *a* with extent ``n_a``::
+    Algorithm:
+        For each axis *a* with extent ``n_a``::
 
-        idx_a = arange(n_a)
-        ramp_a = clip(min(idx_a, n_a - 1 - idx_a) / width, 0, 1)
-        out *= ramp_a.reshape((1, ..., n_a, ..., 1))
+            idx_a = arange(n_a)
+            ramp_a = clip(min(idx_a, n_a - 1 - idx_a) / width, 0, 1)
+            out *= ramp_a.reshape((1, ..., n_a, ..., 1))
 
-    The ``min(idx, n-1-idx)`` term gives the distance to the *nearest*
-    wall along that axis; clipping to ``[0, 1]`` flattens the ramp at
-    the interior plateau.
+        The ``min(idx, n-1-idx)`` term gives the distance to the *nearest*
+        wall along that axis; clipping to ``[0, 1]`` flattens the ramp at
+        the interior plateau.
 
-    Parameters
-    ----------
-    shape : tuple of int
-        Output array shape.
-    width : int
-        Number of cells over which the ramp rises from 0 to 1.  A
-        non-positive value returns an all-ones array.
+    Args:
+        shape: The output array shape.
+        width: The number of cells over which the ramp rises from 0 to 1. A
+            non-positive value returns an all-ones array.
 
-    Returns
-    -------
-    np.ndarray
-        ``float32`` sponge array with the requested shape.
+    Returns:
+        A ``float32`` sponge array with the requested shape.
 
-    Examples
-    --------
-    1-D sponge of width 2 in a 6-cell domain (note the corners damp to
-    zero and the interior plateaus at 1):
+    Examples:
+        1-D sponge of width 2 in a 6-cell domain (note the corners damp to
+        zero and the interior plateaus at 1):
 
-    >>> make_sponge((6,), width=2)
-    array([0. , 0.5, 1. , 1. , 0.5, 0. ], dtype=float32)
+        >>> make_sponge((6,), width=2)
+        array([0. , 0.5, 1. , 1. , 0.5, 0. ], dtype=float32)
 
-    2-D sponge of width 1 in a 5×5 domain (the corners damp in both
-    directions, so they end up at 0):
+        2-D sponge of width 1 in a 5×5 domain (the corners damp in both
+        directions, so they end up at 0):
 
-    >>> make_sponge((5, 5), width=1)
-    array([[0., 0., 0., 0., 0.],
-           [0., 1., 1., 1., 0.],
-           [0., 1., 1., 1., 0.],
-           [0., 1., 1., 1., 0.],
-           [0., 0., 0., 0., 0.]], dtype=float32)
+        >>> make_sponge((5, 5), width=1)
+        array([[0., 0., 0., 0., 0.],
+               [0., 1., 1., 1., 0.],
+               [0., 1., 1., 1., 0.],
+               [0., 1., 1., 1., 0.],
+               [0., 0., 0., 0., 0.]], dtype=float32)
 
-    A non-positive width disables damping entirely:
+        A non-positive width disables damping entirely:
 
-    >>> make_sponge((4,), width=0)
-    array([1., 1., 1., 1.], dtype=float32)
+        >>> make_sponge((4,), width=0)
+        array([1., 1., 1., 1.], dtype=float32)
     """
     if width is None or width <= 0:
         return np.ones(shape, dtype=np.float32)

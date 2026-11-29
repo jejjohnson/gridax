@@ -98,31 +98,26 @@ def grid_dispatch[**P, R](public: Callable[P, R]) -> Canonical[P, R]:
     (grid type to implementation) and ``_impl``, the ``singledispatch`` that
     its body calls with the grid first.
 
-    Parameters
-    ----------
-    public : callable
-        The canonical function, with its documented signature.
+    Args:
+        public: The canonical function, with its documented signature.
 
-    Returns
-    -------
-    callable
+    Returns:
         ``public``, listed in ``OPERATIONS``.
 
-    Examples
-    --------
-    >>> @grid_dispatch
-    ... def twice(x, grid):
-    ...     return twice._impl(grid, x)
-    >>> @twice.register(int)
-    ... def _(grid, x):
-    ...     return 2 * x
-    >>> twice(3.0, 1)
-    6.0
-    >>> twice(3.0, "sphere")
-    Traceback (most recent call last):
-        ...
-    NotImplementedError: twice is not defined on str
-    >>> _ = OPERATIONS.pop("twice")
+    Examples:
+        >>> @grid_dispatch
+        ... def twice(x, grid):
+        ...     return twice._impl(grid, x)
+        >>> @twice.register(int)
+        ... def _(grid, x):
+        ...     return 2 * x
+        >>> twice(3.0, 1)
+        6.0
+        >>> twice(3.0, "sphere")
+        Traceback (most recent call last):
+            ...
+        NotImplementedError: twice is not defined on str
+        >>> _ = OPERATIONS.pop("twice")
     """
     op = cast(Any, public)
     impl = functools.singledispatch(_not_defined(op.__name__))

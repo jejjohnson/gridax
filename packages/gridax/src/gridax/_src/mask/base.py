@@ -81,14 +81,13 @@ class _Capability:
 
         Construction uses NumPy; stored arrays are NumPy int8.
 
-        Parameters
-        ----------
-        h : array-like [*grid] bool
-            The wet cells.
+        Args:
+            h: The wet cells, a boolean array of shape [*grid] with True for
+                wet.
 
-        Returns
-        -------
-        StencilCapability1D, StencilCapability2D or StencilCapability3D
+        Returns:
+            A StencilCapability1D, StencilCapability2D or StencilCapability3D,
+            by the number of axes of ``h``.
         """
         wet = np.asarray(h, dtype=bool)
         # NumPy arrays fill fields the type checker reads as JAX arrays: the
@@ -108,12 +107,15 @@ class StencilCapability1D(_Capability):
     At each cell ``i``, stores the number of consecutive wet cells (including
     the cell itself) reachable before hitting a dry cell or the domain edge.
 
-    Parameters
-    ----------
-    x_pos : Int[Array, "Nx"]
-        Count in the +x direction.
-    x_neg : Int[Array, "Nx"]
-        Count in the −x direction.
+    Args:
+        x_pos: Count in the +x direction, an integer array of shape [Nx].
+        x_neg: Count in the −x direction, an integer array of shape [Nx].
+
+    Examples:
+        >>> from gridax import StencilCapability1D
+        >>> cap = StencilCapability1D.from_mask([0, 1, 1, 1, 0])
+        >>> cap.x_pos.tolist(), cap.x_neg.tolist()
+        ([0, 3, 2, 1, 0], [0, 1, 2, 3, 0])
     """
 
     _axes: ClassVar[tuple[str, ...]] = ("x",)
@@ -130,16 +132,17 @@ class StencilCapability2D(_Capability):
     (including the cell itself) reachable before hitting a dry cell or
     the domain edge.
 
-    Parameters
-    ----------
-    x_pos : Int[Array, "Ny Nx"]
-        Count in the +x direction.
-    x_neg : Int[Array, "Ny Nx"]
-        Count in the −x direction.
-    y_pos : Int[Array, "Ny Nx"]
-        Count in the +y direction.
-    y_neg : Int[Array, "Ny Nx"]
-        Count in the −y direction.
+    Args:
+        x_pos: Count in the +x direction, an integer array of shape [Ny, Nx].
+        x_neg: Count in the −x direction, an integer array of shape [Ny, Nx].
+        y_pos: Count in the +y direction, an integer array of shape [Ny, Nx].
+        y_neg: Count in the −y direction, an integer array of shape [Ny, Nx].
+
+    Examples:
+        >>> from gridax import StencilCapability2D
+        >>> cap = StencilCapability2D.from_mask([[1, 1, 1], [1, 0, 1], [1, 1, 1]])
+        >>> cap.y_pos[:, 0].tolist(), cap.x_pos[0].tolist()
+        ([3, 2, 1], [3, 2, 1])
     """
 
     _axes: ClassVar[tuple[str, ...]] = ("y", "x")
@@ -158,20 +161,20 @@ class StencilCapability3D(_Capability):
     (including the cell itself) reachable before hitting a dry cell or
     the domain edge.
 
-    Parameters
-    ----------
-    x_pos : Int[Array, "Nz Ny Nx"]
-        Count in the +x direction.
-    x_neg : Int[Array, "Nz Ny Nx"]
-        Count in the −x direction.
-    y_pos : Int[Array, "Nz Ny Nx"]
-        Count in the +y direction.
-    y_neg : Int[Array, "Nz Ny Nx"]
-        Count in the −y direction.
-    z_pos : Int[Array, "Nz Ny Nx"]
-        Count in the +z direction.
-    z_neg : Int[Array, "Nz Ny Nx"]
-        Count in the −z direction.
+    Args:
+        x_pos: Count in the +x direction, an integer array of shape [Nz, Ny, Nx].
+        x_neg: Count in the −x direction, an integer array of shape [Nz, Ny, Nx].
+        y_pos: Count in the +y direction, an integer array of shape [Nz, Ny, Nx].
+        y_neg: Count in the −y direction, an integer array of shape [Nz, Ny, Nx].
+        z_pos: Count in the +z direction, an integer array of shape [Nz, Ny, Nx].
+        z_neg: Count in the −z direction, an integer array of shape [Nz, Ny, Nx].
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import StencilCapability3D
+        >>> cap = StencilCapability3D.from_mask(np.ones((2, 2, 2), dtype=bool))
+        >>> cap.z_pos[:, 0, 0].tolist()
+        [2, 1]
     """
 
     _axes: ClassVar[tuple[str, ...]] = ("z", "y", "x")
@@ -195,13 +198,16 @@ WALL_KINDS: tuple[str, ...] = ("y_wall", "x_wall", "convex", "valid")
 class CoastGhosts:
     """The dry points one side of a coast, and where the water is from them.
 
-    Parameters
-    ----------
-    points : Bool[Array, "*grid"]
-        ``True`` on the dry points.
-    offset : int
-        Cells along the axis from such a point to the nearest wet one:
-        negative if the water is on the low side.
+    Args:
+        points: A boolean array of shape [*grid], True on the dry points.
+        offset: Cells along the axis from such a point to the nearest wet one,
+            negative if the water is on the low side.
+
+    Examples:
+        >>> from gridax import CoastGhosts, Mask1D
+        >>> ghosts = Mask1D.from_mask([0, 1, 1, 0]).coast_ghosts("x", "high")
+        >>> isinstance(ghosts, CoastGhosts), ghosts.offset
+        (True, -1)
     """
 
     points: Bool[Array, "*grid"]
@@ -273,35 +279,26 @@ class MaskBase:
         (``stencil_capability``), so any sizes cost a comparison each. At the
         other points they are counted from :meth:`wet`.
 
-        Parameters
-        ----------
-        axis : str
-            The axis of the stencil: ``"x"``, ``"y"`` or ``"z"``.
-        at : str or Stagger
-            The point of the stencil.
-        kind : str
-            The kind of wet point, as in :meth:`wet`.
-        sizes : sequence of int
-            The sizes, even. The default covers every scheme up to order 9:
-            ``Scheme.tiers()`` has sizes ``2 halo + 2``.
+        Args:
+            axis: The axis of the stencil: ``"x"``, ``"y"`` or ``"z"``.
+            at: The point of the stencil.
+            kind: The kind of wet point, as in :meth:`wet`.
+            sizes: The sizes, even. The default covers every scheme up to
+                order 9: ``Scheme.tiers()`` has sizes ``2 halo + 2``.
 
-        Returns
-        -------
-        dict of int to Bool[Array, "*grid"]
-            The points of each size; they exclude each other.
+        Returns:
+            A dict from each size to a boolean array of shape [*grid] with the
+            points of that size. The tiers exclude each other.
 
-        Raises
-        ------
-        ValueError
-            If the axis, the point or a size is not valid.
+        Raises:
+            ValueError: If the axis, the point or a size is not valid.
 
-        Examples
-        --------
-        >>> import numpy as np
-        >>> from gridax import Mask1D
-        >>> tiers = Mask1D.from_mask([0, 1, 1, 1, 1, 1, 0]).tiers("x", sizes=(2, 4))
-        >>> tiers[2].astype(int).tolist(), tiers[4].astype(int).tolist()
-        ([0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 1, 1, 0, 0])
+        Examples:
+            >>> import numpy as np
+            >>> from gridax import Mask1D
+            >>> tiers = Mask1D.from_mask([0, 1, 1, 1, 1, 1, 0]).tiers("x", sizes=(2, 4))
+            >>> tiers[2].astype(int).tolist(), tiers[4].astype(int).tolist()
+            ([0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 1, 1, 0, 0])
         """
         position = self._position(axis)
         if not point_axes(at, self._axes) and kind == "default":
@@ -329,35 +326,27 @@ class MaskBase:
         the ghost ring does, so a boundary condition can write them from the
         same wet points: ``φ_m`` is ``offset`` and ``m - 1`` more cells away.
 
-        Parameters
-        ----------
-        axis : str
-            The axis normal to the coast: ``"x"``, ``"y"`` or ``"z"``.
-        side : {"low", "high"}
-            The side of the water the coast is on.
-        at : str or Stagger
-            The point of the field.
-        kind : str
-            The kind of wet point, as in :meth:`wet`.
-        layer : int
-            The layer, from 1.
+        Args:
+            axis: The axis normal to the coast: ``"x"``, ``"y"`` or ``"z"``.
+            side: The side of the water the coast is on, ``"low"`` or
+                ``"high"``.
+            at: The point of the field.
+            kind: The kind of wet point, as in :meth:`wet`.
+            layer: The layer, from 1.
 
-        Returns
-        -------
-        CoastGhosts
-            The dry points, and the offset to the nearest wet one.
+        Returns:
+            A CoastGhosts with the dry points, and the offset to the nearest
+            wet one.
 
-        Raises
-        ------
-        ValueError
-            If the axis, the side, the point or the layer is not valid.
+        Raises:
+            ValueError: If the axis, the side, the point or the layer is not
+                valid.
 
-        Examples
-        --------
-        >>> from gridax import Mask1D
-        >>> ghosts = Mask1D.from_mask([0, 1, 1, 0, 0, 0]).coast_ghosts("x", "high")
-        >>> ghosts.points.astype(int).tolist(), ghosts.offset
-        ([0, 0, 0, 1, 0, 0], -1)
+        Examples:
+            >>> from gridax import Mask1D
+            >>> ghosts = Mask1D.from_mask([0, 1, 1, 0, 0, 0]).coast_ghosts("x", "high")
+            >>> ghosts.points.astype(int).tolist(), ghosts.offset
+            ([0, 0, 0, 1, 0, 0], -1)
         """
         position = self._position(axis)
         if side not in ("low", "high"):
