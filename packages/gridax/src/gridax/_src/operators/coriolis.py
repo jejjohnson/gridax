@@ -9,21 +9,20 @@ form of Sadourny (1975): f is taken to the X-points (corners), multiplied
 there by the cross velocity averaged to the corner, and the product is
 averaged back to the faces:
 
-    du/dt|cor[j, i+1/2] = +avg_y( f_X * avg_x(v) )[j, i+1/2]
-    dv/dt|cor[j+1/2, i] = -avg_x( f_X * avg_y(u) )[j+1/2, i]
+    du/dt|cor[j, i+½] = +avg_y( f_X × avg_x(v) )[j, i+½]
+    dv/dt|cor[j+½, i] = -avg_x( f_X × avg_y(u) )[j+½, i]
 
-with ``f_X[j+1/2, i+1/2]`` the 4-point average of f (given at T-points).
+with ``f_X[j+½, i+½]`` the 4-point average of f (given at T-points).
 Because both tendencies are built from the same corner products,
-``sum(u * du) + sum(v * dv) = 0`` exactly for any f (beta-plane included),
+∑ u du + ∑ v dv = 0 exactly for any f (beta-plane included),
 on a periodic domain or a closed basin.  For uniform f it reduces to the
 familiar ``f`` times the mean of ``v`` at U and ``-f`` times the mean of ``u`` at V.
 
-References
-----------
-.. [1] Veros ocean model, ``veros/core/momentum.py``, function
-       ``tend_coriolis``.
-.. [2] Sadourny (1975) "The dynamics of finite-difference models of the
-       shallow-water equations", J. Atmos. Sci., 32, 680–689.
+References:
+    .. [1] Veros ocean model, ``veros/core/momentum.py``, function
+           ``tend_coriolis``.
+    .. [2] Sadourny (1975) "The dynamics of finite-difference models of the
+           shallow-water equations", J. Atmos. Sci., 32, 680–689.
 """
 
 from __future__ import annotations
@@ -61,41 +60,35 @@ def coriolis(
     The energy-conserving form of Sadourny (1975), with ``f`` taken to the
     corners:
 
-        du[j, i+1/2] = +1/2 (P[j+1/2, i+1/2] + P[j-1/2, i+1/2])
-        dv[j+1/2, i] = -1/2 (Q[j+1/2, i+1/2] + Q[j+1/2, i-1/2])
+        du[j, i+½] = +½ (P[j+½, i+½] + P[j−½, i+½])
+        dv[j+½, i] = −½ (Q[j+½, i+½] + Q[j+½, i−½])
 
         P = f_X avg_x(v),   Q = f_X avg_y(u)   at X-points
 
-    so ``∑ u du + ∑ v dv = 0`` to rounding for any ``f``. For a uniform ``f``
+    so ∑ u du + ∑ v dv = 0 to rounding for any ``f``. For a uniform ``f``
     it is ``f`` times the four-point mean of the other component.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V. The corners on the first interior row and
-        column read the ghost ring.
-    grid : grid
-        A 2-D or 3-D Cartesian C-grid.
-    f : float, CField or Float[Array, "*batch *grid"]
-        The Coriolis parameter: a number, or a field at T with its ghost ring
-        filled, which broadcasts over the levels of a 3-D grid.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. Dry velocities are not read, and the tendencies are
-        zero on dry faces.
+    Args:
+        u: The x velocity at U, as a CField or an array with the ghost ring.
+            The corners on the first interior row and column read the ghost ring.
+        v: The y velocity at V, as a CField or an array with the ghost ring.
+            The corners on the first interior row and column read the ghost ring.
+        grid: A 2-D or 3-D Cartesian C-grid.
+        f: The Coriolis parameter: a number, or a field at T (a CField or an array)
+            with its ghost ring filled, which broadcasts over the levels of a 3-D grid.
+        mask: The wet cells. Dry velocities are not read, and the tendencies are
+            zero on dry faces.
 
-    Returns
-    -------
-    tuple
+    Returns:
         ``(du, dv)``, at U and V, with a zero ghost ring.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> u, v = np.zeros(grid.shape), np.ones(grid.shape)
-    >>> du, dv = gridax.coriolis(u, v, grid, f=0.5)
-    >>> du[2].tolist()
-    [0.0, 0.5, 0.5, 0.5, 0.5, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> u, v = np.zeros(grid.shape), np.ones(grid.shape)
+        >>> du, dv = gridax.coriolis(u, v, grid, f=0.5)
+        >>> du[2].tolist()
+        [0.0, 0.5, 0.5, 0.5, 0.5, 0.0]
     """
     return coriolis._impl(grid, u, v, f=f, mask=mask)
 
@@ -115,18 +108,18 @@ def _coriolis_cartesian(grid: Any, u: Any, v: Any, *, f: Any, mask: Any) -> Any:
         f = _levels(grid, f)
     # a number, or a profile along y, on the whole plane
     f = xp.broadcast_to(f, (*f.shape[:-2], *u.shape[-2:]))
-    # f_X[j+1/2, i+1/2] = 1/4 (f[j, i] + f[j+1, i] + f[j, i+1] + f[j+1, i+1])
+    # f_X[j+½, i+½] = ¼ (f[j, i] + f[j+1, i] + f[j, i+1] + f[j+1, i+1])
     #   X rows / cols 0 .. N-2 (the south / west ghost corners included)
     f_x = 0.25 * (f[..., :-1, :-1] + f[..., 1:, :-1] + f[..., :-1, 1:] + f[..., 1:, 1:])
-    # v_X[j+1/2, i+1/2] = 1/2 (v[j+1/2, i] + v[j+1/2, i+1])
+    # v_X[j+½, i+½] = ½ (v[j+½, i] + v[j+½, i+1])
     v_x = 0.5 * (v[..., :-1, :-1] + v[..., :-1, 1:])
-    # u_X[j+1/2, i+1/2] = 1/2 (u[j, i+1/2] + u[j+1, i+1/2])
+    # u_X[j+½, i+½] = ½ (u[j, i+½] + u[j+1, i+½])
     u_x = 0.5 * (u[..., :-1, :-1] + u[..., 1:, :-1])
     # corner products P = f_X v_X, Q = f_X u_X
     p, q = f_x * v_x, f_x * u_x
-    # du[j, i+1/2] = +1/2 (P[j+1/2, i+1/2] + P[j-1/2, i+1/2])
+    # du[j, i+½] = +½ (P[j+½, i+½] + P[j-½, i+½])
     du = interior(0.5 * (p[..., 1:, 1:] + p[..., :-1, 1:]), like_u)
-    # dv[j+1/2, i] = -1/2 (Q[j+1/2, i+1/2] + Q[j+1/2, i-1/2])
+    # dv[j+½, i] = -½ (Q[j+½, i+½] + Q[j+½, i-½])
     dv = interior(-0.5 * (q[..., 1:, 1:] + q[..., 1:, :-1]), like_v)
     if mask is not None:
         du = xp.where(mask.wet(at="U"), du, 0.0)

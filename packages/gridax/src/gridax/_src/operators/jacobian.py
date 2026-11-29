@@ -7,11 +7,10 @@ centred-difference advection, the three-term average (J⁺⁺ + J⁺× + J×⁺)
 conserves energy, enstrophy, and satisfies J(f,f) = 0 and ∫J(f,g)dA = 0
 exactly at the discrete level.
 
-Reference
----------
-Arakawa, A. (1966). Computational design for long-term numerical integration
-of the equations of fluid motion: Two-dimensional incompressible flow.
-Part I. *Journal of Computational Physics*, 1(1), 119–143.
+References:
+    Arakawa, A. (1966). Computational design for long-term numerical integration
+    of the equations of fluid motion: Two-dimensional incompressible flow.
+    Part I. *Journal of Computational Physics*, 1(1), 119–143.
 """
 
 from __future__ import annotations
@@ -40,68 +39,62 @@ else:
 def arakawa_jacobian(
     a: Float[Array, "..."], b: Float[Array, "..."], grid: Any, *, mask: Any = None
 ) -> Float[Array, "..."]:
-    """The Arakawa (1966) Jacobian ``J(a, b) = ∂ₓa ∂ᵧb - ∂ᵧa ∂ₓb``, at T.
+    """The Arakawa (1966) Jacobian ``J(a, b) = ∂ₓa ∂_y b - ∂_y a ∂ₓb``, at T.
 
-    Parameters
-    ----------
-    a, b : CField or Float[Array, "*batch *grid"]
-        Two fields at T, with one ghost ring. (Both may sit on X instead, as
-        arrays: the stencil is collocated.)
-    grid : grid
-        A 2-D Cartesian C-grid.
-    mask : Mask2D, optional
-        The wet cells: dry interior values are read as zero, and the Jacobian
-        is zero on dry cells. The discrete sums below then hold for the
-        unmasked operator only.
+    Args:
+        a: The first field, at T with one ghost ring. An array may also sit on X,
+            as the stencil is collocated.
+        b: The second field, at T with one ghost ring. An array may also sit on X,
+            as the stencil is collocated.
+        grid: A 2-D Cartesian C-grid.
+        mask: A Mask2D, or None. The wet cells: dry interior values are read as zero,
+            and the Jacobian is zero on dry cells. The discrete sums below then hold for
+            the unmasked operator only.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *grid"]
+    Returns:
         At T, with a zero ghost ring.
 
-    Notes
-    -----
-    The Arakawa scheme averages three discrete forms:
+    Notes:
+        The Arakawa scheme averages three discrete forms:
 
-    * J⁺⁺ (standard centred form):
+        * J⁺⁺ (standard centred form):
 
-      .. code-block:: text
+          .. code-block:: text
 
-         Jpp[j,i] = ( (a[j,i+1] - a[j,i-1]) * (b[j+1,i] - b[j-1,i])
-                    - (a[j+1,i] - a[j-1,i]) * (b[j,i+1] - b[j,i-1]) ) / (4 dx dy)
+             Jpp[j,i] = ( (a[j,i+1] - a[j,i-1]) * (b[j+1,i] - b[j-1,i])
+                        - (a[j+1,i] - a[j-1,i]) * (b[j,i+1] - b[j,i-1]) ) / (4 Δx Δy)
 
-    * J⁺× (advective form):
+        * J⁺× (advective form):
 
-      .. code-block:: text
+          .. code-block:: text
 
-         Jpx[j,i] = ( a[j,i+1] * (b[j+1,i+1] - b[j-1,i+1])
-                    - a[j,i-1] * (b[j+1,i-1] - b[j-1,i-1])
-                    - a[j+1,i] * (b[j+1,i+1] - b[j+1,i-1])
-                    + a[j-1,i] * (b[j-1,i+1] - b[j-1,i-1]) ) / (4 dx dy)
+             Jpx[j,i] = ( a[j,i+1] * (b[j+1,i+1] - b[j-1,i+1])
+                        - a[j,i-1] * (b[j+1,i-1] - b[j-1,i-1])
+                        - a[j+1,i] * (b[j+1,i+1] - b[j+1,i-1])
+                        + a[j-1,i] * (b[j-1,i+1] - b[j-1,i-1]) ) / (4 Δx Δy)
 
-    * J×⁺ (divergence form):
+        * J×⁺ (divergence form):
 
-      .. code-block:: text
+          .. code-block:: text
 
-         Jxp[j,i] = ( b[j+1,i] * (a[j+1,i+1] - a[j+1,i-1])
-                    - b[j-1,i] * (a[j-1,i+1] - a[j-1,i-1])
-                    - b[j,i+1] * (a[j+1,i+1] - a[j-1,i+1])
-                    + b[j,i-1] * (a[j+1,i-1] - a[j-1,i-1]) ) / (4 dx dy)
+             Jxp[j,i] = ( b[j+1,i] * (a[j+1,i+1] - a[j+1,i-1])
+                        - b[j-1,i] * (a[j-1,i+1] - a[j-1,i-1])
+                        - b[j,i+1] * (a[j+1,i+1] - a[j-1,i+1])
+                        + b[j,i-1] * (a[j+1,i-1] - a[j-1,i-1]) ) / (4 Δx Δy)
 
-    Together: ``J = (Jpp + Jpx + Jxp) / 3``
+        Together: ``J = (J⁺⁺ + J⁺× + J×⁺) / 3``
 
-    This triple average conserves energy (∫∫ a·J dA = 0), enstrophy
-    (∫∫ b·J dA = 0), satisfies J(a, a) = 0, and ∫∫ J(a, b) dA = 0 at the
-    discrete level.
+        This triple average conserves energy (∫∫ a·J dA = 0), enstrophy
+        (∫∫ b·J dA = 0), satisfies J(a, a) = 0, and ∫∫ J(a, b) dA = 0 at the
+        discrete level.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
-    >>> y = np.broadcast_to(grid.coords("y")[:, None], grid.shape)
-    >>> gridax.arakawa_jacobian(x, y, grid)[2].tolist()
-    [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
+        >>> y = np.broadcast_to(grid.coords("y")[:, None], grid.shape)
+        >>> gridax.arakawa_jacobian(x, y, grid)[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]
     """
     return arakawa_jacobian._impl(grid, a, b, mask=mask)
 
@@ -128,11 +121,12 @@ def _jacobian(f: Any, g: Any, dx: Any, dy: Any) -> Any:
     # The three forms below are the same expressions as the original
     # slice-per-term code (bitwise-identical forward); slicing each offset
     # once makes the VJP ~3-4x faster on CPU (one pad per offset).
-    F, G = _neighbours(f), _neighbours(g)  # each view [..., Ny-2, Nx-2]
+    # each view [..., Ny-2, Nx-2]
+    F, G = _neighbours(f), _neighbours(g)
 
     # J++ (standard centred form)
-    # Jpp[j,i] = (df/dx * dg/dy - df/dy * dg/dx)
-    # where df/dx ~ (f[j, i+1] - f[j, i-1]) / (2dx), etc.
+    # Jpp[j,i] = (∂f/∂x * ∂g/∂y - ∂f/∂y * ∂g/∂x)
+    # where ∂f/∂x ~ (f[j, i+1] - f[j, i-1]) / (2Δx), etc.
     Jpp = (F.e - F.w) * (G.n - G.s) - (F.n - F.s) * (G.e - G.w)
 
     # J+x (advective form)

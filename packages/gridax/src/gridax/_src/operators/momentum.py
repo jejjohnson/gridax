@@ -2,8 +2,8 @@
 
 The vector-invariant form of momentum advection:
 
-    du/dt|adv[j, i+1/2] = +(ζ v)[j, i+1/2] - ∂K/∂x[j, i+1/2]
-    dv/dt|adv[j+1/2, i] = -(ζ u)[j+1/2, i] - ∂K/∂y[j+1/2, i]
+    du/dt|adv[j, i+½] = +(ζ v)[j, i+½] - ∂K/∂x[j, i+½]
+    dv/dt|adv[j+½, i] = -(ζ u)[j+½, i] - ∂K/∂y[j+½, i]
 
 with ``ζ = ∂v/∂x - ∂u/∂y`` at X and ``K = ½(ū² + v̄²)`` at T. The products of
 the vorticity and the velocity have two discrete forms, after Sadourny (1975),
@@ -75,44 +75,35 @@ def advect_momentum(
 ) -> tuple[Float[Array, "..."], Float[Array, "..."]]:
     """The advection of momentum in vector-invariant form, at U and V.
 
-    ``du = (ζ v) - δₓK`` and ``dv = -(ζ u) - δᵧK``, with the vorticity ``ζ`` at
+    ``du = (ζ v) - δₓK`` and ``dv = -(ζ u) - δ_y K``, with the vorticity ``ζ`` at
     X (:func:`curl`), ``K = ½(ū² + v̄²)`` at T and the products of ``form``. A
     3-D grid is a stack of levels.
 
-    Parameters
-    ----------
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity, at U and V.
-    grid : grid
-        A 2-D or 3-D C-grid.
-    form : {"energy", "enstrophy", "blend", "arakawa_lamb"}
-        Multiply the vorticity and the velocity at the corners, or on the
-        faces; ``"blend"`` is a third of the first and two thirds of the
-        second, and conserves neither. ``"arakawa_lamb"`` is the scheme of
-        :func:`vortex_force`, with the kinetic energy that matches it,
-        ``K = ½(u²‾ + v²‾)`` (:func:`kinetic_energy`).
-    mask : Mask2D or Mask3D, optional
-        The wet cells. The tendencies are zero on dry faces. On a 2-D grid the
-        intermediate fields are too.
+    Args:
+        u: The velocity, at U and V.
+        v: The velocity, at U and V.
+        grid: A 2-D or 3-D C-grid.
+        form: Multiply the vorticity and the velocity at the corners, or on the
+            faces; ``"blend"`` is a third of the first and two thirds of the
+            second, and conserves neither. ``"arakawa_lamb"`` is the scheme of
+            :func:`vortex_force`, with the kinetic energy that matches it,
+            ``K = ½(u²‾ + v²‾)`` (:func:`kinetic_energy`).
+        mask: The wet cells. The tendencies are zero on dry faces. On a 2-D grid the
+            intermediate fields are too.
 
-    Returns
-    -------
-    tuple
+    Returns:
         ``(du, dv)``, at U and V, zero on the two outer rings.
 
-    Raises
-    ------
-    ValueError
-        If ``form`` is unknown.
+    Raises:
+        ValueError: If ``form`` is unknown.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(6, 6, 6.0, 6.0)
-    >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
-    >>> du, dv = gridax.advect_momentum(u, 0.0 * u, grid)
-    >>> (-du[3, 2:-2]).tolist()  # u ∂u/∂x = x
-    [2.5, 3.5, 4.5, 5.5]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(6, 6, 6.0, 6.0)
+        >>> u = np.broadcast_to(grid.coords("x", at="U"), grid.shape)
+        >>> du, dv = gridax.advect_momentum(u, 0.0 * u, grid)
+        >>> (-du[3, 2:-2]).tolist()  # u ∂u/∂x = x
+        [2.5, 3.5, 4.5, 5.5]
     """
     _check_form(form, ("energy", "enstrophy", "blend", "arakawa_lamb"))
     return advect_momentum._impl(grid, u, v, form=form, mask=mask)
@@ -141,8 +132,8 @@ def vortex_force(
     ``"arakawa_lamb"`` (Arakawa and Lamb 1981) takes six products for a face,
     with weights that are sums of ``q``::
 
-        du[j, i+1/2] = α V[j+1/2, i+1] + β V[j+1/2, i] + γ V[j-1/2, i]
-                     + δ V[j-1/2, i+1] - ε[j, i+1] U[j, i+3/2] + ε[j, i] U[j, i-1/2]
+        du[j, i+½] = α V[j+½, i+1] + β V[j+½, i] + γ V[j−½, i]
+                     + δ V[j−½, i+1] - ε[j, i+1] U[j, i+3/2] + ε[j, i] U[j, i−½]
 
     and so for ``dv``. It conserves the total energy and the potential
     enstrophy, for divergent flow too, if ``u`` and ``v`` are mass fluxes with
@@ -150,38 +141,28 @@ def vortex_force(
     :func:`kinetic_energy`, and ``q`` is ``ζ + f`` over the mean thickness of
     the four cells.
 
-    Parameters
-    ----------
-    q : CField or Float[Array, "*batch *grid"]
-        The vorticity, at X. The corners of the ghost ring are read.
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity or the mass flux, at U and V.
-    grid : grid
-        A 2-D or 3-D C-grid, Cartesian or spherical. The metric enters
-        ``"arakawa_lamb"`` only.
-    form : {"energy", "enstrophy", "arakawa_lamb"}
-        See above.
-    mask : Mask2D or Mask3D, optional
-        The wet cells. The fluxes are zero on dry faces, and so is the force.
+    Args:
+        q: The vorticity, at X. The corners of the ghost ring are read.
+        u: The velocity or the mass flux, at U and V.
+        v: The velocity or the mass flux, at U and V.
+        grid: A 2-D or 3-D C-grid, Cartesian or spherical. The metric enters
+            ``"arakawa_lamb"`` only.
+        form: See above.
+        mask: The wet cells. The fluxes are zero on dry faces, and so is the force.
 
-    Returns
-    -------
-    tuple
+    Returns:
         ``(du, dv)``, at U and V, with a zero ghost ring.
 
-    Raises
-    ------
-    ValueError
-        If ``form`` is unknown.
+    Raises:
+        ValueError: If ``form`` is unknown.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> q, v = 2.0 * np.ones(grid.shape), 3.0 * np.ones(grid.shape)
-    >>> du, dv = gridax.vortex_force(q, 0.0 * v, v, grid, form="arakawa_lamb")
-    >>> du[2].round(12).tolist()
-    [0.0, 6.0, 6.0, 6.0, 6.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> q, v = 2.0 * np.ones(grid.shape), 3.0 * np.ones(grid.shape)
+        >>> du, dv = gridax.vortex_force(q, 0.0 * v, v, grid, form="arakawa_lamb")
+        >>> du[2].round(12).tolist()
+        [0.0, 6.0, 6.0, 6.0, 6.0, 0.0]
     """
     _check_form(form, ("energy", "enstrophy", "arakawa_lamb"))
     return vortex_force._impl(grid, q, u, v, form=form, mask=mask)
@@ -203,7 +184,7 @@ def pv_flux(
 
     ``form="energy"`` multiplies at the corners and averages to the faces::
 
-        qu[j, i+1/2] = 1/2 (q ū[j+1/2, i+1/2] + q ū[j-1/2, i+1/2])
+        qu[j, i+½] = ½ (q ū[j+½, i+½] + q ū[j−½, i+½])
 
     ``"enstrophy"`` averages and then multiplies, ``qu = q̄ u``, and ``"blend"``
     is ``alpha`` of the first and ``1 - alpha`` of the second. The names are for
@@ -211,40 +192,30 @@ def pv_flux(
     each face (:func:`advect_momentum`). The blend is not the scheme of Arakawa
     and Lamb (1981).
 
-    Parameters
-    ----------
-    q : CField or Float[Array, "*batch *grid"]
-        The (potential) vorticity, at X. The corners of the ghost ring on the
-        south and west are read.
-    u, v : CField or Float[Array, "*batch *grid"]
-        The velocity or the mass flux, at U and V.
-    grid : grid
-        A 2-D C-grid. The metric does not enter.
-    form : {"energy", "enstrophy", "blend"}
-        See above.
-    alpha : float, default 1/3
-        The weight of the energy form in the blend.
-    mask : Mask2D, optional
-        The wet cells. Dry interior corners carry no product, and the fluxes
-        are zero on dry faces.
+    Args:
+        q: The (potential) vorticity, at X. The corners of the ghost ring on the
+            south and west are read.
+        u: The velocity or the mass flux, at U and V.
+        v: The velocity or the mass flux, at U and V.
+        grid: A 2-D C-grid. The metric does not enter.
+        form: See above.
+        alpha: The weight α of the energy form in the blend.
+        mask: The wet cells. Dry interior corners carry no product, and the fluxes
+            are zero on dry faces.
 
-    Returns
-    -------
-    tuple
+    Returns:
         ``(qu, qv)``, at U and V, with a zero ghost ring.
 
-    Raises
-    ------
-    ValueError
-        If ``form`` is unknown.
+    Raises:
+        ValueError: If ``form`` is unknown.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> q, u = 2.0 * np.ones(grid.shape), 3.0 * np.ones(grid.shape)
-    >>> gridax.pv_flux(q, u, u, grid)[0][2].tolist()
-    [0.0, 6.0, 6.0, 6.0, 6.0, 0.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> q, u = 2.0 * np.ones(grid.shape), 3.0 * np.ones(grid.shape)
+        >>> qu, qv = gridax.pv_flux(q, u, u, grid)
+        >>> qu[2].tolist()
+        [0.0, 6.0, 6.0, 6.0, 6.0, 0.0]
     """
     _check_form(form, ("energy", "enstrophy", "blend"))
     return pv_flux._impl(grid, q, u, v, form=form, alpha=alpha, mask=mask)
@@ -268,7 +239,7 @@ def _pv_flux(
             return energy
     q_on_u = interpolate(q, grid, src="X", dst="U", mask=mask)
     q_on_v = interpolate(q, grid, src="X", dst="V", mask=mask)
-    # qu[j, i+1/2] = q̄ʸ u,  qv[j+1/2, i] = q̄ˣ v
+    # qu[j, i+½] = q̄ʸ u,  qv[j+½, i] = q̄ˣ v
     enstrophy = (interior(q_on_u[_C] * u[_C], u), interior(q_on_v[_C] * v[_C], v))
     if form == "enstrophy":
         return enstrophy
@@ -285,9 +256,9 @@ def _corner_product(q: Any, u: Any, v: Any, mask: Any) -> tuple[Any, Any]:
     column average with the south and west ghost corners of the caller.
     """
     xp = namespace_of(q, u, v)
-    # pu[j+1/2, i+1/2] = q 1/2 (u[j, i+1/2] + u[j+1, i+1/2]),   [Ny-1, Nx]
+    # pu[j+½, i+½] = q ½ (u[j, i+½] + u[j+1, i+½]),   [Ny-1, Nx]
     pu = q[..., :-1, :] * (0.5 * (u[..., :-1, :] + u[..., 1:, :]))
-    # pv[j+1/2, i+1/2] = q 1/2 (v[j+1/2, i] + v[j+1/2, i+1]),   [Ny, Nx-1]
+    # pv[j+½, i+½] = q ½ (v[j+½, i] + v[j+½, i+1]),   [Ny, Nx-1]
     pv = q[..., :, :-1] * (0.5 * (v[..., :, :-1] + v[..., :, 1:]))
     if mask is not None:
         wet = xp.asarray(mask.wet(at="X", kind="strict"), dtype=bool)
@@ -295,9 +266,9 @@ def _corner_product(q: Any, u: Any, v: Any, mask: Any) -> tuple[Any, Any]:
         keep = set_at(xp.ones_like(wet), _C, wet[_C])
         pu = xp.where(keep[..., :-1, :], pu, 0.0)
         pv = xp.where(keep[..., :, :-1], pv, 0.0)
-    # qu[j, i+1/2] = 1/2 (pu[j+1/2, i+1/2] + pu[j-1/2, i+1/2])
+    # qu[j, i+½] = ½ (pu[j+½, i+½] + pu[j-½, i+½])
     qu = interior(0.5 * (pu[..., 1:, 1:-1] + pu[..., :-1, 1:-1]), u)
-    # qv[j+1/2, i] = 1/2 (pv[j+1/2, i+1/2] + pv[j+1/2, i-1/2])
+    # qv[j+½, i] = ½ (pv[j+½, i+½] + pv[j+½, i-½])
     qv = interior(0.5 * (pv[..., 1:-1, 1:] + pv[..., 1:-1, :-1]), v)
     if mask is None:
         return qu, qv
@@ -367,12 +338,18 @@ def _arakawa_lamb(grid: Any, q: Any, u: Any, v: Any) -> tuple[Any, Any]:
         q[..., m, m],
     )
     du = (
-        (2.0 * ne + n + 2.0 * s_ + se) * v[..., c, p]  # alpha V[j+1/2, i+1]
-        + (n + 2.0 * nw + sw + 2.0 * s_) * v[..., c, c]  # beta V[j+1/2, i]
-        + (2.0 * n + nw + 2.0 * sw + s_) * v[..., m, c]  # gamma V[j-1/2, i]
-        + (ne + 2.0 * n + s_ + 2.0 * se) * v[..., m, p]  # delta V[j-1/2, i+1]
-        - (ne + n - s_ - se) * u[..., c, p]  # eps[j, i+1] U[j, i+3/2]
-        + (n + nw - sw - s_) * u[..., c, m]  # eps[j, i] U[j, i-1/2]
+        # alpha V[j+½, i+1]
+        (2.0 * ne + n + 2.0 * s_ + se) * v[..., c, p]
+        # beta V[j+½, i]
+        + (n + 2.0 * nw + sw + 2.0 * s_) * v[..., c, c]
+        # gamma V[j-½, i]
+        + (2.0 * n + nw + 2.0 * sw + s_) * v[..., m, c]
+        # delta V[j-½, i+1]
+        + (ne + 2.0 * n + s_ + 2.0 * se) * v[..., m, p]
+        # eps[j, i+1] U[j, i+3/2]
+        - (ne + n - s_ - se) * u[..., c, p]
+        # eps[j, i] U[j, i-½]
+        + (n + nw - sw - s_) * u[..., c, m]
     ) / 24.0
     # at the V face: e, w its ends, (ne, nw) above and (se, sw) below
     e, w_, ne, nw, se, sw = (
@@ -385,12 +362,18 @@ def _arakawa_lamb(grid: Any, q: Any, u: Any, v: Any) -> tuple[Any, Any]:
     )
     dv = (
         -(
-            (2.0 * ne + nw + 2.0 * w_ + e) * u[..., p, c]  # gamma U[j+1, i+1/2]
-            + (ne + 2.0 * nw + w_ + 2.0 * e) * u[..., p, m]  # delta U[j+1, i-1/2]
-            + (2.0 * e + w_ + 2.0 * sw + se) * u[..., c, m]  # alpha U[j, i-1/2]
-            + (e + 2.0 * w_ + sw + 2.0 * se) * u[..., c, c]  # beta U[j, i+1/2]
-            + (nw + w_ - ne - e) * v[..., p, c]  # phi[j+1, i] V[j+3/2, i]
-            - (w_ + sw - e - se) * v[..., m, c]  # phi[j, i] V[j-1/2, i]
+            # gamma U[j+1, i+½]
+            (2.0 * ne + nw + 2.0 * w_ + e) * u[..., p, c]
+            # delta U[j+1, i-½]
+            + (ne + 2.0 * nw + w_ + 2.0 * e) * u[..., p, m]
+            # alpha U[j, i-½]
+            + (2.0 * e + w_ + 2.0 * sw + se) * u[..., c, m]
+            # beta U[j, i+½]
+            + (e + 2.0 * w_ + sw + 2.0 * se) * u[..., c, c]
+            # phi[j+1, i] V[j+3/2, i]
+            + (nw + w_ - ne - e) * v[..., p, c]
+            # phi[j, i] V[j-½, i]
+            - (w_ + sw - e - se) * v[..., m, c]
         )
         / 24.0
     )
@@ -419,7 +402,7 @@ def _advect_momentum(
         return interpolate(f, grid, src=src, dst=dst, mask=inner)
 
     zeta = curl(u, v, grid, mask=inner)
-    # K[j, i] = 1/2 (u_T² + v_T²)
+    # K[j, i] = ½ (u_T² + v_T²)
     kinetic = interior(0.5 * (to(u, "U", "T")[_C] ** 2 + to(v, "V", "T")[_C] ** 2), u)
     dk_dx = difference(kinetic, grid, axis="x", src="T", dst="U", mask=inner)
     dk_dy = difference(kinetic, grid, axis="y", src="T", dst="V", mask=inner)

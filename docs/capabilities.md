@@ -231,14 +231,14 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 | `potential_enstrophy` | function | Potential enstrophy (pointwise). |
 | `potential_vorticity` | function | Potential vorticity (pointwise). |
 | `qg_potential_vorticity` | function | The quasi-geostrophic potential vorticity, at T. |
-| `shear_strain` | function | The shear strain ``δₓv + δᵧu``, at X. |
+| `shear_strain` | function | The shear strain ``δₓv + δ_y u``, at X. |
 | `ssh_to_streamfn` | function | Convert sea surface height to streamfunction. |
 | `strain_magnitude_squared` | function | Squared strain magnitude (pointwise). |
 | `strain_rate_squared` | function | The squared strain rate ``σₙ² + σₛ²``, at T. |
 | `streamfn_to_ssh` | function | Convert streamfunction to sea surface height. |
 | `stretching_term` | function | Cross-layer stretching term for multi-layer QG models. |
 | `sw_potential_vorticity` | function | The shallow-water potential vorticity ``(ζ + f) / h``, at X. |
-| `tensor_strain` | function | The normal (tensor) strain ``δₓu - δᵧv``, at T. |
+| `tensor_strain` | function | The normal (tensor) strain ``δₓu - δ_y v``, at T. |
 | `vertical_velocity` | function | The vertical velocity of a non-divergent flow, at W. |
 
 #### Differentiable surrogates for non-smooth operations (`gridax._src.operators.differentiable`)
@@ -253,7 +253,7 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 
 | Name | Kind | What it does |
 |---|---|---|
-| `arakawa_jacobian` | function | The Arakawa (1966) Jacobian ``J(a, b) = ∂ₓa ∂ᵧb - ∂ᵧa ∂ₓb``, at T. |
+| `arakawa_jacobian` | function | The Arakawa (1966) Jacobian ``J(a, b) = ∂ₓa ∂_y b - ∂_y a ∂ₓb``, at T. |
 
 #### The vortex force: `vortex_force`, `advect_momentum` and `pv_flux` (`gridax._src.operators.momentum`)
 
@@ -282,7 +282,7 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 | `masked_std` | function | Standard deviation over ``axis``, excluding dry cells, floored at ``eps``. |
 | `volume_mean` | function | Volume-weighted mean over the interior T cells, ``(∑ V x) / (∑ V)``. |
 | `volume_sum` | function | Volume-weighted sum over the interior T cells. |
-| `volume_weights` | function | The T-cell volumes of a 3-D grid, area times ``dz`` (``xp`` as in `area_weights`). |
+| `volume_weights` | function | The T-cell volumes of a 3-D grid, area times ``Δz`` (``xp`` as in `area_weights`). |
 
 #### Raw finite-difference and averaging stencils for Arakawa C-grids (`gridax._src.operators.stencils`)
 

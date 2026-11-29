@@ -4,9 +4,9 @@ Area- and volume-weighted reduction helpers for Arakawa C-grids.
 Provides scalar totals and means of T-point fields that account for
 the correct per-cell metric on Cartesian and spherical grids:
 
-    Cartesian T-cell area  = dx · dy
-    Spherical T-cell area  = 2 R² · dlon · sin(dlat / 2) · cos(lat_T)
-    3-D T-cell volume      = area · dz
+    Cartesian T-cell area  = Δx · Δy
+    Spherical T-cell area  = 2 R² · Δλ · sin(Δφ / 2) · cos(φ_T)
+    3-D T-cell volume      = area · Δz
 
 Only physical interior cells contribute — the ghost ring is excluded
 by construction.  When a mask is supplied, dry cells are excluded from
@@ -15,13 +15,12 @@ both the numerator and the denominator of ``*_mean``.
 :func:`area_sum`, :func:`area_mean`, :func:`volume_sum` and
 :func:`volume_mean` dispatch on the type of the grid.
 
-Example
--------
->>> import jax.numpy as jnp
->>> from gridax import area_sum, SphericalCGrid2D
->>> grid = SphericalCGrid2D.from_interior(64, 32, (0.0, 360.0), (-80.0, 80.0))
->>> h = jnp.ones((grid.Ny, grid.Nx))
->>> total = area_sum(h, grid)  # integrated tracer over the basin
+Examples:
+    >>> import numpy as np
+    >>> from gridax import area_sum, SphericalCGrid2D
+    >>> grid = SphericalCGrid2D.from_interior(64, 32, (0.0, 360.0), (-80.0, 80.0))
+    >>> h = np.ones(grid.shape)
+    >>> total = area_sum(h, grid)  # integrated tracer over the basin
 """
 
 from __future__ import annotations
@@ -69,25 +68,24 @@ def area_weights(
 ) -> Float[Array, "Ny Nx"]:
     """The T-cell areas of a 2-D grid: ``grid.area()`` in a chosen namespace.
 
-    Parameters
-    ----------
-    grid : CurvilinearGrid2D
-        A Cartesian or spherical 2-D grid.
-    xp : array namespace, optional
-        The namespace to build the weights in. Default: the namespace of
-        the grid's own arrays (NumPy for a grid built with ``from_interior``,
-        JAX when the grid's leaves are traced). The reductions pass the
-        field's namespace.
+    Args:
+        grid: A Cartesian or spherical 2-D grid.
+        xp: The namespace to build the weights in. Default: the namespace of
+            the grid's own arrays (NumPy for a grid built with ``from_interior``,
+            JAX when the grid's leaves are traced). The reductions pass the
+            field's namespace.
 
-    Returns
-    -------
-    Float[Array, "Ny Nx"]
+    Returns:
         Per-T-cell area, exact for a lat-lon cell.
 
-    Raises
-    ------
-    TypeError
-        If the grid is not a 2-D one.
+    Raises:
+        TypeError: If the grid is not a 2-D one.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 3.0)
+        >>> float(gridax.area_weights(grid)[2, 2])
+        0.375
     """
     if isinstance(grid, CurvilinearGrid2D | CollocatedGrid2D | StretchedCGrid2D):
         return cast(Any, grid)._area(xp=xp)
@@ -99,7 +97,16 @@ def area_weights(
 def volume_weights(
     grid: CurvilinearGrid3D | CollocatedGrid3D | StretchedCGrid3D, *, xp: Any = None
 ) -> Float[Array, "Nz Ny Nx"]:
-    """The T-cell volumes of a 3-D grid, area times ``dz`` (``xp`` as in :func:`area_weights`)."""
+    """The T-cell volumes of a 3-D grid, area times ``Δz`` (``xp`` as in :func:`area_weights`).
+
+    ``V = A Δz``, the area A of each cell times its thickness.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 2, 2.0, 2.0, 2.0)
+        >>> float(gridax.volume_weights(grid)[1, 1, 1])
+        1.0
+    """
     if isinstance(grid, CartesianCGrid3D):
         cell = grid.spacing("x") * grid.spacing("y") * grid.spacing("z")
         xp = namespace_of(cell) if xp is None else xp
@@ -181,26 +188,19 @@ def area_sum(
     are zeroed before the product, so a NaN or Inf on land cannot
     contaminate the result.
 
-    Parameters
-    ----------
-    x : CField or Float[Array, "*batch Ny Nx"]
-        T-point field.
-    grid : grid
-        Two-dimensional, staggered or collocated.
-    mask : Mask2D, optional
-        Dry cells contribute zero.
+    Args:
+        x: T-point field.
+        grid: Two-dimensional, staggered or collocated.
+        mask: Dry cells contribute zero.
 
-    Returns
-    -------
-    Float[Array, "*batch"]
+    Returns:
         One value per leading index, in the dtype of ``x``.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 3.0)
-    >>> float(gridax.area_sum(np.ones(grid.shape), grid))
-    6.0
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 3.0)
+        >>> float(gridax.area_sum(np.ones(grid.shape), grid))
+        6.0
     """
     return area_sum._impl(grid, x, mask=mask)
 
@@ -215,26 +215,19 @@ def area_mean(
     ``(∑ A x) / (∑ A)`` over the wet T cells; a NaN or Inf on land does not
     contaminate it.
 
-    Parameters
-    ----------
-    x : CField or Float[Array, "*batch Ny Nx"]
-        T-point field.
-    grid : grid
-        Two-dimensional, staggered or collocated.
-    mask : Mask2D, optional
-        Dry cells are left out of both sums.
+    Args:
+        x: T-point field.
+        grid: Two-dimensional, staggered or collocated.
+        mask: Dry cells are left out of both sums.
 
-    Returns
-    -------
-    Float[Array, "*batch"]
+    Returns:
         NaN if the total wet area is zero.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 3.0)
-    >>> float(gridax.area_mean(2.0 * np.ones(grid.shape), grid))
-    2.0
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 2.0, 3.0)
+        >>> float(gridax.area_mean(2.0 * np.ones(grid.shape), grid))
+        2.0
     """
     return area_mean._impl(grid, x, mask=mask)
 
@@ -246,21 +239,22 @@ def volume_sum(
 ) -> Float[Array, "*batch"]:
     """Volume-weighted sum over the interior T cells.
 
-    :func:`area_sum` with the volumes ``V[k, j, i] = A[j, i] dz`` and the
+    :func:`area_sum` with the volumes ``V[k, j, i] = A[j, i] Δz`` and the
     interior ``[1:-1, 1:-1, 1:-1]``.
 
-    Parameters
-    ----------
-    x : CField or Float[Array, "*batch Nz Ny Nx"]
-        T-point field.
-    grid : grid
-        Three-dimensional, staggered or collocated.
-    mask : Mask3D, optional
-        Dry cells contribute zero.
+    Args:
+        x: T-point field.
+        grid: Three-dimensional, staggered or collocated.
+        mask: Dry cells contribute zero.
 
-    Returns
-    -------
-    Float[Array, ""]
+    Returns:
+        One value per leading index, in the dtype of ``x``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 2, 2.0, 2.0, 2.0)
+        >>> float(gridax.volume_sum(np.ones(grid.shape), grid))
+        8.0
     """
     return volume_sum._impl(grid, x, mask=mask)
 
@@ -272,19 +266,19 @@ def volume_mean(
 ) -> Float[Array, "*batch"]:
     """Volume-weighted mean over the interior T cells, ``(∑ V x) / (∑ V)``.
 
-    Parameters
-    ----------
-    x : CField or Float[Array, "*batch Nz Ny Nx"]
-        T-point field.
-    grid : grid
-        Three-dimensional, staggered or collocated.
-    mask : Mask3D, optional
-        Dry cells are left out of both sums.
+    Args:
+        x: T-point field.
+        grid: Three-dimensional, staggered or collocated.
+        mask: Dry cells are left out of both sums.
 
-    Returns
-    -------
-    Float[Array, "*batch"]
+    Returns:
         NaN if the total wet volume is zero.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 2, 2.0, 2.0, 2.0)
+        >>> float(gridax.volume_mean(2.0 * np.ones(grid.shape), grid))
+        2.0
     """
     return volume_mean._impl(grid, x, mask=mask)
 
@@ -390,6 +384,8 @@ def masked_mean(
 ) -> Float[Array, "..."]:
     """Mean over ``axis``, excluding dry cells.
 
+    ``∑ x / n``, the sum over the wet samples divided by their number ``n``.
+
     With the default ``axis=0`` and a leading sample axis (time or
     ensemble member) this is the per-gridpoint mean — the ``loc`` of a
     standardising affine transform.  Pass ``axis=(0, -2, -1)`` for a
@@ -400,28 +396,29 @@ def masked_mean(
     reduction, so NaN/Inf sentinels stored on land cannot contaminate
     wet-cell statistics — the same guarantee :func:`area_mean` gives.
 
-    Parameters
-    ----------
-    samples : Float[Array, "N ..."]
-        Stacked samples; the reduced axes are given by ``axis``.
-    mask : Mask2D or Mask3D or None, optional
-        Land/ocean mask, broadcast against the trailing axes of
-        ``samples``.  ``None`` means every cell is wet.
-    at : str or Stagger, optional
-        The point of the samples, whose wet points to use: ``"T"`` (default),
-        ``"U"``, ``"V"``, ``"X"``, ``"W"`` (3-D only) or a field's stagger.
-    axis : int or tuple of int, optional
-        Axis or axes to reduce over.  Default ``0``.
+    Args:
+        samples: Stacked samples; the reduced axes are given by ``axis``.
+        mask: Land/ocean mask, broadcast against the trailing axes of
+            ``samples``.  ``None`` means every cell is wet.
+        at: The point of the samples, whose wet points to use: ``"T"`` (default),
+            ``"U"``, ``"V"``, ``"X"``, ``"W"`` (3-D only) or a field's stagger.
+        axis: Axis or axes to reduce over.  Default ``0``.
 
-    Returns
-    -------
-    Float[Array, "..."]
+    Returns:
         The mean, in the input dtype or ``float32``, whichever is
         wider — see :func:`_accumulation_dtype`.  ``0.0`` wherever no
         wet sample contributed.
         Zero — rather than NaN — so that the paired
         ``(x - loc) / scale`` leaves a dry cell at zero and the inverse
         map stays well defined.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> samples = np.array([[1.0, 2.0], [3.0, 4.0]])
+        >>> gridax.masked_mean(samples).tolist()
+        [2.0, 3.0]
+        >>> float(gridax.masked_mean(samples, axis=(0, 1)))
+        2.5
     """
     xp = namespace_of(samples)
     safe, count, _ = _sample_counts(samples, mask, at, axis)
@@ -441,6 +438,8 @@ def masked_std(
 ) -> Float[Array, "..."]:
     """Standard deviation over ``axis``, excluding dry cells, floored at ``eps``.
 
+    ``σ = √(∑ (x − mean)² / (n − ddof))`` over the wet samples, floored at ``eps``.
+
     Companion to :func:`masked_mean`: together they give the ``loc``
     and ``scale`` of a per-gridpoint standardising transform.
 
@@ -451,29 +450,29 @@ def masked_std(
     that a masked field round-trips unchanged through
     ``(x - loc) / scale``.
 
-    Parameters
-    ----------
-    samples : Float[Array, "N ..."]
-    mask : Mask2D or Mask3D or None, optional
-    at : str or Stagger, optional
-        See :func:`masked_mean`.
-    axis : int or tuple of int, optional
-    eps : float, optional
-        Lower bound on the returned standard deviation of a wet cell.
-        Default ``1e-8``. Applied to the standard deviation itself, so
-        any positive value is honoured exactly — including one whose
-        square would underflow the accumulation dtype.
-    ddof : int, optional
-        Delta degrees of freedom; the divisor is ``count - ddof``.
-        Default ``0``, matching :func:`jax.numpy.std`.
+    Args:
+        samples: The stacked samples, reduced over ``axis``.
+        mask: The land/ocean mask, as in :func:`masked_mean`.
+        at: See :func:`masked_mean`.
+        axis: The axis or axes to reduce over, as in :func:`masked_mean`.
+            Default ``0``.
+        eps: Lower bound on the returned standard deviation of a wet cell.
+            Default ``1e-8``. Applied to the standard deviation itself, so
+            any positive value is honoured exactly — including one whose
+            square would underflow the accumulation dtype.
+        ddof: Delta degrees of freedom; the divisor is ``count - ddof``.
+            Default ``0``, matching :func:`jax.numpy.std`.
 
-    Returns
-    -------
-    Float[Array, "..."]
+    Returns:
         Standard deviation, at least ``eps`` on wet cells and exactly
         ``1.0`` on dry cells or where too few samples contributed to
         form the estimate.  In the input dtype or ``float32``,
         whichever is wider — see :func:`_accumulation_dtype`.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> gridax.masked_std(np.array([[1.0, 2.0], [3.0, 4.0]])).tolist()
+        [1.0, 1.0]
     """
     xp = namespace_of(samples)
     safe, count, wet = _sample_counts(samples, mask, at, axis)
@@ -531,12 +530,16 @@ def masked_moments(
 ) -> tuple[Float[Array, "..."], Float[Array, "..."]]:
     """``(mean, std)`` in one call — see :func:`masked_mean`, :func:`masked_std`.
 
-    Returns
-    -------
-    tuple of Float[Array, "..."]
+    Returns:
         The mask-aware mean and the ``eps``-floored standard deviation,
         which are exactly what :class:`StateAffine`-style standardising
         transforms need as ``loc`` and ``scale``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> mean, std = gridax.masked_moments(np.array([[1.0, 2.0], [3.0, 4.0]]))
+        >>> mean.tolist(), std.tolist()
+        ([2.0, 3.0], [1.0, 1.0])
     """
     return (
         masked_mean(samples, mask, at=at, axis=axis),
