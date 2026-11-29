@@ -39,20 +39,17 @@ from gridax.schemes import Scheme
 def _as_grid(spec: Sequence[Any] | CartesianCGrid2D) -> CartesianCGrid2D:
     """The grid of an operator, from a grid or from its JSON config.
 
-    Parameters
-    ----------
-    spec : CartesianCGrid2D or sequence of 4 numbers
-        A grid, or ``(nx_interior, ny_interior, Lx, Ly)``, the arguments of
-        `CartesianCGrid2D.from_interior` (a list after a JSON round trip).
+    Args:
+        spec: A grid, or the four arguments of `CartesianCGrid2D.from_interior`
+            in order: the interior cell counts in x and y, then the domain
+            extents Lx and Ly. A list after a JSON round trip is accepted.
 
-    Returns
-    -------
-    CartesianCGrid2D
+    Returns:
+        The grid, as a `CartesianCGrid2D`.
 
-    Raises
-    ------
-    ValueError
-        If ``spec`` does not have four entries or a count is not positive.
+    Raises:
+        ValueError: If ``spec`` does not have four entries or a count is not
+            positive.
     """
     if isinstance(spec, CartesianCGrid2D):
         return spec
@@ -95,28 +92,31 @@ def over_leading(fn: Callable[..., Any], core_ndim: int = 2) -> Callable[..., An
     ``jax.vmap(fn)`` maps over it, and every output array gets the leading
     shape back::
 
-        x : [T, E, Ny, Nx] ─reshape─► [T·E, Ny, Nx] ─vmap fn─► [T·E, …] ─reshape─► [T, E, …]
+        x : [T, E, Ny, Nx] ─reshape─► [T·E, Ny, Nx] ─vmap fn─► [T·E, …] ─reshape─► [T,
+            E, …]
 
     Only needed for Tier-A functions that are still 2-D only; the 2-D
     Cartesian operators take ``[*batch, Ny, Nx]`` natively.
 
-    Parameters
-    ----------
-    fn : callable
-        Function of positional arrays with ``core_ndim`` trailing axes each;
-        it may return an array or a pytree of arrays.
-    core_ndim : int
-        Number of trailing axes ``fn`` consumes (2 for ``[Ny, Nx]``).
+    Args:
+        fn: Function of positional arrays with ``core_ndim`` trailing axes
+            each; it may return an array or a pytree of arrays.
+        core_ndim: Number of trailing axes ``fn`` consumes (2 for ``[Ny, Nx]``).
 
-    Returns
-    -------
-    callable
+    Returns:
         ``fn`` lifted over any number of leading axes (zero included).
 
-    Raises
-    ------
-    ValueError
-        If the inputs disagree on their leading shape.
+    Raises:
+        ValueError: If the inputs disagree on their leading shape.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import over_leading
+        >>> total = over_leading(lambda h: h.sum())
+        >>> total(np.ones((2, 3, 4, 4))).tolist()
+        [[16.0, 16.0, 16.0], [16.0, 16.0, 16.0]]
+        >>> total(np.ones((4, 4))).tolist()
+        16.0
     """
 
     @functools.wraps(fn)
@@ -141,6 +141,13 @@ class FVXOperator(JaxOperator):
     config fields are ``eqx.field(static=True)``, learnable coefficients
     are leaves with ``converter=jnp.asarray``, and ``_apply`` maps fields
     ``[*batch, Ny, Nx]`` to fields.
+
+    Examples:
+        >>> from gridax.pipekit import FVXOperator, Pick
+        >>> isinstance(Pick(index=0), FVXOperator)
+        True
+        >>> Pick(index=0).halo
+        0
     """
 
     @property
@@ -152,11 +159,18 @@ class FVXOperator(JaxOperator):
 class GridOperator(FVXOperator):
     """An `FVXOperator` on a 2-D Cartesian C-grid.
 
-    Attributes
-    ----------
-    grid : CartesianCGrid2D
-        The grid; ``(nx_interior, ny_interior, Lx, Ly)`` (a list after a JSON
-        round trip) is converted on construction.
+    Attributes:
+        grid: The grid, as a `CartesianCGrid2D`; ``(nx_interior, ny_interior,
+            Lx, Ly)`` (a list after a JSON round trip) is converted on
+            construction.
+
+    Examples:
+        >>> from gridax.pipekit import GridOperator, Laplacian
+        >>> op = Laplacian(grid=(4, 4, 1.0, 1.0))
+        >>> isinstance(op, GridOperator), op.grid.Nx, op.grid.Ny
+        (True, 6, 6)
+        >>> op.halo
+        1
     """
 
     grid: CartesianCGrid2D = eqx.field(converter=_as_grid)

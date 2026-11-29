@@ -26,7 +26,16 @@ def _member_inputs(fields: tuple[Any, ...], lead: tuple[int, ...]) -> list[Any]:
 
 
 def compiled_hlo(op: Any, *fields: Any) -> str:
-    """Optimised HLO text of ``op(*fields)`` under ``eqx.filter_jit``."""
+    """Optimised HLO text of ``op(*fields)`` under ``eqx.filter_jit``.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from gridax.pipekit import Laplacian
+        >>> from gridax.pipekit.testing import compiled_hlo
+        >>> text = compiled_hlo(Laplacian(grid=(4, 4, 1.0, 1.0)), jnp.ones((6, 6)))
+        >>> "gather(" in text
+        False
+    """
     dynamic, static = eqx.partition((op, fields), eqx.is_array)
 
     def run(d: Any) -> Any:
@@ -49,19 +58,20 @@ def check_operator(op: Any, *fields: Any, hlo: bool = True) -> None:
     3. **Lowering** (when ``hlo``): the compiled HLO has no ``gather``,
        ``scatter`` or ``convolution``.
 
-    Parameters
-    ----------
-    op : FVXOperator
-        Operator under test.
-    *fields : Array
-        Example inputs ``[Ny, Nx]`` (non-array inputs are passed through).
-    hlo : bool
-        Also check the lowering.
+    Args:
+        op: The finitevolX pipekit operator under test.
+        *fields: Example inputs ``[Ny, Nx]``; non-array inputs are passed
+            through.
+        hlo: Also check the lowering.
 
-    Raises
-    ------
-    AssertionError
-        On the first violated property.
+    Raises:
+        AssertionError: On the first violated property.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from gridax.pipekit import Laplacian
+        >>> from gridax.pipekit.testing import check_operator
+        >>> check_operator(Laplacian(grid=(4, 4, 1.0, 1.0)), jnp.ones((6, 6)))
     """
     check_jax_operator(op, *fields)
 

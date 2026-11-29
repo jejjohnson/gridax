@@ -17,31 +17,25 @@ def graph_halo(graph: Operator) -> int:
     on every side (the ghost ring included) gives the values the whole domain
     gives, on the patch without them.
 
-    Parameters
-    ----------
-    graph : Operator
-        A ``Graph``, a ``Sequential``, or any operator with a ``halo``; they
-        may be nested.
+    Args:
+        graph: A ``Graph``, a ``Sequential``, or any operator with a ``halo``;
+            they may be nested.
 
-    Returns
-    -------
-    int
+    Returns:
+        The halo, in cells.
 
-    Raises
-    ------
-    TypeError
-        If an operator has no ``halo``: a reduction reads the whole domain, and
-        nothing is known of an operator from elsewhere.
+    Raises:
+        TypeError: If an operator has no ``halo``: a reduction reads the whole
+            domain, and nothing is known of an operator from elsewhere.
 
-    Examples
-    --------
-    >>> from gridax.pipekit import Difference, Interp, graph_halo
-    >>> from gridax.schemes import Centred
-    >>> G = (8, 8, 1.0, 1.0)
-    >>> to_u = Interp(grid=G, src="T", dst="U", scheme=Centred(4))
-    >>> back = Difference(grid=G, axis="x", src="U", dst="T", scheme=Centred(4))
-    >>> graph_halo(to_u | back)
-    4
+    Examples:
+        >>> from gridax.pipekit import Difference, Interp, graph_halo
+        >>> from gridax.schemes import Centred
+        >>> G = (8, 8, 1.0, 1.0)
+        >>> to_u = Interp(grid=G, src="T", dst="U", scheme=Centred(4))
+        >>> back = Difference(grid=G, axis="x", src="U", dst="T", scheme=Centred(4))
+        >>> graph_halo(to_u | back)
+        4
     """
     if isinstance(graph, Sequential):
         return sum(graph_halo(op) for op in graph.operators)
