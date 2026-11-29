@@ -146,7 +146,8 @@ def diffusive_fluxes(
         >>> import gridax, numpy as np
         >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
         >>> x = np.broadcast_to(grid.coords("x"), grid.shape)
-        >>> gridax.diffusive_fluxes(x, grid, kappa=0.5)[0][2].tolist()
+        >>> flux_x, flux_y = gridax.diffusive_fluxes(x, grid, kappa=0.5)
+        >>> flux_x[2].tolist()
         [0.0, 0.5, 0.5, 0.5, 0.0, 0.0]
     """
     check_wall(wall, mask)
