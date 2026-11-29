@@ -9,20 +9,20 @@ Same-index colocation convention (matches the grid module's
 ``CartesianCGrid2D`` / ``CartesianCGrid3D`` positive-half-step rule)::
 
     h[j, i]                cell centre  at ( j,        i       )
-    u[j, i]                east face    at ( j,        i + 1/2 )
-    v[j, i]                north face   at ( j + 1/2,  i       )
-    xy_corner[j, i]        NE corner    at ( j + 1/2,  i + 1/2 )  (lenient)
-    xy_corner_strict[j, i] NE corner    at ( j + 1/2,  i + 1/2 )  (strict)
+    u[j, i]                east face    at ( j,        i + ½ )
+    v[j, i]                north face   at ( j + ½,  i       )
+    xy_corner[j, i]        NE corner    at ( j + ½,  i + ½ )  (lenient)
+    xy_corner_strict[j, i] NE corner    at ( j + ½,  i + ½ )  (strict)
 
 Staggered masks are derived from the h-mask using n-D average pooling
 with **trailing-side** zero padding so the output shape equals the
 input shape and ``mask.u[j, i]`` / ``mask.v[j, i]`` align with the
 grid module's ``U[j, i]`` / ``V[j, i]`` positions::
 
-    u[j, i]                = (h[j, i  ] + h[j,   i+1]) / 2 > 3/4
-    v[j, i]                = (h[j, i  ] + h[j+1, i  ]) / 2 > 3/4
-    xy_corner[j, i]        = sum of 4 NE-corner h-cells / 4 > 1/8  (lenient)
-    xy_corner_strict[j, i] = sum of 4 NE-corner h-cells / 4 > 7/8  (strict)
+    u[j, i]                = (h[j, i  ] + h[j,   i+1]) / 2 > ¾
+    v[j, i]                = (h[j, i  ] + h[j+1, i  ]) / 2 > ¾
+    xy_corner[j, i]        = (∑ of the 4 NE-corner h-cells) / 4 > ⅛  (lenient)
+    xy_corner_strict[j, i] = (∑ of the 4 NE-corner h-cells) / 4 > ⅞  (strict)
 """
 
 from __future__ import annotations
@@ -82,8 +82,10 @@ def _corner_kind(mask: Any, kind: str) -> Any:
     u_north, v_east = shifted(u, -2, 1), shifted(v, -1, 1)
     if kind == "valid":
         return corner & u & u_north & v & v_east
-    on_y = ~u | ~u_north  # a vertical wall
-    on_x = ~v | ~v_east  # a horizontal wall
+    # a vertical wall
+    on_y = ~u | ~u_north
+    # a horizontal wall
+    on_x = ~v | ~v_east
     return corner & {"y_wall": on_y, "x_wall": on_x, "convex": on_y & on_x}[kind]
 
 
@@ -121,32 +123,25 @@ class _CartesianMask(MaskBase):
     ) -> Bool[Array, "*grid"]:
         """The wet points at a point of the staggering; ``True`` = wet.
 
-        Parameters
-        ----------
-        at : str or Stagger
-            The point, one that the rank of the mask has, or a field's stagger
-            (``CField.stagger``).
-        kind : str
-            At X only: ``"default"`` (at least one of the four cells is wet),
-            ``"strict"`` (all four are), ``"y_wall"``, ``"x_wall"``,
-            ``"convex"`` or ``"valid"``.
+        Args:
+            at: The point, one that the rank of the mask has, or a field's
+                stagger (``CField.stagger``).
+            kind: At X only: ``"default"`` (at least one of the four cells is
+                wet), ``"strict"`` (all four are), ``"y_wall"``, ``"x_wall"``,
+                ``"convex"`` or ``"valid"``.
 
-        Returns
-        -------
-        Bool[Array, "*grid"]
+        Returns:
+            A boolean array of shape [*grid], True where wet.
 
-        Raises
-        ------
-        ValueError
-            If the mask has no such point or kind.
+        Raises:
+            ValueError: If the mask has no such point or kind.
 
-        Examples
-        --------
-        >>> import numpy as np
-        >>> from gridax import Mask2D
-        >>> mask = Mask2D.from_mask(np.ones((4, 4), dtype=bool))
-        >>> int(mask.wet().sum()), int(mask.wet(at="U").sum())
-        (16, 12)
+        Examples:
+            >>> import numpy as np
+            >>> from gridax import Mask2D
+            >>> mask = Mask2D.from_mask(np.ones((4, 4), dtype=bool))
+            >>> int(mask.wet().sum()), int(mask.wet(at="U").sum())
+            (16, 12)
         """
         return _wet(self, self._axes, at, kind)
 
@@ -185,23 +180,21 @@ class _CartesianMask(MaskBase):
 
         Everything is computed and stored with NumPy.
 
-        Parameters
-        ----------
-        mask_hgrid : array-like [*grid]
-            Wet / dry mask at cell centres.
-        k_bottom : array-like [Ny, Nx], optional
-            Vertical sea-floor indices; not in 1-D.
+        Args:
+            mask_hgrid: Wet / dry mask at cell centres, an array of shape
+                [*grid].
+            k_bottom: Vertical sea-floor indices, an array of shape [Ny, Nx];
+                not in 1-D. Optional.
 
-        Returns
-        -------
-        Mask1D, Mask2D or Mask3D
+        Returns:
+            A Mask1D, Mask2D or Mask3D, by the number of axes of ``mask_hgrid``.
 
-        Notes
-        -----
-        The staggered masks are :func:`pool_bool` of the cells, padded on the
-        trailing side: a face is wet if both its cells are, the lenient corner
-        if one of its four cells is, the strict corner if all four are. The
-        stencil capability is :meth:`StencilCapability2D.from_mask`.
+        Notes:
+            The staggered masks are :func:`pool_bool` of the cells, padded on
+            the trailing side: a face is wet if both its cells are, the lenient
+            corner if one of its four cells is, the strict corner if all four
+            are. The stencil capability is
+            :meth:`StencilCapability2D.from_mask`.
         """
         h = np.asarray(mask_hgrid, dtype=bool)
         cells = h.astype(np.float32)
@@ -238,31 +231,25 @@ class _CartesianMask(MaskBase):
     ) -> Self:
         """Construct from the wet T points of a grid.
 
-        Parameters
-        ----------
-        grid : grid
-            The grid the mask is for, of the rank of the mask.
-        wet_t : array-like [*grid]
-            Wet (``True``) / dry mask at the T points, ghost ring included.
-        k_bottom : array-like [Ny, Nx], optional
-            Vertical sea-floor indices. See :meth:`from_mask`.
+        Args:
+            grid: The grid the mask is for, of the rank of the mask.
+            wet_t: Wet (``True``) / dry mask at the T points, ghost ring
+                included, an array of shape [*grid].
+            k_bottom: Vertical sea-floor indices, an array of shape [Ny, Nx].
+                Optional. See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask1D, Mask2D or Mask3D
+        Returns:
+            A Mask1D, Mask2D or Mask3D, by the rank of ``grid``.
 
-        Raises
-        ------
-        ValueError
-            If the shape of ``wet_t`` is not the grid's.
+        Raises:
+            ValueError: If the shape of ``wet_t`` is not the grid's.
 
-        Examples
-        --------
-        >>> import numpy as np
-        >>> from gridax import CartesianCGrid2D, Mask2D
-        >>> grid = CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
-        >>> Mask2D.from_grid(grid, np.ones(grid.shape)).wet().shape == grid.shape
-        True
+        Examples:
+            >>> import numpy as np
+            >>> from gridax import CartesianCGrid2D, Mask2D
+            >>> grid = CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+            >>> Mask2D.from_grid(grid, np.ones(grid.shape)).wet().shape == grid.shape
+            True
         """
         if np.shape(wet_t) != grid.shape:
             raise ValueError(
@@ -286,16 +273,14 @@ class _CartesianMask(MaskBase):
         This is the natural constructor for any tracer-like quantity (SSH,
         temperature, salinity, pressure, …).
 
-        Parameters
-        ----------
-        field : array-like [*grid]
-            Float field at cell centres; ``NaN`` marks dry cells.
-        k_bottom : array-like [Ny, Nx], optional
-            Sea-floor indices.  See :meth:`from_mask`.
+        Args:
+            field: Float field at cell centres, an array of shape [*grid];
+                ``NaN`` marks dry cells.
+            k_bottom: Sea-floor indices, an array of shape [Ny, Nx]. Optional.
+                See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask1D, Mask2D or Mask3D
+        Returns:
+            A Mask1D, Mask2D or Mask3D, by the rank of ``field``.
         """
         return cls.from_mask(np.isfinite(np.asarray(field)), k_bottom)
 
@@ -317,20 +302,17 @@ class _CartesianMask(MaskBase):
     ) -> Self:
         """Construct from a field at u-faces, ``NaN`` where dry.
 
-        Parameters
-        ----------
-        field : array-like [*grid]
-            Float field at u-faces; ``NaN`` marks dry faces.
-        mode : {'permissive', 'conservative'}
-            ``'permissive'`` (default) marks a cell wet if *any* of its two
-            u-faces is wet, ``'conservative'`` if *all* are
-            (:func:`h_from_pooled`).
-        k_bottom : array-like [Ny, Nx], optional
-            Sea-floor indices.  See :meth:`from_mask`.
+        Args:
+            field: Float field at u-faces, an array of shape [*grid]; ``NaN``
+                marks dry faces.
+            mode: ``'permissive'`` (default) marks a cell wet if *any* of its
+                two u-faces is wet, ``'conservative'`` if *all* are
+                (:func:`h_from_pooled`).
+            k_bottom: Sea-floor indices, an array of shape [Ny, Nx]. Optional.
+                See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask1D, Mask2D or Mask3D
+        Returns:
+            A Mask1D, Mask2D or Mask3D, by the rank of ``field``.
         """
         return cls._from_point(field, "U", mode, k_bottom)
 
@@ -347,18 +329,16 @@ class _HorizontalMask(_CartesianMask):
     ) -> Self:
         """Construct from a field at v-faces, ``NaN`` where dry.
 
-        Parameters
-        ----------
-        field : array-like [*grid]
-            Float field at v-faces; ``NaN`` marks dry faces.
-        mode : {'permissive', 'conservative'}
-            See :meth:`from_u_face`.
-        k_bottom : array-like [Ny, Nx], optional
-            Sea-floor indices.  See :meth:`from_mask`.
+        Args:
+            field: Float field at v-faces, an array of shape [*grid]; ``NaN``
+                marks dry faces.
+            mode: ``'permissive'`` or ``'conservative'``. See
+                :meth:`from_u_face`.
+            k_bottom: Sea-floor indices, an array of shape [Ny, Nx]. Optional.
+                See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask2D or Mask3D
+        Returns:
+            A Mask2D or Mask3D, by the rank of ``field``.
         """
         return cls._from_point(field, "V", mode, k_bottom)
 
@@ -374,18 +354,16 @@ class _HorizontalMask(_CartesianMask):
         This is the natural constructor for vertex-stored quantities such as
         relative vorticity. Corners in 3-D are per level.
 
-        Parameters
-        ----------
-        field : array-like [*grid]
-            Float field at xy-corners; ``NaN`` marks dry corners.
-        mode : {'permissive', 'conservative'}
-            See :meth:`from_u_face`.
-        k_bottom : array-like [Ny, Nx], optional
-            Sea-floor indices.  See :meth:`from_mask`.
+        Args:
+            field: Float field at xy-corners, an array of shape [*grid]; ``NaN``
+                marks dry corners.
+            mode: ``'permissive'`` or ``'conservative'``. See
+                :meth:`from_u_face`.
+            k_bottom: Sea-floor indices, an array of shape [Ny, Nx]. Optional.
+                See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask2D or Mask3D
+        Returns:
+            A Mask2D or Mask3D, by the rank of ``field``.
         """
         return cls._from_point(field, "X", mode, k_bottom)
 
@@ -407,19 +385,22 @@ class Mask1D(_CartesianMask):
       ``mode=`` choice of inversion strategy.
     * :meth:`from_dimensions` — all-ocean domain of given size.
 
-    Parameters
-    ----------
-    h : Bool[Array, "Nx"]
-        Wet mask at cell centres (T-points).  ``True`` = wet / ocean,
-        ``False`` = dry / land.  This is the canonical mask that the
-        other staggered masks are derived from.
-    u : Bool[Array, "Nx"]
-        Wet mask at x-faces (the boundaries between adjacent cell
-        centres).  An x-face is wet iff *both* of its adjacent cell
-        centres are wet — i.e. flow through the face is physically
-        meaningful.
-    stencil_capability : StencilCapability1D
-        Directional contiguous-wet-cell counts on the h-grid.
+    Args:
+        h: Wet mask at cell centres (T-points), a boolean array of shape [Nx].
+            ``True`` = wet / ocean, ``False`` = dry / land. This is the
+            canonical mask that the other staggered masks are derived from.
+        u: Wet mask at x-faces (the boundaries between adjacent cell centres),
+            a boolean array of shape [Nx]. An x-face is wet iff *both* of its
+            adjacent cell centres are wet, i.e. flow through the face is
+            physically meaningful.
+        stencil_capability: Directional contiguous-wet-cell counts on the
+            h-grid.
+
+    Examples:
+        >>> from gridax import Mask1D
+        >>> mask = Mask1D.from_mask([0, 1, 1, 1, 0])
+        >>> mask.wet(at="U").astype(int).tolist()
+        [0, 1, 1, 0, 0]
     """
 
     _counts: ClassVar[Any] = StencilCapability1D
@@ -433,14 +414,11 @@ class Mask1D(_CartesianMask):
     def from_dimensions(cls, nx: int) -> Mask1D:
         """Construct an all-ocean domain of given shape.
 
-        Parameters
-        ----------
-        nx : int
-            Total grid dimensions (including ghost cells).
+        Args:
+            nx: Total grid dimensions, including ghost cells.
 
-        Returns
-        -------
-        Mask1D
+        Returns:
+            A Mask1D with every cell wet.
         """
         return cls.from_mask(np.ones(nx, dtype=bool))
 
@@ -469,37 +447,41 @@ class Mask2D(_HorizontalMask):
       (vertices), with a ``mode=`` choice of inversion strategy.
     * :meth:`from_dimensions` — all-ocean domain of given size.
 
-    Parameters
-    ----------
-    h : Bool[Array, "Ny Nx"]
-        Wet mask at cell centres (T-points), where tracer-like quantities
-        (temperature, salinity, SSH, pressure) live.  ``True`` = wet /
-        ocean, ``False`` = dry / land.  This is the canonical mask that
-        the other staggered masks are derived from.
-    u : Bool[Array, "Ny Nx"]
-        Wet mask at x-faces (the west/east boundaries of each cell), where
-        the zonal velocity ``u`` lives.  ``u[j, i]`` is the *east* face of
-        ``h[j, i]`` (positive half-step / NE convention).  Wet iff *both*
-        of the zonally adjacent cell centres are wet — i.e. flow through
-        the face is physically meaningful.
-    v : Bool[Array, "Ny Nx"]
-        Wet mask at y-faces (the south/north boundaries of each cell), where
-        the meridional velocity ``v`` lives.  ``v[j, i]`` is the *north*
-        face of ``h[j, i]``.  Wet iff *both* of the meridionally adjacent
-        cell centres are wet.
-    xy_corner : Bool[Array, "Ny Nx"]
-        Lenient wet mask at xy-corners (vertices).  ``True`` wherever
-        *at least one* of the four surrounding cell centres is wet —
-        useful for detecting any ocean presence at a corner.
-    xy_corner_strict : Bool[Array, "Ny Nx"]
-        Strict wet mask at xy-corners (vertices).  ``True`` only where
-        *all four* surrounding cell centres are wet — useful for
-        quantities (e.g. relative vorticity) that require the full
-        4-point horizontal stencil to be inside the fluid.
-    stencil_capability : StencilCapability2D
-        Directional contiguous-wet-cell counts on the h-grid.
-    k_bottom : Array or None
-        Optional 2-D array of vertical sea-floor indices (3-D domains).
+    Args:
+        h: Wet mask at cell centres (T-points), where tracer-like quantities
+            (temperature, salinity, SSH, pressure) live, a boolean array of
+            shape [Ny, Nx]. ``True`` = wet / ocean, ``False`` = dry / land.
+            This is the canonical mask that the other staggered masks are
+            derived from.
+        u: Wet mask at x-faces (the west/east boundaries of each cell), where
+            the zonal velocity ``u`` lives, a boolean array of shape [Ny, Nx].
+            ``u[j, i]`` is the *east* face of ``h[j, i]`` (positive half-step /
+            NE convention). Wet iff *both* of the zonally adjacent cell centres
+            are wet, i.e. flow through the face is physically meaningful.
+        v: Wet mask at y-faces (the south/north boundaries of each cell), where
+            the meridional velocity ``v`` lives, a boolean array of shape
+            [Ny, Nx]. ``v[j, i]`` is the *north* face of ``h[j, i]``. Wet iff
+            *both* of the meridionally adjacent cell centres are wet.
+        xy_corner: Lenient wet mask at xy-corners (vertices), a boolean array
+            of shape [Ny, Nx]. ``True`` wherever *at least one* of the four
+            surrounding cell centres is wet, useful for detecting any ocean
+            presence at a corner.
+        xy_corner_strict: Strict wet mask at xy-corners (vertices), a boolean
+            array of shape [Ny, Nx]. ``True`` only where *all four* surrounding
+            cell centres are wet, useful for quantities (e.g. relative
+            vorticity) that require the full 4-point horizontal stencil to be
+            inside the fluid.
+        stencil_capability: Directional contiguous-wet-cell counts on the
+            h-grid.
+        k_bottom: Optional 2-D array of vertical sea-floor indices (3-D
+            domains), or None.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import Mask2D
+        >>> mask = Mask2D.from_mask(np.ones((4, 4), dtype=bool))
+        >>> int(mask.wet().sum()), int(mask.wet(at="X", kind="strict").sum())
+        (16, 9)
     """
 
     _counts: ClassVar[Any] = StencilCapability2D
@@ -522,14 +504,12 @@ class Mask2D(_HorizontalMask):
     def from_dimensions(cls, ny: int, nx: int) -> Mask2D:
         """Construct an all-ocean domain of given shape.
 
-        Parameters
-        ----------
-        ny, nx : int
-            Total grid dimensions (including ghost cells).
+        Args:
+            ny: Total grid dimension in y, including ghost cells.
+            nx: Total grid dimension in x, including ghost cells.
 
-        Returns
-        -------
-        Mask2D
+        Returns:
+            A Mask2D with every cell wet.
         """
         return cls.from_mask(np.ones((ny, nx), dtype=bool))
 
@@ -551,30 +531,25 @@ class Mask2D(_HorizontalMask):
         cleaning a bathymetry product (lakes, spurs, coarsening) belongs in
         ``xrtoolz.geo.bathymetry_to_mask``.
 
-        Parameters
-        ----------
-        depth : array-like [Ny, Nx]
-            Water depth at cell centres, positive down; zero or negative on
-            land.
-        min_depth : float, optional
-            Cells at or shallower than this depth are dry. Default ``0.0``.
-        min_area : int, optional
-            Wet regions smaller than this many cells are made dry. The
-            default ``1`` keeps every wet cell.
-        k_bottom : array-like [Ny, Nx], optional
-            Vertical sea-floor indices. See :meth:`from_mask`.
+        Args:
+            depth: Water depth at cell centres, an array of shape [Ny, Nx],
+                positive down; zero or negative on land.
+            min_depth: Cells at or shallower than this depth are dry. Default
+                ``0.0``.
+            min_area: Wet regions smaller than this many cells are made dry.
+                Default ``1``, which keeps every wet cell.
+            k_bottom: Vertical sea-floor indices, an array of shape [Ny, Nx].
+                Optional. See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask2D
+        Returns:
+            A Mask2D.
 
-        Examples
-        --------
-        >>> depth = np.full((6, 6), 100.0)
-        >>> depth[2:4, 2:4] = -5.0  # an island
-        >>> mask = Mask2D.from_bathymetry(depth, min_depth=10.0)
-        >>> int(mask.wet().sum())
-        32
+        Examples:
+            >>> depth = np.full((6, 6), 100.0)
+            >>> depth[2:4, 2:4] = -5.0  # an island
+            >>> mask = Mask2D.from_bathymetry(depth, min_depth=10.0)
+            >>> int(mask.wet().sum())
+            32
         """
         depth_np = np.asarray(depth, dtype=float)
         with np.errstate(invalid="ignore"):
@@ -585,7 +560,8 @@ class Mask2D(_HorizontalMask):
             labels, _ = label(wet)
             sizes = np.bincount(labels.ravel())
             small = sizes < min_area
-            small[0] = False  # label 0 is the dry background
+            # label 0 is the dry background
+            small[0] = False
             wet = wet & ~small[labels]
         return cls.from_mask(wet, k_bottom=k_bottom)
 
@@ -614,47 +590,50 @@ class Mask3D(_HorizontalMask):
       (vertices), with a ``mode=`` choice of inversion strategy.
     * :meth:`from_dimensions` — all-ocean domain of given size.
 
-    Parameters
-    ----------
-    h : Bool[Array, "Nz Ny Nx"]
-        Wet mask at cell centres (T-points), where tracer-like quantities
-        (temperature, salinity, pressure) live.  ``True`` = wet / ocean,
-        ``False`` = dry / land.  This is the canonical mask that the
-        other staggered masks are derived from.
-    u : Bool[Array, "Nz Ny Nx"]
-        Wet mask at x-faces (the west/east boundaries of each cell), where
-        the zonal velocity ``u`` lives.  ``u[k, j, i]`` is the *east* face
-        of ``h[k, j, i]`` (positive half-step / NE convention).  Wet iff
-        *both* of the zonally adjacent cell centres at the same z-level
-        are wet.
-    v : Bool[Array, "Nz Ny Nx"]
-        Wet mask at y-faces (the south/north boundaries of each cell), where
-        the meridional velocity ``v`` lives.  ``v[k, j, i]`` is the *north*
-        face of ``h[k, j, i]``.  Wet iff *both* of the meridionally adjacent
-        cell centres at the same z-level are wet.
-    w : Bool[Array, "Nz Ny Nx"]
-        Wet mask at z-faces (the top/bottom boundaries of each cell), where
-        the vertical velocity ``w`` lives.  ``w[k, j, i]`` is the *top*
-        face of cell ``(k, j, i)`` (positive half-step convention, matching
-        ``u`` and ``v``).  Wet iff *both* of the vertically adjacent cell
-        centres at the same horizontal position are wet.  Stored at the
-        same shape as ``h`` (no extra ``Nz+1`` layer — the bottom surface
-        of the lowest interior cell is implicit in the bottom ghost shell).
-    xy_corner : Bool[Array, "Nz Ny Nx"]
-        Lenient wet mask at xy-corners (vertices), per z-level.
-        ``True`` wherever *at least one* of the four surrounding cell
-        centres at the same z-level is wet — useful for detecting any
-        ocean presence at a corner.
-    xy_corner_strict : Bool[Array, "Nz Ny Nx"]
-        Strict wet mask at xy-corners (vertices), per z-level.
-        ``True`` only where *all four* surrounding cell centres at the
-        same z-level are wet — useful for quantities (e.g. relative
-        vorticity) that require the full 4-point horizontal stencil to
-        be inside the fluid.
-    stencil_capability : StencilCapability3D
-        Directional contiguous-wet-cell counts on the h-grid (x, y, z).
-    k_bottom : Array or None
-        Optional 2-D ``[Ny, Nx]`` array of vertical sea-floor indices.
+    Args:
+        h: Wet mask at cell centres (T-points), where tracer-like quantities
+            (temperature, salinity, pressure) live, a boolean array of shape
+            [Nz, Ny, Nx]. ``True`` = wet / ocean, ``False`` = dry / land. This
+            is the canonical mask that the other staggered masks are derived
+            from.
+        u: Wet mask at x-faces (the west/east boundaries of each cell), where
+            the zonal velocity ``u`` lives, a boolean array of shape
+            [Nz, Ny, Nx]. ``u[k, j, i]`` is the *east* face of ``h[k, j, i]``
+            (positive half-step / NE convention). Wet iff *both* of the
+            zonally adjacent cell centres at the same z-level are wet.
+        v: Wet mask at y-faces (the south/north boundaries of each cell), where
+            the meridional velocity ``v`` lives, a boolean array of shape
+            [Nz, Ny, Nx]. ``v[k, j, i]`` is the *north* face of ``h[k, j, i]``.
+            Wet iff *both* of the meridionally adjacent cell centres at the
+            same z-level are wet.
+        w: Wet mask at z-faces (the top/bottom boundaries of each cell), where
+            the vertical velocity ``w`` lives, a boolean array of shape
+            [Nz, Ny, Nx]. ``w[k, j, i]`` is the *top* face of cell
+            ``(k, j, i)`` (positive half-step convention, matching ``u`` and
+            ``v``). Wet iff *both* of the vertically adjacent cell centres at
+            the same horizontal position are wet. Stored at the same shape as
+            ``h`` (no extra ``Nz+1`` layer: the bottom surface of the lowest
+            interior cell is implicit in the bottom ghost shell).
+        xy_corner: Lenient wet mask at xy-corners (vertices), per z-level, a
+            boolean array of shape [Nz, Ny, Nx]. ``True`` wherever *at least
+            one* of the four surrounding cell centres at the same z-level is
+            wet, useful for detecting any ocean presence at a corner.
+        xy_corner_strict: Strict wet mask at xy-corners (vertices), per
+            z-level, a boolean array of shape [Nz, Ny, Nx]. ``True`` only where
+            *all four* surrounding cell centres at the same z-level are wet,
+            useful for quantities (e.g. relative vorticity) that require the
+            full 4-point horizontal stencil to be inside the fluid.
+        stencil_capability: Directional contiguous-wet-cell counts on the
+            h-grid (x, y, z).
+        k_bottom: Optional 2-D array of shape [Ny, Nx] of vertical sea-floor
+            indices, or None.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import Mask3D
+        >>> mask = Mask3D.from_mask(np.ones((2, 4, 4), dtype=bool))
+        >>> int(mask.wet().sum()), int(mask.wet(at="U").sum())
+        (32, 24)
     """
 
     _counts: ClassVar[Any] = StencilCapability3D
@@ -686,18 +665,16 @@ class Mask3D(_HorizontalMask):
         This is the natural constructor for vertical-velocity fields stored at
         z-faces.
 
-        Parameters
-        ----------
-        field : array-like [Nz, Ny, Nx]
-            Float field at w-faces; ``NaN`` marks dry faces.
-        mode : {'permissive', 'conservative'}
-            See :meth:`from_u_face`.
-        k_bottom : array-like [Ny, Nx], optional
-            Sea-floor indices.  See :meth:`from_mask`.
+        Args:
+            field: Float field at w-faces, an array of shape [Nz, Ny, Nx];
+                ``NaN`` marks dry faces.
+            mode: ``'permissive'`` or ``'conservative'``. See
+                :meth:`from_u_face`.
+            k_bottom: Sea-floor indices, an array of shape [Ny, Nx]. Optional.
+                See :meth:`from_mask`.
 
-        Returns
-        -------
-        Mask3D
+        Returns:
+            A Mask3D.
         """
         return cls._from_point(field, "W", mode, k_bottom)
 
@@ -705,13 +682,12 @@ class Mask3D(_HorizontalMask):
     def from_dimensions(cls, nz: int, ny: int, nx: int) -> Mask3D:
         """Construct an all-ocean domain of given shape.
 
-        Parameters
-        ----------
-        nz, ny, nx : int
-            Total grid dimensions (including ghost cells).
+        Args:
+            nz: Total grid dimension in z, including ghost cells.
+            ny: Total grid dimension in y, including ghost cells.
+            nx: Total grid dimension in x, including ghost cells.
 
-        Returns
-        -------
-        Mask3D
+        Returns:
+            A Mask3D with every cell wet.
         """
         return cls.from_mask(np.ones((nz, ny, nx), dtype=bool))

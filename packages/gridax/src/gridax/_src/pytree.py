@@ -3,8 +3,8 @@
 The grid containers hold NumPy arrays and Python scalars and are built
 without JAX, so a NumPy-only install can describe the grid a model ran on.
 Once JAX is imported, before gridax or after it, a class of
-:func:`pytree_dataclass` is also a pytree, so a grid passes through ``jax.jit``, ``jax.vmap`` and
-``eqx.filter_jit`` like the ``eqx.Module`` it replaces.
+:func:`pytree_dataclass` is also a pytree, so a grid passes through ``jax.jit``,
+``jax.vmap`` and ``eqx.filter_jit`` like the ``eqx.Module`` it replaces.
 
 Fields declared with :func:`static_field` are pytree metadata: they must be
 hashable, they are compared by value when JAX caches a trace, and changing
@@ -29,14 +29,11 @@ def static_field(**kwargs: Any) -> Any:
 
     Use it for sizes, strings and flags that pick a code path or a shape.
 
-    Parameters
-    ----------
-    **kwargs
-        Passed to :func:`dataclasses.field`.
+    Args:
+        **kwargs: Passed to :func:`dataclasses.field`.
 
-    Returns
-    -------
-    dataclasses.Field
+    Returns:
+        The dataclass field, marked as pytree metadata.
     """
     metadata = dict(kwargs.pop("metadata", None) or {})
     metadata[_STATIC] = True
@@ -86,7 +83,8 @@ def _values_equal(a: Any, b: Any) -> bool:
         return type(a) is type(b) and a == b
     try:
         return bool(np.array_equal(np.asarray(a), np.asarray(b)))
-    except Exception:  # tracers and other values with no concrete value
+    # tracers and other values with no concrete value
+    except Exception:
         return a is b
 
 
@@ -120,25 +118,20 @@ def pytree_dataclass[T: type](cls: T) -> T:
     grids built the same way are equal. The hash uses the class and the
     scalar fields only, which keeps it consistent with equality.
 
-    Parameters
-    ----------
-    cls : type
-        The class body to decorate. Subclasses of a decorated class must be
-        decorated too.
+    Args:
+        cls: The class body to decorate. Subclasses of a decorated class must
+            be decorated too.
 
-    Returns
-    -------
-    type
+    Returns:
         The same class, now a frozen dataclass.
 
-    Examples
-    --------
-    >>> @pytree_dataclass
-    ... class Box:
-    ...     n: int = static_field()
-    ...     width: float
-    >>> Box(n=3, width=1.5)
-    Box(n=3, width=1.5)
+    Examples:
+        >>> @pytree_dataclass
+        ... class Box:
+        ...     n: int = static_field()
+        ...     width: float
+        >>> Box(n=3, width=1.5)
+        Box(n=3, width=1.5)
     """
     custom_init = "__init__" in cls.__dict__
     if (

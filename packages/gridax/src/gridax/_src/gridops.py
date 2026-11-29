@@ -82,23 +82,22 @@ class GridOps:
     It is a pytree of its grid and its mask, so it crosses ``jax.jit`` as an
     argument.
 
-    Parameters
-    ----------
-    grid : grid
-        Any grid of gridax.
-    mask : Mask1D, Mask2D or Mask3D, optional
-        The wet cells. A call may give another ``mask=``.
+    Args:
+        grid: Any grid of gridax.
+        mask: The wet cells, a Mask1D, Mask2D or Mask3D for a grid of that
+            rank. A call may give another ``mask=``.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-    >>> ops = gridax.GridOps(grid)
-    >>> y, x = np.meshgrid(grid.coords("y"), grid.coords("x"), indexing="ij")
-    >>> ops.curl(-y, x)[2].tolist()  # solid-body rotation
-    [0.0, 2.0, 2.0, 2.0, 2.0, 0.0]
-    >>> hasattr(gridax.GridOps(gridax.CartesianCGrid1D.from_interior(4, 4.0)), "curl")
-    False
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
+        >>> ops = gridax.GridOps(grid)
+        >>> y, x = np.meshgrid(grid.coords("y"), grid.coords("x"), indexing="ij")
+        >>> ops.curl(-y, x)[2].tolist()  # solid-body rotation
+        [0.0, 2.0, 2.0, 2.0, 2.0, 0.0]
+        >>> hasattr(
+        ...     gridax.GridOps(gridax.CartesianCGrid1D.from_interior(4, 4.0)), "curl"
+        ... )
+        False
     """
 
     grid: Any
