@@ -13,18 +13,22 @@ one cell along ``<axis>``:
 - ``<d>``: the spatial rank, 1, 2 or 3.
 
 The four-point corner averages ``avg_x<side>_y<side>_<d>d`` shift in both x
-and y. No function applies a metric (no division by ``dx`` or
-``R cos φ dλ``) or pads the result: the caller scales it and pads it back
+and y. No function applies a metric (no division by Δx or
+R cos φ Δλ) or pads the result: the caller scales it and pads it back
 with :func:`interior`. They are plain slicing and arithmetic, so they run on
 any array backend (NumPy, JAX, CuPy, ...); on JAX they are compatible with
 ``jax.jit``, ``jax.vmap`` and ``jax.grad``.
 
-Example
--------
->>> from gridax import diff_x_fwd_2d, interior
->>> raw = diff_x_fwd_2d(h)  # pure index arithmetic, [*batch, Ny-2, Nx-2]
->>> scaled = raw / my_custom_metric  # the caller applies the metric
->>> result = interior(scaled, h)  # pad back to [*batch, Ny, Nx]
+Examples:
+    >>> import gridax.stencils, numpy as np
+    >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+    >>> raw = gridax.stencils.diff_x_fwd_2d(h)  # pure index arithmetic, [Ny-2, Nx-2]
+    >>> raw.shape
+    (2, 3)
+    >>> scaled = raw / 2.0  # the caller applies the metric, here dx = 2
+    >>> result = gridax.stencils.interior(scaled, h)  # pad back to [Ny, Nx]
+    >>> result.shape, float(result[1, 1])
+    ((4, 5), 0.5)
 """
 
 from __future__ import annotations
@@ -46,15 +50,18 @@ def diff_x_fwd_1d(h: Float[Array, "*batch Nx"]) -> Float[Array, "*batch Nx-2"]:
 
     Δx h[i+½] = h[i+1] − h[i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nx"]
-        Field with its ghost ring on the trailing 1 axis; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 1 axis; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nx-2"]
+    Returns:
         The raw difference on the interior of all 1 spatial axis; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(5.0)  # h[i] = i
+        >>> gridax.diff_x_fwd_1d(h).tolist()
+        [1.0, 1.0, 1.0]
     """
     return h[..., 2:] - h[..., 1:-1]
 
@@ -64,15 +71,18 @@ def diff_x_bwd_1d(h: Float[Array, "*batch Nx"]) -> Float[Array, "*batch Nx-2"]:
 
     Δx h[i] = h[i+½] − h[i−½]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nx"]
-        Field with its ghost ring on the trailing 1 axis; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 1 axis; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nx-2"]
+    Returns:
         The raw difference on the interior of all 1 spatial axis; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(5.0)  # h[i] = i
+        >>> gridax.diff_x_bwd_1d(h).tolist()
+        [1.0, 1.0, 1.0]
     """
     return h[..., 1:-1] - h[..., :-2]
 
@@ -82,15 +92,18 @@ def avg_x_fwd_1d(h: Float[Array, "*batch Nx"]) -> Float[Array, "*batch Nx-2"]:
 
     h̄[i+½] = ½ (h[i] + h[i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nx"]
-        Field with its ghost ring on the trailing 1 axis; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 1 axis; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nx-2"]
+    Returns:
         The raw average on the interior of all 1 spatial axis; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(5.0)  # h[i] = i
+        >>> gridax.avg_x_fwd_1d(h).tolist()
+        [1.5, 2.5, 3.5]
     """
     return 0.5 * (h[..., 1:-1] + h[..., 2:])
 
@@ -100,15 +113,18 @@ def avg_x_bwd_1d(h: Float[Array, "*batch Nx"]) -> Float[Array, "*batch Nx-2"]:
 
     h̄[i] = ½ (h[i+½] + h[i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nx"]
-        Field with its ghost ring on the trailing 1 axis; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 1 axis; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nx-2"]
+    Returns:
         The raw average on the interior of all 1 spatial axis; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(5.0)  # h[i] = i
+        >>> gridax.avg_x_bwd_1d(h).tolist()
+        [0.5, 1.5, 2.5]
     """
     return 0.5 * (h[..., 1:-1] + h[..., :-2])
 
@@ -118,15 +134,18 @@ def diff_x_fwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 
 
     Δx h[j, i+½] = h[j, i+1] − h[j, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.diff_x_fwd_2d(h).tolist()
+        [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
     """
     return h[..., 1:-1, 2:] - h[..., 1:-1, 1:-1]
 
@@ -136,15 +155,18 @@ def diff_x_bwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 
 
     Δx h[j, i] = h[j, i+½] − h[j, i−½]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.diff_x_bwd_2d(h).tolist()
+        [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
     """
     return h[..., 1:-1, 1:-1] - h[..., 1:-1, :-2]
 
@@ -154,15 +176,18 @@ def diff_y_fwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 
 
     Δy h[j+½, i] = h[j+1, i] − h[j, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.diff_y_fwd_2d(h).tolist()
+        [[5.0, 5.0, 5.0], [5.0, 5.0, 5.0]]
     """
     return h[..., 2:, 1:-1] - h[..., 1:-1, 1:-1]
 
@@ -172,15 +197,18 @@ def diff_y_bwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 
 
     Δy h[j, i] = h[j+½, i] − h[j−½, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.diff_y_bwd_2d(h).tolist()
+        [[5.0, 5.0, 5.0], [5.0, 5.0, 5.0]]
     """
     return h[..., 1:-1, 1:-1] - h[..., :-2, 1:-1]
 
@@ -190,15 +218,18 @@ def avg_x_fwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 N
 
     h̄[j, i+½] = ½ (h[j, i] + h[j, i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_x_fwd_2d(h).tolist()
+        [[6.5, 7.5, 8.5], [11.5, 12.5, 13.5]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1] + h[..., 1:-1, 2:])
 
@@ -208,15 +239,18 @@ def avg_x_bwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 N
 
     h̄[j, i] = ½ (h[j, i+½] + h[j, i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_x_bwd_2d(h).tolist()
+        [[5.5, 6.5, 7.5], [10.5, 11.5, 12.5]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1] + h[..., 1:-1, :-2])
 
@@ -226,15 +260,18 @@ def avg_y_fwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 N
 
     h̄[j+½, i] = ½ (h[j, i] + h[j+1, i])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_y_fwd_2d(h).tolist()
+        [[8.5, 9.5, 10.5], [13.5, 14.5, 15.5]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1] + h[..., 2:, 1:-1])
 
@@ -244,15 +281,18 @@ def avg_y_bwd_2d(h: Float[Array, "*batch Ny Nx"]) -> Float[Array, "*batch Ny-2 N
 
     h̄[j, i] = ½ (h[j+½, i] + h[j−½, i])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_y_bwd_2d(h).tolist()
+        [[3.5, 4.5, 5.5], [8.5, 9.5, 10.5]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1] + h[..., :-2, 1:-1])
 
@@ -264,15 +304,18 @@ def diff_x_fwd_3d(
 
     Δx h[k, j, i+½] = h[k, j, i+1] − h[k, j, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.diff_x_fwd_3d(h).tolist()
+        [[[1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]]
     """
     return h[..., 1:-1, 1:-1, 2:] - h[..., 1:-1, 1:-1, 1:-1]
 
@@ -284,15 +327,18 @@ def diff_x_bwd_3d(
 
     Δx h[k, j, i] = h[k, j, i+½] − h[k, j, i−½]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.diff_x_bwd_3d(h).tolist()
+        [[[1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]]
     """
     return h[..., 1:-1, 1:-1, 1:-1] - h[..., 1:-1, 1:-1, :-2]
 
@@ -304,15 +350,18 @@ def diff_y_fwd_3d(
 
     Δy h[k, j+½, i] = h[k, j+1, i] − h[k, j, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.diff_y_fwd_3d(h).tolist()
+        [[[5.0, 5.0, 5.0], [5.0, 5.0, 5.0]]]
     """
     return h[..., 1:-1, 2:, 1:-1] - h[..., 1:-1, 1:-1, 1:-1]
 
@@ -324,15 +373,18 @@ def diff_y_bwd_3d(
 
     Δy h[k, j, i] = h[k, j+½, i] − h[k, j−½, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.diff_y_bwd_3d(h).tolist()
+        [[[5.0, 5.0, 5.0], [5.0, 5.0, 5.0]]]
     """
     return h[..., 1:-1, 1:-1, 1:-1] - h[..., 1:-1, :-2, 1:-1]
 
@@ -344,15 +396,18 @@ def diff_z_fwd_3d(
 
     Δz h[k+½, j, i] = h[k+1, j, i] − h[k, j, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.diff_z_fwd_3d(h).tolist()
+        [[[20.0, 20.0, 20.0], [20.0, 20.0, 20.0]]]
     """
     return h[..., 2:, 1:-1, 1:-1] - h[..., 1:-1, 1:-1, 1:-1]
 
@@ -364,15 +419,18 @@ def diff_z_bwd_3d(
 
     Δz h[k, j, i] = h[k+½, j, i] − h[k−½, j, i]
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw difference on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.diff_z_bwd_3d(h).tolist()
+        [[[20.0, 20.0, 20.0], [20.0, 20.0, 20.0]]]
     """
     return h[..., 1:-1, 1:-1, 1:-1] - h[..., :-2, 1:-1, 1:-1]
 
@@ -384,15 +442,18 @@ def avg_x_fwd_3d(
 
     h̄[k, j, i+½] = ½ (h[k, j, i] + h[k, j, i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_x_fwd_3d(h).tolist()
+        [[[26.5, 27.5, 28.5], [31.5, 32.5, 33.5]]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1, 1:-1] + h[..., 1:-1, 1:-1, 2:])
 
@@ -404,15 +465,18 @@ def avg_x_bwd_3d(
 
     h̄[k, j, i] = ½ (h[k, j, i+½] + h[k, j, i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_x_bwd_3d(h).tolist()
+        [[[25.5, 26.5, 27.5], [30.5, 31.5, 32.5]]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1, 1:-1] + h[..., 1:-1, 1:-1, :-2])
 
@@ -424,15 +488,18 @@ def avg_y_fwd_3d(
 
     h̄[k, j+½, i] = ½ (h[k, j, i] + h[k, j+1, i])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_y_fwd_3d(h).tolist()
+        [[[28.5, 29.5, 30.5], [33.5, 34.5, 35.5]]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1, 1:-1] + h[..., 1:-1, 2:, 1:-1])
 
@@ -444,15 +511,18 @@ def avg_y_bwd_3d(
 
     h̄[k, j, i] = ½ (h[k, j+½, i] + h[k, j−½, i])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_y_bwd_3d(h).tolist()
+        [[[23.5, 24.5, 25.5], [28.5, 29.5, 30.5]]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1, 1:-1] + h[..., 1:-1, :-2, 1:-1])
 
@@ -464,15 +534,18 @@ def avg_z_fwd_3d(
 
     h̄[k+½, j, i] = ½ (h[k, j, i] + h[k+1, j, i])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_z_fwd_3d(h).tolist()
+        [[[36.0, 37.0, 38.0], [41.0, 42.0, 43.0]]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1, 1:-1] + h[..., 2:, 1:-1, 1:-1])
 
@@ -484,15 +557,18 @@ def avg_z_bwd_3d(
 
     h̄[k, j, i] = ½ (h[k+½, j, i] + h[k−½, j, i])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes; no metric applied.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_z_bwd_3d(h).tolist()
+        [[[16.0, 17.0, 18.0], [21.0, 22.0, 23.0]]]
     """
     return 0.5 * (h[..., 1:-1, 1:-1, 1:-1] + h[..., :-2, 1:-1, 1:-1])
 
@@ -504,15 +580,18 @@ def avg_xfwd_yfwd_2d(
 
     h̄[j+½, i+½] = ¼ (h[j, i] + h[j, i+1] + h[j+1, i] + h[j+1, i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_xfwd_yfwd_2d(h).tolist()
+        [[9.0, 10.0, 11.0], [14.0, 15.0, 16.0]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1] + h[..., 1:-1, 2:] + h[..., 2:, 1:-1] + h[..., 2:, 2:]
@@ -526,15 +605,18 @@ def avg_xbwd_ybwd_2d(
 
     h̄[j, i] = ¼ (h[j+½, i+½] + h[j−½, i+½] + h[j+½, i−½] + h[j−½, i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_xbwd_ybwd_2d(h).tolist()
+        [[3.0, 4.0, 5.0], [8.0, 9.0, 10.0]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1] + h[..., :-2, 1:-1] + h[..., 1:-1, :-2] + h[..., :-2, :-2]
@@ -548,15 +630,18 @@ def avg_xbwd_yfwd_2d(
 
     h̄[j+½, i] = ¼ (h[j, i+½] + h[j+1, i+½] + h[j, i−½] + h[j+1, i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_xbwd_yfwd_2d(h).tolist()
+        [[8.0, 9.0, 10.0], [13.0, 14.0, 15.0]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1] + h[..., 2:, 1:-1] + h[..., 1:-1, :-2] + h[..., 2:, :-2]
@@ -570,15 +655,18 @@ def avg_xfwd_ybwd_2d(
 
     h̄[j, i+½] = ¼ (h[j+½, i] + h[j−½, i] + h[j+½, i+1] + h[j−½, i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Ny Nx"]
-        Field with its ghost ring on the trailing 2 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 2 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 2 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
+        >>> gridax.avg_xfwd_ybwd_2d(h).tolist()
+        [[4.0, 5.0, 6.0], [9.0, 10.0, 11.0]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1] + h[..., :-2, 1:-1] + h[..., 1:-1, 2:] + h[..., :-2, 2:]
@@ -592,15 +680,18 @@ def avg_xfwd_yfwd_3d(
 
     h̄[j+½, i+½] = ¼ (h[j, i] + h[j, i+1] + h[j+1, i] + h[j+1, i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_xfwd_yfwd_3d(h).tolist()
+        [[[29.0, 30.0, 31.0], [34.0, 35.0, 36.0]]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1, 1:-1]
@@ -617,15 +708,18 @@ def avg_xbwd_ybwd_3d(
 
     h̄[j, i] = ¼ (h[j+½, i+½] + h[j−½, i+½] + h[j+½, i−½] + h[j−½, i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_xbwd_ybwd_3d(h).tolist()
+        [[[23.0, 24.0, 25.0], [28.0, 29.0, 30.0]]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1, 1:-1]
@@ -642,15 +736,18 @@ def avg_xbwd_yfwd_3d(
 
     h̄[j+½, i] = ¼ (h[j, i+½] + h[j+1, i+½] + h[j, i−½] + h[j+1, i−½])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_xbwd_yfwd_3d(h).tolist()
+        [[[28.0, 29.0, 30.0], [33.0, 34.0, 35.0]]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1, 1:-1]
@@ -667,15 +764,18 @@ def avg_xfwd_ybwd_3d(
 
     h̄[j, i+½] = ¼ (h[j+½, i] + h[j−½, i] + h[j+½, i+1] + h[j−½, i+1])
 
-    Parameters
-    ----------
-    h : Float[Array, "*batch Nz Ny Nx"]
-        Field with its ghost ring on the trailing 3 axes; leading axes are batch axes.
+    Args:
+        h: Field with its ghost ring on the trailing 3 axes; leading axes are batch
+            axes.
 
-    Returns
-    -------
-    Float[Array, "*batch Nz-2 Ny-2 Nx-2"]
+    Returns:
         The raw average on the interior of all 3 spatial axes.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> h = np.arange(60.0).reshape(3, 4, 5)  # h[k, j, i] = 20 k + 5 j + i
+        >>> gridax.avg_xfwd_ybwd_3d(h).tolist()
+        [[[24.0, 25.0, 26.0], [29.0, 30.0, 31.0]]]
     """
     return 0.25 * (
         h[..., 1:-1, 1:-1, 1:-1]

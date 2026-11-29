@@ -13,7 +13,8 @@ if TYPE_CHECKING:
 else:
     Array = np.ndarray
 
-_COS_EPS = 1e-12  # guard against division by cos(lat) ≈ 0 near poles
+# guard against division by cos(lat) ≈ 0 near poles
+_COS_EPS = 1e-12
 
 
 def _metric_like(metric: Any, like: Any) -> Float[Array, "..."]:
@@ -25,16 +26,11 @@ def _metric_like(metric: Any, like: Any) -> Float[Array, "..."]:
     takes the field's dtype and namespace instead. An integer ``like``
     leaves the metric's dtype alone.
 
-    Parameters
-    ----------
-    metric : array
-        A grid metric, e.g. ``grid.spacing("x")``.
-    like : array
-        The field the metric scales.
+    Args:
+        metric: A grid metric, e.g. ``grid.spacing("x")``.
+        like: The field the metric scales.
 
-    Returns
-    -------
-    array
+    Returns:
         ``metric`` as an array of ``like``'s namespace and floating dtype.
     """
     xp = namespace_of(metric, like)
@@ -57,18 +53,12 @@ def _safe_div_cos(
 
     Returns NaN where ``|cos_val| < eps`` instead of Inf.
 
-    Parameters
-    ----------
-    numerator : array
-        Numerator of the division.
-    cos_val : array
-        cos(latitude) values; near-zero values trigger the pole guard.
-    scale : float or array
-        Additional scale factor in the denominator.
+    Args:
+        numerator: Numerator of the division.
+        cos_val: cos(latitude) values; near-zero values trigger the pole guard.
+        scale: Additional scale factor in the denominator.
 
-    Returns
-    -------
-    array
+    Returns:
         Result with NaN at pole-adjacent points.
     """
     xp = namespace_of(numerator, cos_val)
@@ -88,7 +78,7 @@ def _spherical_d2_lon(
 ) -> Float[Array, "Ny-2 Nx-2"]:
     """Zonal second-derivative term of the spherical Laplacian, interior only.
 
-    d²h/dx²[j, i] = 1/(R² cos²φ) · (h[j, i+1] − 2h[j, i] + h[j, i−1]) / dlon²
+    ∂²h/∂λ²[j, i] = 1/(R² cos²φ) · (h[j, i+1] − 2h[j, i] + h[j, i−1]) / Δλ²
 
     ``c``, ``e`` and ``w`` are the centre, east and west views of ``h`` (see
     `_Neighbours2D`); the arithmetic is that of
@@ -110,10 +100,10 @@ def _spherical_laplacian_merid(
 ) -> Float[Array, "Ny-2 Nx-2"]:
     """Meridional term of the spherical Laplacian, interior only.
 
-    1/(R² cosφ) · d/dφ(cosφ · dh/dφ), with
+    1/(R² cosφ) ∂/∂φ(cosφ ∂h/∂φ), with
 
-    dh_N[j, i] = (h[j+1, i] − h[j, i]) / dlat   (north V-face of cell j)
-    dh_S[j, i] = (h[j, i] − h[j−1, i]) / dlat   (south V-face of cell j)
+    dh_N[j, i] = (h[j+1, i] − h[j, i]) / Δφ   (north V-face of cell j)
+    dh_S[j, i] = (h[j, i] − h[j−1, i]) / Δφ   (south V-face of cell j)
 
     ``c``, ``n`` and ``s`` are the centre, north and south views of ``h``;
     ``cos_N`` and ``cos_S`` are cos(lat) at the north and south V-faces,
@@ -166,7 +156,7 @@ def _sanitize(
 
     field[..., j, i] = field[..., j, i]  on the ghost ring (BC-owned)
     field[..., j, i] = field[..., j, i] if wet[j, i] else 0
-                                         for 1 <= j <= Ny-2, 1 <= i <= Nx-2
+                                         for 1 ≤ j ≤ Ny−2, 1 ≤ i ≤ Nx−2
     """
     xp = namespace_of(wet, field)
     if wet is None:

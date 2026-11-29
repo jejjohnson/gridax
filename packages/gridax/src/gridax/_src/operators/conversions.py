@@ -29,7 +29,19 @@ __all__ = ["LossyConversionWarning", "collocate", "stagger"]
 
 
 class LossyConversionWarning(UserWarning):
-    """A conversion that averages, so the way back does not give the field again."""
+    """A conversion that averages, so the way back does not give the field again.
+
+    Examples:
+        >>> import warnings, gridax, numpy as np
+        >>> grid = gridax.CartesianAGrid1D.from_interior(4, 4.0)
+        >>> with warnings.catch_warnings(record=True) as caught:
+        ...     warnings.simplefilter("always")
+        ...     _ = gridax.stagger(
+        ...         np.arange(4.0), grid, dst="U", bc=gridax.BC.no_flux("x")
+        ...     )
+        >>> caught[0].category.__name__
+        'LossyConversionWarning'
+    """
 
 
 def _warn(what: str) -> None:
@@ -53,54 +65,42 @@ def stagger(
 
     ``T`` to ``T`` moves the values to the interior and fills the ghost ring
     from ``bc``: nothing is lost. To another point, the values are then
-    interpolated, ``u[j, i+1/2] = (f[j, i] + f[j, i+1]) / 2`` with the default
+    interpolated, ``u[j, i+½] = ½ (f[j, i] + f[j, i+1])`` with the default
     scheme, on the walls and on the ring too, from as many ghost layers of
     ``f`` as the scheme reads. The ring holds these interpolated values; the
     condition of the new field, such as no flow through a wall, is for
     `fill_ghosts` to write.
 
-    There and back, U to T to U, is the filter ``1/4 (1, 2, 1)`` with
+    There and back, U to T to U, is the filter ``¼ (1, 2, 1)`` with
     ``Centred(2)``, whose response ``cos²(kΔx/2)`` removes the shortest wave.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        A field on the collocated grid.
-    grid : CartesianAGrid* or SphericalAGrid2D
-        The collocated grid; its axes increase.
-    dst : str or Stagger
-        The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
-    bc : BC
-        The condition of ``f`` on the faces. Faces of a periodic axis of the
-        grid need none; any other face normal to the move does.
-    scheme : Scheme, default Centred(2)
-        ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
+    Args:
+        f: A `CField` or an array on the collocated grid, at T.
+        grid: The collocated grid; its axes increase.
+        dst: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        bc: A `BC`: the condition of ``f`` on the faces. Faces of a periodic axis of the
+            grid need none; any other face normal to the move does.
+        scheme: ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *cgrid"]
+    Returns:
         The field at ``dst``, with its ghost ring.
 
-    Raises
-    ------
-    TypeError
-        If the grid is not collocated, or the scheme is nonlinear or upwinded.
-    ValueError
-        If there is no such move, a face has no condition, or an axis of the
-        grid decreases.
+    Raises:
+        TypeError: If the grid is not collocated, or the scheme is nonlinear or
+            upwinded.
+        ValueError: If there is no such move, a face has no condition, or an axis of the
+            grid decreases.
 
-    Warns
-    -----
-    LossyConversionWarning
-        Unless ``dst`` is ``"T"``; once per trace under ``jit``.
+    Warns:
+        LossyConversionWarning
+            Unless ``dst`` is ``"T"``; once per trace under ``jit``.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianAGrid1D.from_interior(4, 4.0)
-    >>> flat = gridax.BC.no_flux("x")
-    >>> gridax.stagger(np.arange(4.0), grid, dst="T", bc=flat).tolist()
-    [0.0, 0.0, 1.0, 2.0, 3.0, 3.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianAGrid1D.from_interior(4, 4.0)
+        >>> flat = gridax.BC.no_flux("x")
+        >>> gridax.stagger(np.arange(4.0), grid, dst="T", bc=flat).tolist()
+        [0.0, 0.0, 1.0, 2.0, 3.0, 3.0]
     """
     if not getattr(grid, "_collocated", False):
         raise TypeError(
@@ -131,47 +131,35 @@ def collocate(
 ) -> Float[Array, "..."]:
     """A field of a C-grid, on its collocated grid (``grid.collocated()``).
 
-    The values are interpolated to T, ``f[j, i] = (u[j, i-1/2] + u[j, i+1/2])
-    / 2`` with the default scheme, and the ghost ring is dropped. A field at T
+    The values are interpolated to T, ``f[j, i] = ½ (u[j, i−½] + u[j, i+½])``
+    with the default scheme, and the ghost ring is dropped. A field at T
     only loses its ring.
 
-    Parameters
-    ----------
-    f : CField or Float[Array, "*batch *grid"]
-        A field at ``src``, with its ghost ring.
-    grid : grid
-        A C-grid.
-    src : str or Stagger
-        The point of the field. A `CField` has its own.
-    scheme : Scheme, default Centred(2)
-        ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
-    bc : BC, optional
-        The condition of ``f``, for a scheme that reads more than the ring, as
-        in `interpolate`.
+    Args:
+        f: A `CField` or an array at ``src``, with its ghost ring.
+        grid: A C-grid.
+        src: None, or the point of the field. A `CField` has its own.
+        scheme: ``Centred(order)`` or ``Biased(order, side)`` of `gridax.schemes`.
+        bc: None, or a `BC`: the condition of ``f``, for a scheme that reads more than
+            the ring, as in `interpolate`.
 
-    Returns
-    -------
-    CField or Float[Array, "*batch *agrid"]
+    Returns:
         The field at T, without a ghost ring.
 
-    Raises
-    ------
-    TypeError
-        If the grid is collocated, or the scheme is nonlinear or upwinded.
-    ValueError
-        If there is no such move, or the point of a plain array is not given.
+    Raises:
+        TypeError: If the grid is collocated, or the scheme is nonlinear or upwinded.
+        ValueError: If there is no such move, or the point of a plain array is not
+            given.
 
-    Warns
-    -----
-    LossyConversionWarning
-        Unless ``src`` is ``"T"``; once per trace under ``jit``.
+    Warns:
+        LossyConversionWarning
+            Unless ``src`` is ``"T"``; once per trace under ``jit``.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
-    >>> gridax.collocate(np.arange(6.0), grid, src="T").tolist()
-    [1.0, 2.0, 3.0, 4.0]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
+        >>> gridax.collocate(np.arange(6.0), grid, src="T").tolist()
+        [1.0, 2.0, 3.0, 4.0]
     """
     if getattr(grid, "_collocated", False):
         raise TypeError(f"collocate: {type(grid).__name__} is collocated already")

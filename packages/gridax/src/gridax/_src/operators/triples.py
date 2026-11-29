@@ -82,10 +82,8 @@ PAIRS: Mapping[tuple[str, ...], Mapping[tuple[str, str], Stencil]] = {
 def point_name(point: str | Stagger | None) -> str:
     """The name of a point given by name or by stagger.
 
-    Raises
-    ------
-    ValueError
-        If the stagger has no name, or no point is given.
+    Raises:
+        ValueError: If the stagger has no name, or no point is given.
     """
     if isinstance(point, str):
         return point
@@ -102,10 +100,8 @@ def choose[K: tuple[str, ...]](
 ) -> Stencil:
     """The stencil of a move, or an error that lists the moves there are.
 
-    Raises
-    ------
-    ValueError
-        If the table has no such move.
+    Raises:
+        ValueError: If the table has no such move.
     """
     if key in table:
         return table[key]
