@@ -26,17 +26,17 @@ def _first(q0: Array) -> Array:
 
 
 def _upwind2_left(qm: Array, q0: Array) -> Array:
-    # q[i+1/2] = 3/2 q[i] - 1/2 q[i-1]
+    # q[i+½] = 3/2 q[i] - ½ q[i-1]
     return 1.5 * q0 - 0.5 * qm
 
 
 def _upwind2_right(qp: Array, qpp: Array) -> Array:
-    # q[i+1/2] = 3/2 q[i+1] - 1/2 q[i+2]
+    # q[i+½] = 3/2 q[i+1] - ½ q[i+2]
     return 1.5 * qp - 0.5 * qpp
 
 
 def _centred(q0: Array, qp: Array) -> Array:
-    # q[i+1/2] = 1/2 (q[i] + q[i+1]), for either sign of the velocity
+    # q[i+½] = ½ (q[i] + q[i+1]), for either sign of the velocity
     return 0.5 * (q0 + qp)
 
 
@@ -64,22 +64,19 @@ class Centred(Scheme):
     and of point values (``"point"``, what ``difference`` and ``interpolate``
     take) differ from order 4 on:
 
-        order 2            q[i+1/2] = (q[i] + q[i+1]) / 2
-        order 4, "point"   q[i+1/2] = (-q[i-1] + 9 q[i] + 9 q[i+1] - q[i+2]) / 16
-        order 4, "cell"    q[i+1/2] = (-q[i-1] + 7 q[i] + 7 q[i+1] - q[i+2]) / 12
+        order 2            q[i+½] = (q[i] + q[i+1]) / 2
+        order 4, "point"   q[i+½] = (−q[i−1] + 9 q[i] + 9 q[i+1] − q[i+2]) / 16
+        order 4, "cell"    q[i+½] = (−q[i−1] + 7 q[i] + 7 q[i+1] − q[i+2]) / 12
 
-    Parameters
-    ----------
-    order : int, default 2
-        The formal order, even.
-    data : {"point", "cell"}, optional
-        What the values are. ``None`` leaves it to the operation.
+    Args:
+        order: The formal order, even. Default 2.
+        data: What the values are, ``"point"`` or ``"cell"``. ``None``, the
+            default, leaves it to the operation.
 
-    Examples
-    --------
-    >>> from gridax.schemes import Centred
-    >>> Centred(4, data="point")
-    Centred(order=4, data='point') # (-1, 9, 9, -1)/16
+    Examples:
+        >>> from gridax.schemes import Centred
+        >>> Centred(4, data="point")
+        Centred(order=4, data='point') # (-1, 9, 9, -1)/16
     """
 
     order: int = 2
@@ -142,22 +139,18 @@ class Biased(Scheme):
     other if their number is odd, and two more if it is even, as
     :class:`Upwind` has on the upwind side.
 
-    Parameters
-    ----------
-    order : int, default 2
-        The formal order, at least 1.
-    side : {"left", "right"}
-        The side with more points, required.
-    data : {"point", "cell"}, optional
-        What the values are. ``None`` leaves it to the operation.
+    Args:
+        order: The formal order, at least 1. Default 2.
+        side: The side with more points, ``"left"`` or ``"right"``; required.
+        data: What the values are, ``"point"`` or ``"cell"``. ``None``, the
+            default, leaves it to the operation.
 
-    Examples
-    --------
-    >>> from gridax.schemes import Biased
-    >>> [str(c) for c in Biased(2, "right").weights(derivative=1, staggered=False)]
-    ['-3/2', '2', '-1/2']
-    >>> Biased(3, side="left", data="cell")
-    Biased(order=3, side='left', data='cell') # (-1, 5, 2)/6
+    Examples:
+        >>> from gridax.schemes import Biased
+        >>> [str(c) for c in Biased(2, "right").weights(derivative=1, staggered=False)]
+        ['-3/2', '2', '-1/2']
+        >>> Biased(3, side="left", data="cell")
+        Biased(order=3, side='left', data='cell') # (-1, 5, 2)/6
     """
 
     order: int = 2
@@ -211,18 +204,15 @@ class Upwind(Scheme):
     and WENO-5 have on smooth data. Near a wall the stencil narrows, down to
     the upwind cell. ``order=2`` is not one of the family and is kept for
     compatibility only; do not use it in new code. It reads the upwind cell
-    and the one behind it, ``3/2 q[i] - 1/2 q[i-1]``, and is dispersive.
+    and the one behind it, ``3/2 q[i] − ½ q[i−1]``, and is dispersive.
 
-    Parameters
-    ----------
-    order : int, default 1
-        The formal order: odd, or 2.
+    Args:
+        order: The formal order: odd, or 2. Default 1.
 
-    Examples
-    --------
-    >>> from gridax.schemes import Upwind
-    >>> Upwind(3)
-    Upwind(order=3) # (-1, 5, 2)/6
+    Examples:
+        >>> from gridax.schemes import Upwind
+        >>> Upwind(3)
+        Upwind(order=3) # (-1, 5, 2)/6
     """
 
     order: int = 1

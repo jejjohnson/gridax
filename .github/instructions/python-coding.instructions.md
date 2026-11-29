@@ -40,29 +40,32 @@ already depends on (see "Boundaries" in `AGENTS.md`).
 ## Documentation
 
 - Module-level docstrings explaining purpose
-- Function/method docstrings for all public APIs (NumPy style)
+- Function/method docstrings for all public APIs (Google style)
 - Inline comments explaining *why*, not *what*
 - Scientific algorithms should include Unicode equations in docstrings (e.g. `# σ² = Σ(xᵢ − μ)² / N`)
-- Public classes and functions should include an `Examples` section (doctests are not collected, so run each example by hand)
+- Public classes and functions include an `Examples:` section; `packages/gridax/tests/test_docstring_examples.py` runs them as doctests
 
 ## finitevolX-Specific Standards
 
-### NumPy-Style Docstrings
+### Google-Style Docstrings
 ```python
 def east_difference(h: Float[Array, "Nx"], grid: CartesianCGrid1D) -> Float[Array, "Nx"]:
     """Forward difference in x: T-point -> U-point.
 
-    dh_dx[i+1/2] = (h[i+1] - h[i]) / dx
+    δₓh[i+½] = (h[i+1] − h[i]) / Δx
 
-    Parameters
-    ----------
-    h : Float[Array, "Nx"]
-        Scalar field at T-points.
+    Args:
+        h: The scalar h at T-points.
+        grid: The grid, which gives Δx.
 
-    Returns
-    -------
-    Float[Array, "Nx"]
-        Forward x-difference at U-points, same shape as input.
+    Returns:
+        The forward x-difference at U-points, same shape as ``h``.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid1D.from_interior(4, 4.0)
+        >>> east_difference(np.zeros(grid.shape), grid).shape
+        (6,)
     """
 ```
 
@@ -75,7 +78,7 @@ def east_difference(h: Float[Array, "Nx"], grid: CartesianCGrid1D) -> Float[Arra
 ### Stencil Comments
 Every stencil operation must include the half-index formula:
 ```python
-# dh_dx[j, i+1/2] = (h[j, i+1] - h[j, i]) / dx
+# δₓh[j, i+½] = (h[j, i+1] - h[j, i]) / Δx
 out = interior((h[1:-1, 2:] - h[1:-1, 1:-1]) / dx, h)
 ```
 

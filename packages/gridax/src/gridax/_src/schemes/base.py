@@ -2,8 +2,8 @@
 
 A scheme is the list of its tiers, widest first. Each tier is one Layer 1
 face-value reconstruction and its mirror: for flow towards ``+axis`` the face
-``i + 1/2`` reads the cells ``i + lo … i + hi`` (the upwind cell is ``i``), and
-for flow towards ``-axis`` it reads ``i + 1 - hi … i + 1 - lo`` (the upwind
+``i + ½`` reads the cells ``i + lo … i + hi`` (the upwind cell is ``i``), and
+for flow towards ``-axis`` it reads ``i + 1 − hi … i + 1 − lo`` (the upwind
 cell is ``i + 1``). :func:`~gridax.advection.reconstruct` gives each face the
 widest tier that fits in the array and, with a mask, on wet cells.
 
@@ -37,21 +37,26 @@ __all__ = ["Scheme", "Tier"]
 class Tier:
     """One stencil width of a scheme, as a face-value reconstruction.
 
-    Attributes
-    ----------
-    lo, hi : int
-        For flow towards ``+axis`` the face ``i + 1/2`` reads cells
-        ``i + lo … i + hi``; for flow towards ``-axis`` it reads
-        ``i + 1 - hi … i + 1 - lo``.
-    left : Callable
-        ``hi - lo + 1`` cell values, in order → the face value, for flow
-        towards ``+axis``; for either sign if the scheme is not upwinded.
-    right : Callable
-        The mirror, for flow towards ``-axis``; not called if the scheme is
-        not upwinded.
-    mirrored : bool, default False
-        ``right(*cells)`` is ``left(*reversed(cells))`` up to rounding, so the
-        faces of both signs may be computed by one call of ``left``.
+    Attributes:
+        lo: For flow towards ``+axis`` the face ``i + ½`` reads cells
+            ``i + lo … i + hi``; for flow towards ``-axis`` it reads
+            ``i + 1 − hi … i + 1 − lo``.
+        hi: The upper end of the same range; see ``lo``.
+        left: ``hi − lo + 1`` cell values, in order → the face value, for flow
+            towards ``+axis``; for either sign if the scheme is not upwinded.
+        right: The mirror, for flow towards ``-axis``; not called if the scheme
+            is not upwinded.
+        mirrored: Whether ``right(*cells)`` is ``left(*reversed(cells))`` up to
+            rounding, so the faces of both signs may be computed by one call of
+            ``left``. Default ``False``.
+
+    Examples:
+        >>> from gridax.schemes import Centred
+        >>> tier = Centred(4).tiers()[0]
+        >>> tier.lo, tier.hi
+        (-1, 2)
+        >>> tier.halo, tier.size
+        (2, 6)
     """
 
     lo: int
@@ -77,6 +82,15 @@ class Scheme(abc.ABC):
     The schemes are :class:`Centred`, :class:`Biased`, :class:`Upwind`,
     :class:`WENO` and :class:`TVD`. Each defines ``order``, its formal order,
     and :meth:`tiers`; everything else is derived from those.
+
+    Examples:
+        >>> from gridax.schemes import Centred, Scheme
+        >>> isinstance(Centred(4), Scheme)
+        True
+        >>> Centred(4).footprint(staggered=True)
+        (-1, 2)
+        >>> Centred(4).halo(staggered=True)
+        2
     """
 
     #: the formal order of accuracy
@@ -101,24 +115,19 @@ class Scheme(abc.ABC):
     ) -> tuple[int, ...] | tuple[float, ...]:
         """The offsets of the values read, in grid steps from the output.
 
-        Parameters
-        ----------
-        derivative : int, default 1
-            The derivative order; 0 is an interpolation.
-        staggered : bool
-            Whether the output sits half a cell from its inputs (T to U) or
-            on one of them (T to T, on a collocated grid).
+        Args:
+            derivative: The derivative order, 1 by default; 0 is an
+                interpolation.
+            staggered: Whether the output sits half a cell from its inputs (T to
+                U) or on one of them (T to T, on a collocated grid).
 
-        Returns
-        -------
-        tuple
-            Half-integers if ``staggered``, integers if not, ascending. For
-            an upwinded scheme, those for flow towards ``+axis``.
+        Returns:
+            Half-integers if ``staggered``, integers if not, ascending. For an
+            upwinded scheme, those for flow towards ``+axis``.
 
-        Raises
-        ------
-        TypeError
-            If the scheme is upwinded, and the output is not a face value.
+        Raises:
+            TypeError: If the scheme is upwinded, and the output is not a face
+                value.
         """
         tier = self.tiers()[0]
         self._faces_only(derivative, staggered)
@@ -127,30 +136,25 @@ class Scheme(abc.ABC):
     def footprint(self, *, staggered: bool) -> tuple[int, int]:
         """The first and the last cell read around the output.
 
-        Relative to the cell ``i`` of the face ``i + 1/2`` if ``staggered``,
+        Relative to the cell ``i`` of the face ``i + ½`` if ``staggered``,
         and to the output itself if not. An upwinded scheme reads a stencil or
         its mirror, and the footprint holds both. On a collocated grid it is
         the footprint of a first derivative.
 
-        Parameters
-        ----------
-        staggered : bool
-            Whether the output sits half a cell from its inputs.
+        Args:
+            staggered: Whether the output sits half a cell from its inputs.
 
-        Returns
-        -------
-        tuple of int
-            ``(lo, hi)``.
+        Returns:
+            The pair ``(lo, hi)`` of ints.
 
-        Examples
-        --------
-        >>> from gridax.schemes import WENO, Centred
-        >>> Centred(4).footprint(staggered=True)
-        (-1, 2)
-        >>> WENO(5).footprint(staggered=True)
-        (-2, 3)
-        >>> Centred(4).footprint(staggered=False)
-        (-2, 2)
+        Examples:
+            >>> from gridax.schemes import WENO, Centred
+            >>> Centred(4).footprint(staggered=True)
+            (-1, 2)
+            >>> WENO(5).footprint(staggered=True)
+            (-2, 3)
+            >>> Centred(4).footprint(staggered=False)
+            (-2, 2)
         """
         if not staggered:
             offsets = self.offsets(staggered=False)
@@ -160,13 +164,12 @@ class Scheme(abc.ABC):
         return (min(lo, 1 - hi), max(hi, 1 - lo)) if self.upwinded else (lo, hi)
 
     def halo(self, *, staggered: bool) -> int:
-        """The ghost cells the widest stencil needs, ``max(-lo, hi)`` of the footprint.
+        """The ghost cells the widest stencil needs, max(−lo, hi) of the footprint.
 
-        Examples
-        --------
-        >>> from gridax.schemes import Centred
-        >>> Centred(2).halo(staggered=True), Centred(4).halo(staggered=True)
-        (1, 2)
+        Examples:
+            >>> from gridax.schemes import Centred
+            >>> Centred(2).halo(staggered=True), Centred(4).halo(staggered=True)
+            (1, 2)
         """
         lo, hi = self.footprint(staggered=staggered)
         return max(-lo, hi)
@@ -179,31 +182,23 @@ class Scheme(abc.ABC):
         ``"cell"``; :class:`Upwind` and :class:`WENO` read cell averages. For
         WENO they are the weights its smooth limit has.
 
-        Parameters
-        ----------
-        derivative : int
-            The derivative order; 0 is an interpolation.
-        staggered : bool
-            Whether the output sits half a cell from its inputs.
+        Args:
+            derivative: The derivative order; 0 is an interpolation.
+            staggered: Whether the output sits half a cell from its inputs.
 
-        Returns
-        -------
-        tuple of Fraction
+        Returns:
             The weights, in the order of :meth:`offsets`.
 
-        Raises
-        ------
-        TypeError
-            If the scheme has no such stencil: an upwinded one only has
-            face values, and TVD has no linear weights.
+        Raises:
+            TypeError: If the scheme has no such stencil: an upwinded one only
+                has face values, and TVD has no linear weights.
 
-        Examples
-        --------
-        >>> from gridax.schemes import Centred, Upwind
-        >>> [str(c) for c in Centred(4).weights(derivative=1, staggered=True)]
-        ['1/24', '-9/8', '9/8', '-1/24']
-        >>> [str(c) for c in Upwind(3).weights(derivative=0, staggered=True)]
-        ['-1/6', '5/6', '1/3']
+        Examples:
+            >>> from gridax.schemes import Centred, Upwind
+            >>> [str(c) for c in Centred(4).weights(derivative=1, staggered=True)]
+            ['1/24', '-9/8', '9/8', '-1/24']
+            >>> [str(c) for c in Upwind(3).weights(derivative=0, staggered=True)]
+            ['-1/6', '5/6', '1/3']
         """
         offsets = self.offsets(derivative=derivative, staggered=staggered)
         return _exact_coeffs(offsets, derivative, self._data or "point")
@@ -217,24 +212,20 @@ class Scheme(abc.ABC):
         collocated grid that is periodic on every axis has no edge. For a model
         to warn at setup: it reads the values of the mask.
 
-        Parameters
-        ----------
-        grid : CGrid or collocated grid
-            The grid.
-        mask : Mask1D, Mask2D or Mask3D, optional
-            The wet cells; not traced.
+        Args:
+            grid: The grid, a ``CGrid`` or a collocated grid.
+            mask: The wet cells, a ``Mask1D``, ``Mask2D`` or ``Mask3D``; not
+                traced.
 
-        Returns
-        -------
-        bool
+        Returns:
+            ``True`` if the widest stencil does not fit everywhere on ``grid``.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> from gridax.schemes import Centred
-        >>> grid = gridax.CartesianCGrid2D.from_interior(8, 6, 1.0, 1.0)
-        >>> Centred(2).degrades_on(grid), Centred(4).degrades_on(grid)
-        (False, True)
+        Examples:
+            >>> import gridax
+            >>> from gridax.schemes import Centred
+            >>> grid = gridax.CartesianCGrid2D.from_interior(8, 6, 1.0, 1.0)
+            >>> Centred(2).degrades_on(grid), Centred(4).degrades_on(grid)
+            (False, True)
         """
         if mask is not None:
             from gridax._src.schemes.adaptive import reads_dry
@@ -284,7 +275,7 @@ def _named(weights: tuple[Fraction, ...]) -> str:
 
 
 def weighted(coeffs: tuple[float, ...]) -> Callable[..., Array]:
-    """The kernel ``sum_k c_k q_k`` of given weights."""
+    """The kernel ∑ₖ cₖ qₖ of given weights."""
 
     def kernel(*values: Array) -> Array:
         total = coeffs[0] * values[0]

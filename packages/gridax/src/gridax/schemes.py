@@ -17,7 +17,7 @@ not fit: at the edges of the array and next to dry points.
 
 Everything here imports without JAX.
 
-Example:
+Examples:
     >>> from gridax.schemes import WENO, Centred
     >>> Centred(4, data="point")
     Centred(order=4, data='point') # (-1, 9, 9, -1)/16

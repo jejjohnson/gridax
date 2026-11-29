@@ -124,8 +124,8 @@ order); review what they cannot see.
 - New names: imported and listed in `gridax.__all__` in their logical
   group (or in the sorted `gridax.solvers.__all__`), a `::: gridax.<Name>` entry on the `docs/api/` page,
   `docs/capabilities.md` regenerated.
-- NumPy-style docstrings with the formula, shapes and an `Examples` section
-  that actually runs (doctests are not collected, so run it).
+- Google-style docstrings with the formula in Unicode and an `Examples:`
+  section, which `packages/gridax/tests/test_docstring_examples.py` runs.
 - A new theory page or notebook is in the `toc` of `docs/myst.yml`, and `make docs` passes (it fails on MyST errors and any broken link) with no new MyST warnings in its log.
 
 ### 8. Tests

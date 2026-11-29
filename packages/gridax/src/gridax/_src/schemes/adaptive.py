@@ -27,36 +27,32 @@ class Adaptive(Scheme):
     shift a stencil inwards at an edge, the fluxes narrow it, and both narrow
     it next to dry points. ``Adaptive`` says it instead.
 
-    Parameters
-    ----------
-    scheme : Scheme
-        Any of `gridax.schemes`.
-    edges : {"narrow", "bias", "extend", "periodic", "none"}, optional
-        At the edges of the array: the widest narrower stencil that fits; as
-        many points, shifted inwards; the same stencil, with what is outside
-        filled from the operation's ``bc=``, or wrapped around; or zero (NaN on
-        a collocated grid) where it does not fit. ``None`` leaves it to the
-        operation: ``"extend"`` if it has a ``bc=``.
-    mask : {"narrow", "bias", "fill", "none"}, optional
-        Next to dry points, for an operation with a mask: the widest narrower
-        stencil on wet points; a stencil of the same order shifted onto wet
-        points if one fits, else a narrower one; the same stencil, with the dry points behind
-        the coast filled from ``bc=``; or the same stencil, reading what the
-        dry points hold. ``None`` leaves it to the operation.
+    Args:
+        scheme: Any of ``gridax.schemes``.
+        edges: At the edges of the array, one of ``"narrow"``, ``"bias"``,
+            ``"extend"``, ``"periodic"`` or ``"none"``: the widest narrower
+            stencil that fits; as many points, shifted inwards; the same
+            stencil, with what is outside filled from the operation's ``bc=``,
+            or wrapped around; or zero (NaN on a collocated grid) where it does
+            not fit. ``None``, the default, leaves it to the operation:
+            ``"extend"`` if it has a ``bc=``.
+        mask: Next to dry points, for an operation with a mask, one of
+            ``"narrow"``, ``"bias"``, ``"fill"`` or ``"none"``: the widest
+            narrower stencil on wet points; a stencil of the same order shifted
+            onto wet points if one fits, else a narrower one; the same stencil,
+            with the dry points behind the coast filled from ``bc=``; or the
+            same stencil, reading what the dry points hold. ``None``, the
+            default, leaves it to the operation.
 
-    Raises
-    ------
-    TypeError
-        If ``scheme`` is not a scheme, or is an ``Adaptive``.
-    ValueError
-        If a policy is unknown, or is ``"bias"`` for an upwinded scheme, which
-        would then read downwind cells.
+    Raises:
+        TypeError: If ``scheme`` is not a scheme, or is an ``Adaptive``.
+        ValueError: If a policy is unknown, or is ``"bias"`` for an upwinded
+            scheme, which would then read downwind cells.
 
-    Examples
-    --------
-    >>> from gridax.schemes import Adaptive, Centred
-    >>> Adaptive(Centred(4), edges="periodic", mask="narrow")
-    Adaptive(Centred(order=4), edges='periodic', mask='narrow')
+    Examples:
+        >>> from gridax.schemes import Adaptive, Centred
+        >>> Adaptive(Centred(4), edges="periodic", mask="narrow")
+        Adaptive(Centred(order=4), edges='periodic', mask='narrow')
     """
 
     scheme: Scheme
@@ -127,10 +123,8 @@ def policies(
 ) -> tuple[Scheme, Edges, Dry]:
     """The scheme without its policies, and the policies, given the defaults.
 
-    Raises
-    ------
-    ValueError
-        If a policy needs ``bc``, or none uses it.
+    Raises:
+        ValueError: If a policy needs ``bc``, or none uses it.
     """
     at_edges: Edges | None = None
     at_coasts: Dry | None = None

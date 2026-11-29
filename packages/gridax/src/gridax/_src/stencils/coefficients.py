@@ -8,27 +8,24 @@ result sits on an input point) use integer offsets; staggered stencils (the
 result sits half a cell from every input, as on the faces of a C-grid) use
 half-integer offsets.
 
-Offset rules, for derivative order :math:`n` and accuracy :math:`p`, as
-finitediffx's for the collocated methods:
+Offset rules, for derivative order n and accuracy p, as finitediffx's for the
+collocated methods:
 
-- a *forward* stencil uses the offsets :math:`0, 1, \\dots, n + p - 1`;
-- a *backward* stencil mirrors it, :math:`-(n + p - 1), \\dots, 0`;
-- a *central* stencil uses the :math:`K` integers around 0, with :math:`K` the
-  smallest odd number at least :math:`n + p` (so ``accuracy=1`` is the
-  second-order three-point stencil, as in ``numpy.gradient``);
-- a *staggered* stencil uses the :math:`K` half-integers
-  :math:`\\pm\\frac12, \\pm\\frac32, \\dots, \\pm\\frac{K - 1}{2}`, with :math:`K` the
-  smallest even number at least :math:`n + p`. It has order :math:`K` for
-  :math:`n = 0` (an average) and :math:`n = 1`, and :math:`K = 2` gives the
-  C-grid stencils: :math:`(-1, 1)` for ``diff_*`` and :math:`(\\frac12, \\frac12)`
-  for ``avg_*``.
+- a *forward* stencil uses the offsets 0, 1, …, n + p − 1;
+- a *backward* stencil mirrors it, −(n + p − 1), …, 0;
+- a *central* stencil uses the K integers around 0, with K the smallest odd
+  number at least n + p (so ``accuracy=1`` is the second-order three-point
+  stencil, as in ``numpy.gradient``);
+- a *staggered* stencil uses the K half-integers ±½, ±3/2, …, ±(K − 1)/2, with
+  K the smallest even number at least n + p. It has order K for n = 0 (an
+  average) and n = 1, and K = 2 gives the C-grid stencils: (−1, 1) for
+  ``diff_*`` and (½, ½) for ``avg_*``.
 
-The coefficients :math:`c_k` of offsets :math:`s_k` solve the Taylor
-conditions :math:`\\sum_k c_k s_k^m = n!\\,\\delta_{mn}` for
-:math:`m = 0, \\dots, K - 1`, in exact rational arithmetic, and each is rounded
-once to float64.
+The coefficients cₖ of offsets sₖ solve the Taylor conditions
+∑ₖ cₖ sₖᵐ = n! δ_mn for m = 0, …, K − 1, in exact rational arithmetic, and
+each is rounded once to float64.
 
-Example:
+Examples:
     >>> difference_offsets(derivative=1, accuracy=1, method="central")
     (-1, 0, 1)
     >>> difference_coeffs((-1, 0, 1), derivative=1)
@@ -84,48 +81,40 @@ def difference_offsets(
 ) -> tuple[int, ...] | tuple[float, ...]:
     """The offsets of one stencil, in units of the grid step.
 
-    Parameters
-    ----------
-    derivative : int
-        The derivative order: at least 1, or 0 (an average onto
-        the faces) for ``method="staggered"``.
-    accuracy : int
-        The accuracy order, at least 1. A central or staggered
-        stencil gets the order its symmetry gives for free on top (see
-        the module docstring).
-    method : Method
-        ``"central"``, ``"forward"``, ``"backward"`` or
-        ``"staggered"``.
-    bias : Bias
-        For ``method="staggered"`` only. ``"centred"`` takes the
-        smallest even number of half-integers at least ``n + p``;
-        ``"left"`` takes the smallest odd number, with one more on the
-        left, and ``"right"`` mirrors it. The biased sets are the upwind
-        reconstructions of advection: ``left`` for flow towards ``+x``.
+    Args:
+        derivative: The derivative order n: at least 1, or 0 (an average
+            onto the faces) for ``method="staggered"``.
+        accuracy: The accuracy order p, at least 1. A central or staggered
+            stencil gets the order its symmetry gives for free on top (see
+            the module docstring).
+        method: ``"central"``, ``"forward"``, ``"backward"`` or
+            ``"staggered"``.
+        bias: For ``method="staggered"`` only. ``"centred"`` takes the
+            smallest even number of half-integers at least n + p;
+            ``"left"`` takes the smallest odd number, with one more on the
+            left, and ``"right"`` mirrors it. The biased sets are the upwind
+            reconstructions of advection: ``left`` for flow towards +x.
 
-    Returns
-    -------
-    tuple[int, ...] | tuple[float, ...]
+    Returns:
         The offsets, ascending: integers for the collocated methods,
         half-integers (as floats, exact in binary) for ``"staggered"``.
 
-    Raises
-    ------
-    ValueError
-        An order out of range, or an unknown method.
+    Raises:
+        ValueError: An order out of range, or an unknown method.
 
-    Examples
-    --------
-    >>> difference_offsets(derivative=1, accuracy=2, method="forward")
-    (0, 1, 2)
-    >>> difference_offsets(derivative=2, accuracy=1, method="central")
-    (-1, 0, 1)
-    >>> difference_offsets(derivative=1, accuracy=3, method="staggered")
-    (-1.5, -0.5, 0.5, 1.5)
-    >>> difference_offsets(derivative=0, accuracy=1, method="staggered")
-    (-0.5, 0.5)
-    >>> difference_offsets(derivative=0, accuracy=5, method="staggered", bias="left")
-    (-2.5, -1.5, -0.5, 0.5, 1.5)
+    Examples:
+        >>> difference_offsets(derivative=1, accuracy=2, method="forward")
+        (0, 1, 2)
+        >>> difference_offsets(derivative=2, accuracy=1, method="central")
+        (-1, 0, 1)
+        >>> difference_offsets(derivative=1, accuracy=3, method="staggered")
+        (-1.5, -0.5, 0.5, 1.5)
+        >>> difference_offsets(derivative=0, accuracy=1, method="staggered")
+        (-0.5, 0.5)
+        >>> difference_offsets(
+        ...     derivative=0, accuracy=5, method="staggered", bias="left"
+        ... )
+        (-2.5, -1.5, -0.5, 0.5, 1.5)
     """
     if accuracy < 1:
         raise ValueError(f"accuracy must be at least 1; got {accuracy}")
@@ -165,56 +154,44 @@ def difference_coeffs(
 ) -> tuple[float, ...]:
     r"""The coefficients of a stencil on ``offsets``, exact, from the Taylor conditions.
 
-    Solves :math:`\sum_k c_k \mu_m(s_k) = n!\,\delta_{mn}` for
-    :math:`m = 0, \dots, K - 1` in rational arithmetic (every float offset
-    converts to a fraction exactly) and rounds each coefficient once to the
-    nearest float64, so :math:`\frac{1}{12}` is the float nearest 1/12. The
-    moment :math:`\mu_m(s)` is what sample :math:`s` sees of :math:`x^m`:
-    :math:`s^m` for point values, and the cell average
-    :math:`((s + \frac12)^{m+1} - (s - \frac12)^{m+1}) / (m + 1)` for cell
-    averages. The two agree for two samples and differ from three on.
+    Solves ∑ₖ cₖ μ_m(sₖ) = n! δ_mn for m = 0, …, K − 1 in rational arithmetic
+    (every float offset converts to a fraction exactly) and rounds each
+    coefficient once to the nearest float64, so 1/12 is the float nearest
+    1/12. The moment μ_m(s) is what sample s sees of xᵐ: sᵐ for point values,
+    and the cell average ((s + ½)ᵐ⁺¹ − (s − ½)ᵐ⁺¹) / (m + 1) for cell averages.
+    The two agree for two samples and differ from three on.
 
-    Parameters
-    ----------
-    offsets : tuple[int | float, ...]
-        The stencil's offsets in units of the step, distinct:
-        integers for a collocated stencil, half-integers for a staggered
-        one, or any other floats.
-    derivative : int
-        The derivative order, at least 0; ``derivative=0`` gives
-        interpolation weights. Fewer than ``derivative + 1`` offsets
-        cannot resolve it.
-    data : Data
-        ``"point"`` (the default): the samples are point values, as
-        for differences and interpolation on a C-grid. ``"cell"``: they
-        are cell averages over unit cells centred on the offsets, as a
-        finite-volume tracer carries; ``derivative=0`` is then the
-        reconstruction of a point value (a face value, for advection).
+    Args:
+        offsets: The stencil's offsets sₖ in units of the step, distinct:
+            integers for a collocated stencil, half-integers for a staggered
+            one, or any other floats.
+        derivative: The derivative order n, at least 0; ``derivative=0``
+            gives interpolation weights. Fewer than ``derivative + 1`` offsets
+            cannot resolve it.
+        data: ``"point"`` (the default): the samples are point values, as
+            for differences and interpolation on a C-grid. ``"cell"``: they
+            are cell averages over unit cells centred on the offsets, as a
+            finite-volume tracer carries; ``derivative=0`` is then the
+            reconstruction of a point value (a face value, for advection).
 
-    Returns
-    -------
-    tuple[float, ...]
-        One coefficient per offset; :math:`f^{(n)}(x) \approx h^{-n} \sum_k
-        c_k f(x + s_k h)`.
+    Returns:
+        One coefficient per offset, so that f⁽ⁿ⁾(x) ≈ h⁻ⁿ ∑ₖ cₖ f(x + sₖ h).
 
-    Raises
-    ------
-    ValueError
-        A negative derivative, repeated offsets, or too few
-        offsets for the derivative.
+    Raises:
+        ValueError: A negative derivative, repeated offsets, or too few
+            offsets for the derivative.
 
-    Examples
-    --------
-    >>> difference_coeffs((-1, 0, 1), derivative=2)
-    (1.0, -2.0, 1.0)
-    >>> difference_coeffs((0, 1, 2), derivative=1)
-    (-1.5, 2.0, -0.5)
-    >>> [c * 24 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 1)]
-    [1.0, -27.0, 27.0, -1.0]
-    >>> [c * 16 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0)]
-    [-1.0, 9.0, 9.0, -1.0]
-    >>> [c * 12 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0, data="cell")]
-    [-1.0, 7.0, 7.0, -1.0]
+    Examples:
+        >>> difference_coeffs((-1, 0, 1), derivative=2)
+        (1.0, -2.0, 1.0)
+        >>> difference_coeffs((0, 1, 2), derivative=1)
+        (-1.5, 2.0, -0.5)
+        >>> [c * 24 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 1)]
+        [1.0, -27.0, 27.0, -1.0]
+        >>> [c * 16 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0)]
+        [-1.0, 9.0, 9.0, -1.0]
+        >>> [c * 12 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0, data="cell")]
+        [-1.0, 7.0, 7.0, -1.0]
     """
     return tuple(float(c) for c in _exact_coeffs(tuple(offsets), derivative, data))
 
@@ -237,7 +214,7 @@ def _exact_coeffs(
         raise ValueError(f"offsets must be distinct; got {offsets}")
     if data not in ("point", "cell"):
         raise ValueError(f"data must be 'point' or 'cell'; got {data!r}")
-    # V[m][k] = μ_m(s_k): the transposed Vandermonde matrix for point values
+    # V[m][k] = μ_m(sₖ): the transposed Vandermonde matrix for point values
     matrix = [[_moment(s, m, data) for s in points] for m in range(n)]
     rhs = [
         Fraction(math.factorial(derivative)) if m == derivative else Fraction(0)
@@ -278,38 +255,29 @@ def weno_stencils(
 ) -> tuple[tuple[float, ...], tuple[tuple[float, ...], ...]]:
     """The full stencil of WENO of ``order`` and its sub-stencils, as offsets.
 
-    WENO of order :math:`2r - 1` reconstructs the face value at offset 0 from
-    the :math:`2r - 1` cell averages of the biased stencil, by blending the
-    :math:`r` sub-stencils of :math:`r` consecutive cells that it holds. The
-    sub-stencils are listed from the left, as ``gridax``'s ``weno_*``
-    functions take them.
+    WENO of order 2r − 1 reconstructs the face value at offset 0 from the
+    2r − 1 cell averages of the biased stencil, by blending the r sub-stencils
+    of r consecutive cells that it holds. The sub-stencils are listed from the
+    left, as ``gridax``'s ``weno_*`` functions take them.
 
-    Parameters
-    ----------
-    order : int
-        The order :math:`2r - 1`: 3, 5, 7, 9, …
-    bias : Literal['left', 'right']
-        ``"left"`` (flow towards ``+x``: the upwind cell is at
-        :math:`-\\frac12`) or ``"right"`` (flow towards ``-x``).
+    Args:
+        order: The order 2r − 1: 3, 5, 7, 9, …
+        bias: ``"left"`` (flow towards +x: the upwind cell is at −½) or
+            ``"right"`` (flow towards −x).
 
-    Returns
-    -------
-    tuple[tuple[float, ...], tuple[tuple[float, ...], ...]]
-        ``(full, subs)``: the :math:`2r - 1` offsets of the full stencil, and
-        the :math:`r` sub-stencils, each :math:`r` offsets.
+    Returns:
+        ``(full, subs)``: the 2r − 1 offsets of the full stencil, and the r
+        sub-stencils, each r offsets.
 
-    Raises
-    ------
-    ValueError
-        An even order, or one below 3.
+    Raises:
+        ValueError: An even order, or one below 3.
 
-    Examples
-    --------
-    >>> full, subs = weno_stencils(5)
-    >>> full
-    (-2.5, -1.5, -0.5, 0.5, 1.5)
-    >>> subs
-    ((-2.5, -1.5, -0.5), (-1.5, -0.5, 0.5), (-0.5, 0.5, 1.5))
+    Examples:
+        >>> full, subs = weno_stencils(5)
+        >>> full
+        (-2.5, -1.5, -0.5, 0.5, 1.5)
+        >>> subs
+        ((-2.5, -1.5, -0.5), (-1.5, -0.5, 0.5), (-0.5, 0.5, 1.5))
     """
     if order < 3 or order % 2 == 0:
         raise ValueError(f"the WENO order must be odd and at least 3; got {order}")
@@ -327,36 +295,27 @@ def optimal_weights(
 ) -> tuple[float, ...]:
     r"""The linear (optimal) weights that blend sub-stencils into the full one.
 
-    With :math:`\hat c^{(k)}` the cell-average reconstruction coefficients of
-    sub-stencil :math:`k` padded with zeros onto ``offsets``, and :math:`c`
-    those of ``offsets`` itself, the weights solve
-    :math:`\sum_k g_k \hat c^{(k)} = c` exactly. They are the weights WENO
-    falls back to where the data are smooth.
+    With ĉ⁽ᵏ⁾ the cell-average reconstruction coefficients of sub-stencil k
+    padded with zeros onto ``offsets``, and c those of ``offsets`` itself, the
+    weights solve ∑ₖ gₖ ĉ⁽ᵏ⁾ = c exactly. They are the weights WENO falls back
+    to where the data are smooth.
 
-    Parameters
-    ----------
-    offsets : tuple[float, ...]
-        The full stencil's offsets.
-    sub_offsets : tuple[tuple[float, ...], ...]
-        The sub-stencils, each a subset of ``offsets``.
+    Args:
+        offsets: The full stencil's offsets.
+        sub_offsets: The sub-stencils, each a subset of ``offsets``.
 
-    Returns
-    -------
-    tuple[float, ...]
+    Returns:
         One weight per sub-stencil, each the float nearest the exact value.
 
-    Raises
-    ------
-    ValueError
-        A sub-stencil outside ``offsets``, or sub-stencils that
-        cannot reproduce the full stencil.
+    Raises:
+        ValueError: A sub-stencil outside ``offsets``, or sub-stencils that
+            cannot reproduce the full stencil.
 
-    Examples
-    --------
-    >>> optimal_weights(*weno_stencils(5))
-    (0.1, 0.6, 0.3)
-    >>> [w * 35 for w in optimal_weights(*weno_stencils(7))]
-    [1.0, 12.0, 18.0, 4.0]
+    Examples:
+        >>> optimal_weights(*weno_stencils(5))
+        (0.1, 0.6, 0.3)
+        >>> [w * 35 for w in optimal_weights(*weno_stencils(7))]
+        [1.0, 12.0, 18.0, 4.0]
     """
     full = _exact_coeffs(tuple(offsets), 0, "cell")
     columns = []
@@ -384,43 +343,32 @@ def smoothness_matrix(
 ) -> tuple[tuple[float, ...], ...]:
     r"""The Jiang–Shu smoothness indicator of one sub-stencil, as a matrix.
 
-    With :math:`p` the polynomial of degree :math:`r - 1` whose averages over
-    the :math:`r` unit cells of ``sub_offsets`` are the data :math:`\bar q`,
+    With p the polynomial of degree r − 1 whose averages over the r unit cells
+    of ``sub_offsets`` are the data q̄, the indicator is
 
-    .. math::
+        β = ∑_{l=1}^{r−1} ∫_{c−½}^{c+½} (dˡp/dxˡ)² dx = q̄ᵀ B q̄,
 
-        \beta = \sum_{l=1}^{r-1} \int_{c - 1/2}^{c + 1/2}
-        \left(\frac{d^l p}{dx^l}\right)^2 dx = \bar q^\top B \bar q,
+    with c the centre of the cell being reconstructed (the grid step is 1, so
+    the factors h²ˡ⁻¹ drop out). The coefficients of p are linear in q̄, so
+    B is a symmetric rational matrix, computed exactly.
 
-    with :math:`c` the centre of the cell being reconstructed (the grid step
-    is 1, so the factors :math:`h^{2l-1}` drop out). :math:`p`'s coefficients
-    are linear in :math:`\bar q`, so :math:`B` is a symmetric rational matrix,
-    computed exactly.
+    Args:
+        sub_offsets: The r cell offsets of the sub-stencil.
+        cell: The centre of the cell the indicator is measured on: −½ (the
+            default) for a left-biased reconstruction at the face 0, +½ for a
+            right-biased one.
 
-    Parameters
-    ----------
-    sub_offsets : tuple[float, ...]
-        The :math:`r` cell offsets of the sub-stencil.
-    cell : float
-        The centre of the cell the indicator is measured on:
-        :math:`-\frac12` (the default) for a left-biased reconstruction
-        at the face 0, :math:`+\frac12` for a right-biased one.
+    Returns:
+        B, r rows of r floats, each the float nearest the exact value.
 
-    Returns
-    -------
-    tuple[tuple[float, ...], ...]
-        :math:`B`, ``r`` rows of ``r`` floats, each the float nearest the
-        exact value.
-
-    Examples
-    --------
-    >>> full, subs = weno_stencils(3)
-    >>> smoothness_matrix(subs[0])  # beta = (q0 - qm)^2
-    ((1.0, -1.0), (-1.0, 1.0))
-    >>> _, (first, *_) = weno_stencils(7)
-    >>> top_row, *_ = smoothness_matrix(first)
-    >>> top_row[0] * 240
-    547.0
+    Examples:
+        >>> full, subs = weno_stencils(3)
+        >>> smoothness_matrix(subs[0])  # beta = (q0 - qm)²
+        ((1.0, -1.0), (-1.0, 1.0))
+        >>> _, (first, *_) = weno_stencils(7)
+        >>> top_row, *_ = smoothness_matrix(first)
+        >>> top_row[0] * 240
+        547.0
     """
     points = [Fraction(s) for s in sub_offsets]
     r = len(points)
@@ -461,40 +409,32 @@ def nonuniform_coeffs(dz: Any, derivative: int = 1) -> Any:
     r"""Stencil coefficients for points at arbitrary distances, on any backend.
 
     The non-uniform form of :func:`difference_coeffs`: for each point, the
-    weights :math:`c_k` with :math:`f^{(n)}(z) \approx \sum_k c_k f(z + \delta_k)`
-    solve the Taylor conditions :math:`\sum_k c_k \delta_k^m / m! = \delta_{mn}`
-    for :math:`m = 0, \dots, K - 1`, so the stencil is exact for polynomials of
-    degree :math:`K - 1`. Each row is solved in units of its own widest
-    distance, which keeps the system well conditioned for coordinates in
-    metres or pascals. Written on the array namespace, so traced distances
-    (a ``TimeAxis`` under ``jax.jit``) work too.
+    weights cₖ with f⁽ⁿ⁾(z) ≈ ∑ₖ cₖ f(z + δₖ) solve the Taylor conditions
+    ∑ₖ cₖ δₖᵐ / m! = δ_mn for m = 0, …, K − 1, so the stencil is exact for
+    polynomials of degree K − 1. Each row is solved in units of its own widest
+    distance, which keeps the system well conditioned for coordinates in metres
+    or pascals. Written on the array namespace, so traced distances (a
+    ``TimeAxis`` under ``jax.jit``) work too.
 
-    Parameters
-    ----------
-    dz : Any
-        ``(..., K)`` signed distances :math:`\delta_k` from each point to
-        its stencil's points; one of them is ``0``.
-    derivative : int
-        The derivative order :math:`n`, below ``K``.
+    Args:
+        dz: ``(..., K)`` signed distances δₖ from each point to its stencil's
+            points; one of them is 0.
+        derivative: The derivative order n, below K.
 
-    Returns
-    -------
-    Any
-        ``(..., K)`` coefficients, in units of ``dz`` to the power ``-n``.
+    Returns:
+        ``(..., K)`` coefficients, in units of ``dz`` to the power −n.
 
-    Raises
-    ------
-    ValueError
-        Too few points for the derivative.
+    Raises:
+        ValueError: Too few points for the derivative.
 
-    Examples
-    --------
-    >>> nonuniform_coeffs(np.array([-1.0, 0.0, 1.0]))  # the uniform stencil
-    array([-0.5,  0. ,  0.5])
-    >>> # uneven levels at 0, 1 and 3 m: still exact for a quadratic
-    >>> c = nonuniform_coeffs(np.array([-1.0, 0.0, 2.0]), derivative=2)
-    >>> float(c @ np.array([-1.0, 0.0, 2.0]) ** 2)
-    2.0
+    Examples:
+        >>> import numpy as np
+        >>> nonuniform_coeffs(np.array([-1.0, 0.0, 1.0]))  # the uniform stencil
+        array([-0.5,  0. ,  0.5])
+        >>> # uneven offsets of -1, 0 and 2 m: still exact for a quadratic
+        >>> c = nonuniform_coeffs(np.array([-1.0, 0.0, 2.0]), derivative=2)
+        >>> float(c @ np.array([-1.0, 0.0, 2.0]) ** 2)
+        2.0
     """
 
     xp = namespace_of(dz)
@@ -506,7 +446,7 @@ def nonuniform_coeffs(dz: Any, derivative: int = 1) -> Any:
         )
     scale = xp.max(xp.abs(dz), axis=-1, keepdims=True)
     unit = dz / scale
-    # A[..., m, k] = δ_k^m / m!, in units of the row's widest distance
+    # A[..., m, k] = δₖ^m / m!, in units of the row's widest distance
     powers = xp.stack([unit**m / math.factorial(m) for m in range(n_points)], axis=-2)
     rhs = xp.zeros((*dz.shape[:-1], n_points), dtype=unit.dtype)
     rhs = xp.where(xp.arange(n_points) == derivative, 1.0, rhs)
