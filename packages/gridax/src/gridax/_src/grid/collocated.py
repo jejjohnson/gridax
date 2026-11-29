@@ -89,22 +89,17 @@ class _Collocated:
         x = getattr(self, f"_{axis}")
         xp = namespace_of(x)
         gaps = x[1:] - x[:-1]
-        # Δ_i = (x_{i+1} - x_{i-1}) / 2, and the one gap next to an end
+        # Δ_i = (x[i+1] - x[i-1]) / 2, and the one gap next to an end
         return xp.concat([gaps[:1], 0.5 * (gaps[1:] + gaps[:-1]), gaps[-1:]])
 
     def coords(self, axis: str, *, at: str | Stagger = "T") -> Float[Array, "N"]:
         """The coordinate of each point along ``axis``.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            ``"T"``, the only point of a collocated grid.
+        Args:
+            axis: One of ``grid.axes``.
+            at: ``"T"``, the only point of a collocated grid.
 
-        Returns
-        -------
-        Float[Array, "N"]
+        Returns:
             Radians along the axes of a spherical grid.
         """
         self._size(axis)
@@ -114,25 +109,19 @@ class _Collocated:
     def spacing(self, axis: str, *, at: str | Stagger = "T") -> Float[Array, "..."]:
         """The signed grid spacing along ``axis``.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            ``"T"``, the only point of a collocated grid.
+        Args:
+            axis: One of ``grid.axes``.
+            at: ``"T"``, the only point of a collocated grid.
 
-        Returns
-        -------
-        Float[Array, "..."]
+        Returns:
             0-d on a uniform axis. On an irregular one, the distance between
             the faces of each cell, shaped to broadcast against a field.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> grid = gridax.CartesianAGrid1D.from_coords(x=[0.0, 1.0, 3.0, 6.0])
-        >>> grid.spacing("x").tolist()
-        [1.0, 1.5, 2.5, 3.0]
+        Examples:
+            >>> import gridax
+            >>> grid = gridax.CartesianAGrid1D.from_coords(x=[0.0, 1.0, 3.0, 6.0])
+            >>> grid.spacing("x").tolist()
+            [1.0, 1.5, 2.5, 3.0]
         """
         self._size(axis)
         self._check_point(at)
@@ -146,14 +135,10 @@ class _Collocated:
     def area(self, *, at: str | Stagger = "T") -> Float[Array, "..."]:
         """The horizontal area of each cell, ``[Ny, Nx]`` (its length in 1-D).
 
-        Parameters
-        ----------
-        at : str
-            ``"T"``, the only point of a collocated grid.
+        Args:
+            at: ``"T"``, the only point of a collocated grid.
 
-        Returns
-        -------
-        Float[Array, "..."]
+        Returns:
             Positive, whatever the direction of the axes.
         """
         self._check_point(at)
@@ -176,28 +161,23 @@ class _Collocated:
         One ghost ring more on every side. The faces sit halfway between the
         points, and a ghost point is the mirror of the first one about the wall.
 
-        Returns
-        -------
-        CartesianCGrid*, SphericalCGrid2D or StretchedCGrid*
-            Stretched if a Cartesian axis is irregular.
+        Returns:
+            A Cartesian or spherical C-grid, or a stretched one if a Cartesian axis is
+            irregular.
 
-        Raises
-        ------
-        ValueError
-            If an axis decreases: flip it, and the fields along it, first (a
-            flux through a face of a C-grid is positive along the axis).
-        NotImplementedError
-            If an axis of a spherical grid is irregular.
+        Raises:
+            ValueError: If an axis decreases: flip it, and the fields along it, first (a
+                flux through a face of a C-grid is positive along the axis).
+            NotImplementedError: If an axis of a spherical grid is irregular.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> grid = gridax.CartesianAGrid1D.from_coords(x=[0.0, 1.0, 3.0])
-        >>> cgrid = grid.staggered()
-        >>> cgrid.coords("x").tolist(), cgrid.coords("x", at="U").tolist()
-        ([-1.0, 0.0, 1.0, 3.0, 5.0], [-0.5, 0.5, 2.0, 4.0, 6.0])
-        >>> cgrid.collocated() == grid
-        True
+        Examples:
+            >>> import gridax
+            >>> grid = gridax.CartesianAGrid1D.from_coords(x=[0.0, 1.0, 3.0])
+            >>> cgrid = grid.staggered()
+            >>> cgrid.coords("x").tolist(), cgrid.coords("x", at="U").tolist()
+            ([-1.0, 0.0, 1.0, 3.0, 5.0], [-0.5, 0.5, 2.0, 4.0, 6.0])
+            >>> cgrid.collocated() == grid
+            True
         """
         for axis in self.axes:
             if _decreases(getattr(self, f"_{axis}")):
@@ -233,7 +213,8 @@ def _decreases(x: Any) -> bool:
     """Whether concrete coordinates decrease; a traced one is taken to increase."""
     try:
         return bool(x[1] < x[0]) if x.shape[0] > 1 else False
-    except Exception:  # a tracer has no truth value
+    # a tracer has no truth value
+    except Exception:
         return False
 
 
@@ -252,16 +233,16 @@ def _length(step: Any, n: int) -> Any:
 class CollocatedGrid1D:
     """1-D collocated topology: ``Nx`` points, no ghost ring.
 
-    Parameters
-    ----------
-    Nx : int
-        Number of points in x.
-    axes : tuple of str
-        The names of the array axes (static).
-    ghost : int
-        Width of the ghost ring: 0 (static).
-    periodic : tuple of str
-        The axes that wrap (static).
+    Args:
+        Nx: Number of points in x.
+        axes: The names of the array axes (static).
+        ghost: Width of the ghost ring: 0 (static).
+        periodic: The axes that wrap (static).
+
+    Examples:
+        >>> import gridax
+        >>> gridax.CollocatedGrid1D(Nx=4).shape
+        (4,)
     """
 
     Nx: int = static_field()
@@ -279,16 +260,17 @@ class CollocatedGrid1D:
 class CollocatedGrid2D:
     """2-D collocated topology: ``[Ny, Nx]`` points, no ghost ring.
 
-    Parameters
-    ----------
-    Nx, Ny : int
-        Number of points in x and y.
-    axes : tuple of str
-        The names of the array axes, in array order (static).
-    ghost : int
-        Width of the ghost ring: 0 (static).
-    periodic : tuple of str
-        The axes that wrap (static).
+    Args:
+        Nx: Number of points in x and y.
+        Ny: Number of points in x and y.
+        axes: The names of the array axes, in array order (static).
+        ghost: Width of the ghost ring: 0 (static).
+        periodic: The axes that wrap (static).
+
+    Examples:
+        >>> import gridax
+        >>> gridax.CollocatedGrid2D(Nx=3, Ny=2).shape
+        (2, 3)
     """
 
     Nx: int = static_field()
@@ -307,16 +289,18 @@ class CollocatedGrid2D:
 class CollocatedGrid3D:
     """3-D collocated topology: ``[Nz, Ny, Nx]`` points, no ghost ring.
 
-    Parameters
-    ----------
-    Nx, Ny, Nz : int
-        Number of points in x, y and z.
-    axes : tuple of str
-        The names of the array axes, in array order (static).
-    ghost : int
-        Width of the ghost ring: 0 (static).
-    periodic : tuple of str
-        The axes that wrap (static).
+    Args:
+        Nx: Number of points in x, y and z.
+        Ny: Number of points in x, y and z.
+        Nz: Number of points in x, y and z.
+        axes: The names of the array axes, in array order (static).
+        ghost: Width of the ghost ring: 0 (static).
+        periodic: The axes that wrap (static).
+
+    Examples:
+        >>> import gridax
+        >>> gridax.CollocatedGrid3D(Nx=3, Ny=2, Nz=4).shape
+        (4, 2, 3)
     """
 
     Nx: int = static_field()
@@ -369,7 +353,7 @@ def _affine_axes(
             " along the rows and the columns"
         )
     ny, nx = shape
-    # x = a (i + 1/2) + c, y = e (j + 1/2) + f
+    # x = a (i+½) + c, y = e (j+½) + f
     return _uniform(nx, a, c + 0.5 * a), _uniform(ny, e, f + 0.5 * e)
 
 
@@ -380,11 +364,10 @@ class CartesianAGrid1D(_Collocated, CollocatedGrid1D):
     Build one with :meth:`from_interior` (uniform) or :meth:`from_coords`
     (any spacing).
 
-    Examples
-    --------
-    >>> import gridax
-    >>> gridax.CartesianAGrid1D.from_interior(4, 2.0).coords("x").tolist()
-    [0.0, 0.5, 1.0, 1.5]
+    Examples:
+        >>> import gridax
+        >>> gridax.CartesianAGrid1D.from_interior(4, 2.0).coords("x").tolist()
+        [0.0, 0.5, 1.0, 1.5]
     """
 
     _x: Float[Array, "Nx"]
@@ -400,22 +383,16 @@ class CartesianAGrid1D(_Collocated, CollocatedGrid1D):
     def from_interior(
         cls, nx: int, Lx: float, *, x0: float = 0.0, periodic: Sequence[str] = ()
     ) -> CartesianAGrid1D:
-        """A uniform grid, ``x_i = x0 + i Lx / nx``.
+        """A uniform grid, ``xᵢ = x0 + i Lx/nx``.
 
-        Parameters
-        ----------
-        nx : int
-            Number of points.
-        Lx : float
-            Length of the domain.
-        x0 : float
-            Coordinate of the first point.
-        periodic : sequence of str
-            The axes that wrap.
+        Args:
+            nx: Number of points.
+            Lx: Length of the domain.
+            x0: Coordinate of the first point.
+            periodic: The axes that wrap.
 
-        Returns
-        -------
-        CartesianAGrid1D
+        Returns:
+            The uniform grid.
         """
         axes = _fields(x=_uniform(nx, Lx / nx, x0))
         return cls(**axes, periodic=tuple(periodic))
@@ -424,14 +401,11 @@ class CartesianAGrid1D(_Collocated, CollocatedGrid1D):
     def from_coords(cls, x: Any) -> CartesianAGrid1D:
         """A grid on given coordinates, one per point.
 
-        Parameters
-        ----------
-        x : array-like [Nx]
-            Strictly increasing or decreasing.
+        Args:
+            x: Strictly increasing or decreasing.
 
-        Returns
-        -------
-        CartesianAGrid1D
+        Returns:
+            The grid on the given coordinates.
         """
         return cls(**_fields(x=_irregular(x)))
 
@@ -443,15 +417,15 @@ class CartesianAGrid2D(_Collocated, CollocatedGrid2D):
     Build one with :meth:`from_interior` (uniform), :meth:`from_affine` (a
     raster's transform) or :meth:`from_coords` (any spacing per axis).
 
-    Examples
-    --------
-    >>> import gridax
-    >>> t = (30.0, 0.0, 600.0, 0.0, -30.0, 900.0)  # a raster, north up
-    >>> grid = gridax.CartesianAGrid2D.from_affine(t, shape=(2, 3))
-    >>> grid.coords("x").tolist(), grid.coords("y").tolist()
-    ([615.0, 645.0, 675.0], [885.0, 855.0])
-    >>> float(grid.spacing("y")), float(grid.area()[0, 0])
-    (-30.0, 900.0)
+    Examples:
+        >>> import gridax
+        >>> # a raster, north up
+        >>> t = (30.0, 0.0, 600.0, 0.0, -30.0, 900.0)
+        >>> grid = gridax.CartesianAGrid2D.from_affine(t, shape=(2, 3))
+        >>> grid.coords("x").tolist(), grid.coords("y").tolist()
+        ([615.0, 645.0, 675.0], [885.0, 855.0])
+        >>> float(grid.spacing("y")), float(grid.area()[0, 0])
+        (-30.0, 900.0)
     """
 
     _x: Float[Array, "Nx"]
@@ -477,24 +451,21 @@ class CartesianAGrid2D(_Collocated, CollocatedGrid2D):
         y0: float = 0.0,
         periodic: Sequence[str] = (),
     ) -> CartesianAGrid2D:
-        """A uniform grid, ``x_i = x0 + i Lx / nx`` and the same along y.
+        """A uniform grid, ``xᵢ = x0 + i Lx/nx`` and the same along y.
 
         The arguments are in the order of ``CartesianCGrid2D.from_interior``.
 
-        Parameters
-        ----------
-        nx, ny : int
-            Number of points.
-        Lx, Ly : float
-            Lengths of the domain.
-        x0, y0 : float
-            Coordinates of the first point.
-        periodic : sequence of str
-            The axes that wrap.
+        Args:
+            nx: Number of points.
+            ny: Number of points.
+            Lx: Lengths of the domain.
+            Ly: Lengths of the domain.
+            x0: Coordinates of the first point.
+            y0: Coordinates of the first point.
+            periodic: The axes that wrap.
 
-        Returns
-        -------
-        CartesianAGrid2D
+        Returns:
+            The uniform grid.
         """
         axes = _fields(x=_uniform(nx, Lx / nx, x0), y=_uniform(ny, Ly / ny, y0))
         return cls(**axes, periodic=tuple(periodic))
@@ -505,24 +476,18 @@ class CartesianAGrid2D(_Collocated, CollocatedGrid2D):
     ) -> CartesianAGrid2D:
         """The cell centres of an affine transform ``(a, b, c, d, e, f)``.
 
-        ``x = a (i + 1/2) + c`` and ``y = e (j + 1/2) + f``, for column ``i``
+        ``x = a (i+½) + c`` and ``y = e (j+½) + f``, for column ``i``
         and row ``j``.
 
-        Parameters
-        ----------
-        transform : sequence of float
-            The first six numbers of the transform, with ``b = d = 0``.
-        shape : tuple of int
-            ``(Ny, Nx)``.
+        Args:
+            transform: The first six numbers of the transform, with ``b = d = 0``.
+            shape: ``(Ny, Nx)``.
 
-        Returns
-        -------
-        CartesianAGrid2D
+        Returns:
+            The grid of the cell centres of the transform.
 
-        Raises
-        ------
-        ValueError
-            If the transform is rotated.
+        Raises:
+            ValueError: If the transform is rotated.
         """
         x, y = _affine_axes(transform, shape)
         return cls(**_fields(x=x, y=y))
@@ -531,14 +496,12 @@ class CartesianAGrid2D(_Collocated, CollocatedGrid2D):
     def from_coords(cls, *, y: Any, x: Any) -> CartesianAGrid2D:
         """A grid on given coordinates along each axis.
 
-        Parameters
-        ----------
-        y, x : array-like [Ny], [Nx]
-            Strictly increasing or decreasing.
+        Args:
+            y: Strictly increasing or decreasing.
+            x: Strictly increasing or decreasing.
 
-        Returns
-        -------
-        CartesianAGrid2D
+        Returns:
+            The grid on the given coordinates.
         """
         return cls(**_fields(x=_irregular(x), y=_irregular(y)))
 
@@ -549,6 +512,14 @@ class CartesianAGrid3D(_Collocated, CollocatedGrid3D):
 
     Build one with :meth:`from_interior` (uniform) or :meth:`from_coords`
     (any spacing per axis, such as vertical levels).
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianAGrid3D.from_interior(2, 2, 4, 1.0, 1.0, 2.0)
+        >>> grid.shape
+        (4, 2, 2)
+        >>> grid.coords("z").tolist()
+        [0.0, 0.5, 1.0, 1.5]
     """
 
     _x: Float[Array, "Nx"]
@@ -579,22 +550,22 @@ class CartesianAGrid3D(_Collocated, CollocatedGrid3D):
         z0: float = 0.0,
         periodic: Sequence[str] = (),
     ) -> CartesianAGrid3D:
-        """A uniform grid, ``x_i = x0 + i Lx / nx`` and the same along y and z.
+        """A uniform grid, ``xᵢ = x0 + i Lx/nx`` and the same along y and z.
 
-        Parameters
-        ----------
-        nx, ny, nz : int
-            Number of points.
-        Lx, Ly, Lz : float
-            Lengths of the domain.
-        x0, y0, z0 : float
-            Coordinates of the first point.
-        periodic : sequence of str
-            The axes that wrap.
+        Args:
+            nx: Number of points.
+            ny: Number of points.
+            nz: Number of points.
+            Lx: Lengths of the domain.
+            Ly: Lengths of the domain.
+            Lz: Lengths of the domain.
+            x0: Coordinates of the first point.
+            y0: Coordinates of the first point.
+            z0: Coordinates of the first point.
+            periodic: The axes that wrap.
 
-        Returns
-        -------
-        CartesianAGrid3D
+        Returns:
+            The uniform grid.
         """
         axes = _fields(
             x=_uniform(nx, Lx / nx, x0),
@@ -607,14 +578,13 @@ class CartesianAGrid3D(_Collocated, CollocatedGrid3D):
     def from_coords(cls, *, z: Any, y: Any, x: Any) -> CartesianAGrid3D:
         """A grid on given coordinates along each axis.
 
-        Parameters
-        ----------
-        z, y, x : array-like [Nz], [Ny], [Nx]
-            Strictly increasing or decreasing.
+        Args:
+            z: Strictly increasing or decreasing.
+            y: Strictly increasing or decreasing.
+            x: Strictly increasing or decreasing.
 
-        Returns
-        -------
-        CartesianAGrid3D
+        Returns:
+            The grid on the given coordinates.
         """
         return cls(**_fields(x=_irregular(x), y=_irregular(y), z=_irregular(z)))
 
@@ -624,17 +594,16 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
     """2-D collocated grid on a sphere.
 
     ``coords`` are the longitude and latitude in radians, and ``spacing`` the
-    arc lengths ``R cos(lat) dlon`` and ``R dlat``. The constructors take
+    arc lengths ``R cos(lat) Δlon`` and ``R Δlat``. The constructors take
     degrees, as ``SphericalCGrid2D.from_interior`` does.
 
-    Examples
-    --------
-    >>> import gridax, numpy as np
-    >>> grid = gridax.SphericalAGrid2D.from_coords(
-    ...     lat=[60.0, 0.0, -60.0], lon=[0.0, 90.0, 180.0, 270.0], R=1.0
-    ... )
-    >>> grid.spacing("x")[:, 0].round(4).tolist()
-    [0.7854, 1.5708, 0.7854]
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.SphericalAGrid2D.from_coords(
+        ...     lat=[60.0, 0.0, -60.0], lon=[0.0, 90.0, 180.0, 270.0], R=1.0
+        ... )
+        >>> grid.spacing("x")[:, 0].round(4).tolist()
+        [0.7854, 1.5708, 0.7854]
     """
 
     _x: Float[Array, "Nx"]
@@ -691,22 +660,18 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
     ) -> SphericalAGrid2D:
         """A uniform grid, with the points of ``SphericalCGrid2D``'s interior T cells.
 
-        ``lon_i = lon_min + i dlon`` and ``lat_j = lat_min + (j + 1/2) dlat``.
+        ``lonᵢ = lon_min + i Δlon`` and ``latⱼ = lat_min + (j+½) Δlat``.
 
-        Parameters
-        ----------
-        nx, ny : int
-            Number of points in longitude and latitude.
-        lon_range, lat_range : tuple of float
-            Degrees.
-        R : float
-            Radius (default: the mean radius of WGS84, in metres).
-        periodic : sequence of str
-            The axes that wrap: ``("x",)`` for a global longitude.
+        Args:
+            nx: Number of points in longitude and latitude.
+            ny: Number of points in longitude and latitude.
+            lon_range: The (min, max) longitude range in degrees.
+            lat_range: The (min, max) latitude range in degrees.
+            R: Radius (default: the mean radius of WGS84, in metres).
+            periodic: The axes that wrap: ``("x",)`` for a global longitude.
 
-        Returns
-        -------
-        SphericalAGrid2D
+        Returns:
+            The uniform grid on the sphere.
         """
         lon, lat = np.deg2rad(lon_range), np.deg2rad(lat_range)
         dlon, dlat = (lon[1] - lon[0]) / nx, (lat[1] - lat[0]) / ny
@@ -726,25 +691,17 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
     ) -> SphericalAGrid2D:
         """The cell centres of an affine transform in degrees.
 
-        Parameters
-        ----------
-        transform : sequence of float
-            The first six numbers of the transform, with ``b = d = 0``.
-        shape : tuple of int
-            ``(Ny, Nx)``.
-        R : float
-            Radius.
-        periodic : sequence of str
-            The axes that wrap.
+        Args:
+            transform: The first six numbers of the transform, with ``b = d = 0``.
+            shape: ``(Ny, Nx)``.
+            R: Radius.
+            periodic: The axes that wrap.
 
-        Returns
-        -------
-        SphericalAGrid2D
+        Returns:
+            The grid of the cell centres of the transform, in degrees.
 
-        Raises
-        ------
-        ValueError
-            If the transform is rotated.
+        Raises:
+            ValueError: If the transform is rotated.
         """
         x, y = _affine_axes(transform, shape)
         axes = {
@@ -762,16 +719,13 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
     ) -> SphericalAGrid2D:
         """A grid on given latitudes and longitudes, in degrees.
 
-        Parameters
-        ----------
-        lat, lon : array-like [Ny], [Nx]
-            Strictly increasing or decreasing.
-        R : float
-            Radius.
+        Args:
+            lat: Strictly increasing or decreasing.
+            lon: Strictly increasing or decreasing.
+            R: Radius.
 
-        Returns
-        -------
-        SphericalAGrid2D
+        Returns:
+            The grid on the given latitudes and longitudes.
         """
         axes = _fields(x=_irregular(np.deg2rad(lon)), y=_irregular(np.deg2rad(lat)))
         return cls(**axes, R=_leaf(R))
@@ -787,17 +741,12 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
     def spacing(self, axis: str, *, at: str | Stagger = "T") -> Float[Array, "..."]:
         """The signed arc length along ``axis``.
 
-        Parameters
-        ----------
-        axis : str
-            ``"x"`` (longitude) or ``"y"`` (latitude).
-        at : str
-            ``"T"``, the only point of a collocated grid.
+        Args:
+            axis: ``"x"`` (longitude) or ``"y"`` (latitude).
+            at: ``"T"``, the only point of a collocated grid.
 
-        Returns
-        -------
-        Float[Array, "Ny Nx"] or Float[Array, "..."]
-            ``R cos(lat) dlon``, ``[Ny, Nx]``, or ``R dlat``.
+        Returns:
+            ``R cos(lat) Δlon``, ``[Ny, Nx]``, or ``R Δlat``.
         """
         step = super().spacing(axis, at=at)
         if axis == "y":
@@ -813,33 +762,27 @@ def agrid_from(grid: Any) -> CartesianAGrid2D | SphericalAGrid2D:
     ``grid.crs.is_geographic``, which a ``geoarray.Grid`` and a rasterio
     dataset have; gridax imports neither.
 
-    Parameters
-    ----------
-    grid : object
-        With an affine ``transform`` and a ``shape`` that ends in
-        ``(Ny, Nx)``.
+    Args:
+        grid: With an affine ``transform`` and a ``shape`` that ends in
+            ``(Ny, Nx)``.
 
-    Returns
-    -------
-    SphericalAGrid2D or CartesianAGrid2D
-        Spherical if the CRS is geographic (degrees).
+    Returns:
+        A SphericalAGrid2D if the CRS is geographic (degrees), otherwise a
+        CartesianAGrid2D.
 
-    Raises
-    ------
-    ValueError
-        If the transform is rotated.
+    Raises:
+        ValueError: If the transform is rotated.
 
-    Examples
-    --------
-    >>> from types import SimpleNamespace as NS
-    >>> import gridax
-    >>> scene = NS(
-    ...     transform=(0.1, 0, 10, 0, -0.1, 50),
-    ...     shape=(4, 5),
-    ...     crs=NS(is_geographic=True),
-    ... )
-    >>> type(gridax.agrid_from(scene)).__name__
-    'SphericalAGrid2D'
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> import gridax
+        >>> scene = NS(
+        ...     transform=(0.1, 0, 10, 0, -0.1, 50),
+        ...     shape=(4, 5),
+        ...     crs=NS(is_geographic=True),
+        ... )
+        >>> type(gridax.agrid_from(scene)).__name__
+        'SphericalAGrid2D'
     """
     ny, nx = tuple(grid.shape)[-2:]
     crs = getattr(grid, "crs", None)

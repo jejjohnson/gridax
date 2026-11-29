@@ -76,30 +76,30 @@ class ArakawaCGrid1D:
     no physical spacing.  Concrete subclasses (``CartesianCGrid1D``,
     etc.) attach a metric.
 
-    Parameters
-    ----------
-    Nx : int
-        Total number of cells in x (including the ghost ring).
-    axes : tuple of str
-        The names of the array axes, in array order (static).
-    ghost : int
-        Width of the ghost ring on each side (static).
-    periodic : tuple of str
-        The axes that wrap, for the record (static): a boundary condition says
-        what fills the ring.
+    Args:
+        Nx: Total number of cells in x (including the ghost ring).
+        axes: The names of the array axes, in array order (static).
+        ghost: Width of the ghost ring on each side (static).
+        periodic: The axes that wrap, for the record (static): a boundary
+            condition says what fills the ring.
 
-    Notes
-    -----
-    Array layout (total length ``Nx``)::
+    Notes:
+        Array layout (total length ``Nx``)::
 
-        i= 0    1    2   ...   Nx-2  Nx-1
-          [g]  [ ]  [ ]  ...    [ ]  [g]
-           ^    \\______ interior ______/    ^
-        ghost                              ghost
-        (west)                             (east)
+            i= 0    1    2   ...   Nx-2  Nx-1
+              [g]  [ ]  [ ]  ...    [ ]  [g]
+               ^    \\______ interior ______/    ^
+            ghost                              ghost
+            (west)                             (east)
 
-    The 1-D C-grid uses two staggering locations (T-cell centres and
-    U-east-faces); see ``CartesianCGrid1D`` for the colocation rule.
+        The 1-D C-grid uses two staggering locations (T-cell centres and
+        U-east-faces); see ``CartesianCGrid1D`` for the colocation rule.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.ArakawaCGrid1D(Nx=5)
+        >>> grid.shape, grid.ghost
+        ((5,), 1)
     """
 
     Nx: int = static_field()
@@ -121,38 +121,36 @@ class ArakawaCGrid2D:
     no physical spacing.  Concrete subclasses (``CartesianCGrid2D``,
     ``SphericalCGrid2D``, ...) attach a metric.
 
-    Parameters
-    ----------
-    Nx : int
-        Total number of cells in x (including 2 ghost cells).
-    Ny : int
-        Total number of cells in y (including the ghost ring).
-    axes : tuple of str
-        The names of the array axes, in array order (static).
-    ghost : int
-        Width of the ghost ring on each side (static).
-    periodic : tuple of str
-        The axes that wrap, for the record (static): a boundary condition says
-        what fills the ring.
+    Args:
+        Nx: Total number of cells in x (including 2 ghost cells).
+        Ny: Total number of cells in y (including the ghost ring).
+        axes: The names of the array axes, in array order (static).
+        ghost: Width of the ghost ring on each side (static).
+        periodic: The axes that wrap, for the record (static): a boundary
+            condition says what fills the ring.
 
-    Notes
-    -----
-    Array layout (total shape ``[Ny, Nx]``)::
+    Notes:
+        Array layout (total shape ``[Ny, Nx]``)::
 
-        j=Ny-1  +--+--+--+--+  ghost row (north)
-                |  |  |  |  |
-        j=Ny-2  +--+--+--+--+
-                |  |  |  |  |  physical interior  [1:-1, 1:-1]
-        j=1     +--+--+--+--+
-                |  |  |  |  |
-        j=0     +--+--+--+--+  ghost row (south)
-                i=0  ...    i=Nx-1
-                ghost      ghost
-                (west)     (east)
+            j=Ny-1  +--+--+--+--+  ghost row (north)
+                    |  |  |  |  |
+            j=Ny-2  +--+--+--+--+
+                    |  |  |  |  |  physical interior  [1:-1, 1:-1]
+            j=1     +--+--+--+--+
+                    |  |  |  |  |
+            j=0     +--+--+--+--+  ghost row (south)
+                    i=0  ...    i=Nx-1
+                    ghost      ghost
+                    (west)     (east)
 
-    The 2-D C-grid uses four staggering locations (T, U, V, X); array
-    index ``[j, i]`` encodes the **south-west** corner of the stencil
-    neighbourhood.  See ``CartesianCGrid2D`` for the colocation rule.
+        The 2-D C-grid uses four staggering locations (T, U, V, X); array
+        index ``[j, i]`` encodes the **south-west** corner of the stencil
+        neighbourhood.  See ``CartesianCGrid2D`` for the colocation rule.
+
+    Examples:
+        >>> import gridax
+        >>> gridax.ArakawaCGrid2D(Nx=5, Ny=3).shape
+        (3, 5)
     """
 
     Nx: int = static_field()
@@ -175,38 +173,35 @@ class ArakawaCGrid3D:
     no physical spacing.  Concrete subclasses (``CartesianCGrid3D``,
     ``SphericalCGrid3D``, ...) attach a metric.
 
-    Parameters
-    ----------
-    Nx : int
-        Total number of cells in x (including 2 ghost cells).
-    Ny : int
-        Total number of cells in y (including 2 ghost cells).
-    Nz : int
-        Total number of cells in z (including the ghost ring).
-    axes : tuple of str
-        The names of the array axes, in array order (static).
-    ghost : int
-        Width of the ghost ring on each side (static).
-    periodic : tuple of str
-        The axes that wrap, for the record (static): a boundary condition says
-        what fills the ring.
+    Args:
+        Nx: Total number of cells in x (including 2 ghost cells).
+        Ny: Total number of cells in y (including 2 ghost cells).
+        Nz: Total number of cells in z (including the ghost ring).
+        axes: The names of the array axes, in array order (static).
+        ghost: Width of the ghost ring on each side (static).
+        periodic: The axes that wrap, for the record (static): a boundary
+            condition says what fills the ring.
 
-    Notes
-    -----
-    Array layout (total shape ``[Nz, Ny, Nx]``).  Each z-level is a
-    2-D slab identical to ``ArakawaCGrid2D``::
+    Notes:
+        Array layout (total shape ``[Nz, Ny, Nx]``).  Each z-level is a
+        2-D slab identical to ``ArakawaCGrid2D``::
 
-        k=Nz-1  +================+  ghost slab (top)
-                |   2-D slab     |
-        k=Nz-2  +================+
-                |   2-D slab     |  physical interior  [1:-1, 1:-1, 1:-1]
-        k=1     +================+
-                |   2-D slab     |
-        k=0     +================+  ghost slab (bottom)
+            k=Nz-1  +================+  ghost slab (top)
+                    |   2-D slab     |
+            k=Nz-2  +================+
+                    |   2-D slab     |  physical interior  [1:-1, 1:-1, 1:-1]
+            k=1     +================+
+                    |   2-D slab     |
+            k=0     +================+  ghost slab (bottom)
 
-    Only the horizontal axes are staggered (T, U, V, X share the same
-    z-level); W-fields use the same ``[Nz, Ny, Nx]`` shape, ``w[k]`` on the
-    top face of ``T[k]`` (as ``Mask3D.wet(at="W")`` and ``vertical_velocity``).
+        Only the horizontal axes are staggered (T, U, V, X share the same
+        z-level); W-fields use the same ``[Nz, Ny, Nx]`` shape, ``w[k]`` on the
+        top face of ``T[k]`` (as ``Mask3D.wet(at="W")`` and ``vertical_velocity``).
+
+    Examples:
+        >>> import gridax
+        >>> gridax.ArakawaCGrid3D(Nx=5, Ny=3, Nz=2).shape
+        (2, 3, 5)
     """
 
     Nx: int = static_field()
@@ -274,24 +269,18 @@ class _UniformMetric:
 
         ``Δ = L / N_interior``, the same at every point of a uniform grid.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            axis: One of ``grid.axes``.
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, ""]
+        Returns:
             The spacing, a 0-d array.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> grid = gridax.CartesianCGrid2D.from_interior(10, 5, 1.0, 1.0)
-        >>> float(grid.spacing("x")), float(grid.spacing("y", at="V"))
-        (0.1, 0.2)
+        Examples:
+            >>> import gridax
+            >>> grid = gridax.CartesianCGrid2D.from_interior(10, 5, 1.0, 1.0)
+            >>> float(grid.spacing("x")), float(grid.spacing("y", at="V"))
+            (0.1, 0.2)
         """
         self._staggered(axis, at)
         return self._step(axis)
@@ -300,29 +289,23 @@ class _UniformMetric:
         """The coordinate of the points ``at`` along ``axis``, ghost ring included.
 
         ``x[i] = i Δx`` at the points centred along the axis and
-        ``(i + 1/2) Δx`` at the points staggered along it (the same-index
+        ``(i+½) Δx`` at the points staggered along it (the same-index
         convention of ``docs/cgrid_discretization.md``). A grid with an origin
         (``x0``, from ``CartesianAGrid2D.staggered``) has its first interior
         point there.
 
-        Parameters
-        ----------
-        axis : str
-            One of ``grid.axes``.
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            axis: One of ``grid.axes``.
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "N"]
+        Returns:
             One coordinate per index along the axis.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> grid = gridax.CartesianCGrid1D.from_interior(2, 1.0)
-        >>> grid.coords("x").tolist(), grid.coords("x", at="U").tolist()
-        ([0.0, 0.5, 1.0, 1.5], [0.25, 0.75, 1.25, 1.75])
+        Examples:
+            >>> import gridax
+            >>> grid = gridax.CartesianCGrid1D.from_interior(2, 1.0)
+            >>> grid.coords("x").tolist(), grid.coords("x", at="U").tolist()
+            ([0.0, 0.5, 1.0, 1.5], [0.25, 0.75, 1.25, 1.75])
         """
         shift = 0.5 if self._staggered(axis, at) else 0.0
         step = self._step(axis)
@@ -341,22 +324,17 @@ class _UniformMetric:
         ``Δx Δy``, broadcast to ``[Ny, Nx]`` (the cell length ``Δx``, ``[Nx]``,
         on a 1-D grid).
 
-        Parameters
-        ----------
-        at : str
-            The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
+        Args:
+            at: The point: ``"T"``, ``"U"``, ``"V"``, ``"X"`` or ``"W"``.
 
-        Returns
-        -------
-        Float[Array, "..."]
+        Returns:
             One area per horizontal cell, ghost ring included.
 
-        Examples
-        --------
-        >>> import gridax
-        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
-        >>> grid.area().shape, float(grid.area()[0, 0])
-        ((4, 6), 0.125)
+        Examples:
+            >>> import gridax
+            >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
+            >>> grid.area().shape, float(grid.area()[0, 0])
+            ((4, 6), 0.125)
         """
         return self._area(at=at)
 
@@ -381,12 +359,15 @@ class CurvilinearGrid1D(_UniformMetric, ArakawaCGrid1D):
     (``CartesianCGrid1D``) inherit from this layer and provide their
     coordinate-system-specific construction logic.
 
-    Parameters
-    ----------
-    Nx : int
-        Total number of cells in x (including the ghost ring).
-    Lx : float
-        Physical domain length in x, the ghost ring excluded.
+    Args:
+        Nx: Total number of cells in x (including the ghost ring).
+        Lx: Physical domain length in x, the ghost ring excluded.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CurvilinearGrid1D(Nx=6, Lx=2.0)
+        >>> float(grid.spacing("x"))
+        0.5
     """
 
     Lx: Float[Array, ""]
@@ -401,16 +382,17 @@ class CurvilinearGrid2D(_UniformMetric, ArakawaCGrid2D):
     (``CartesianCGrid2D``, ``SphericalCGrid2D``) inherit from this layer and
     provide their coordinate-system-specific construction logic.
 
-    Parameters
-    ----------
-    Nx : int
-        Total number of cells in x (including the ghost ring).
-    Ny : int
-        Total number of cells in y (including the ghost ring).
-    Lx : float
-        Physical domain length in x, the ghost ring excluded.
-    Ly : float
-        Physical domain length in y, the ghost ring excluded.
+    Args:
+        Nx: Total number of cells in x (including the ghost ring).
+        Ny: Total number of cells in y (including the ghost ring).
+        Lx: Physical domain length in x, the ghost ring excluded.
+        Ly: Physical domain length in y, the ghost ring excluded.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CurvilinearGrid2D(Nx=6, Ny=4, Lx=2.0, Ly=1.0)
+        >>> float(grid.spacing("y"))
+        0.5
     """
 
     Lx: Float[Array, ""]
@@ -427,20 +409,19 @@ class CurvilinearGrid3D(_UniformMetric, ArakawaCGrid3D):
     ``SphericalCGrid3D``) inherit from this layer and provide their
     coordinate-system-specific construction logic.
 
-    Parameters
-    ----------
-    Nx : int
-        Total number of cells in x (including the ghost ring).
-    Ny : int
-        Total number of cells in y (including the ghost ring).
-    Nz : int
-        Total number of cells in z (including the ghost ring).
-    Lx : float
-        Physical domain length in x, the ghost ring excluded.
-    Ly : float
-        Physical domain length in y, the ghost ring excluded.
-    Lz : float
-        Physical domain length in z, the ghost ring excluded.
+    Args:
+        Nx: Total number of cells in x (including the ghost ring).
+        Ny: Total number of cells in y (including the ghost ring).
+        Nz: Total number of cells in z (including the ghost ring).
+        Lx: Physical domain length in x, the ghost ring excluded.
+        Ly: Physical domain length in y, the ghost ring excluded.
+        Lz: Physical domain length in z, the ghost ring excluded.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CurvilinearGrid3D(Nx=4, Ny=4, Nz=4, Lx=1.0, Ly=1.0, Lz=1.0)
+        >>> grid.shape, float(grid.spacing("z"))
+        ((4, 4, 4), 0.5)
     """
 
     Lx: Float[Array, ""]

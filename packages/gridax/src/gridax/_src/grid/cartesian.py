@@ -60,16 +60,25 @@ class CartesianCGrid1D(CurvilinearGrid1D):
     is ``Nx-2`` cells (slice ``[1:-1]``); one ghost cell on each end is
     reserved for boundary conditions.
 
-    Notes
-    -----
-    Colocation convention (same-index rule)::
+    Notes:
+        Colocation convention (same-index rule)::
 
-        T[i]  cell centre  at   i        * dx
-        U[i]  east face    at  (i + 1/2) * dx
+            T[i]  cell centre  at   i Δx
+            U[i]  east face    at  (i+½) Δx
 
-    The 1-D grid has only T- and U-points (no V/X corners).  Array
-    index ``[i]`` encodes the **west** edge of the stencil
-    neighbourhood, so ``U[i]`` is the face immediately east of ``T[i]``.
+        The 1-D grid has only T- and U-points (no V/X corners).  Array
+        index ``[i]`` encodes the **west** edge of the stencil
+        neighbourhood, so ``U[i]`` is the face immediately east of ``T[i]``.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianCGrid1D.from_interior(4, 2.0)
+        >>> grid.shape
+        (6,)
+        >>> grid.coords("x").tolist()
+        [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]
+        >>> grid.coords("x", at="U").tolist()
+        [0.25, 0.75, 1.25, 1.75, 2.25, 2.75]
     """
 
     x0: Float[Array, ""] | None = _origin()
@@ -78,16 +87,12 @@ class CartesianCGrid1D(CurvilinearGrid1D):
     def from_interior(cls, nx_interior: int, Lx: float) -> CartesianCGrid1D:
         """Construct grid from interior cell count.
 
-        Parameters
-        ----------
-        nx_interior : int
-            Number of interior (physical) cells.
-        Lx : float
-            Physical domain length.
+        Args:
+            nx_interior: Number of interior (physical) cells.
+            Lx: Physical domain length.
 
-        Returns
-        -------
-        CartesianCGrid1D
+        Returns:
+            The grid, with one ghost cell on each end.
         """
         return cls(Nx=nx_interior + 2, Lx=_as_leaf(Lx))
 
@@ -96,9 +101,8 @@ class CartesianCGrid1D(CurvilinearGrid1D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        CartesianAGrid1D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import CartesianAGrid1D
 
@@ -110,26 +114,35 @@ class CartesianCGrid2D(CurvilinearGrid2D):
     """2-D Cartesian Arakawa C-grid (uniform spacing).
 
     All field arrays have total shape ``[Ny, Nx]``.  The physical
-    interior is ``(Ny-2) x (Nx-2)`` (slice ``[1:-1, 1:-1]``); one
+    interior is ``(Ny−2) × (Nx−2)`` (slice ``[1:-1, 1:-1]``); one
     ghost-cell ring on each side is reserved for boundary conditions.
 
-    Notes
-    -----
-    Colocation convention (same-index rule)::
+    Notes:
+        Colocation convention (same-index rule)::
 
-        T[j, i]  cell centre  at  ( i        * dx,  j        * dy )
-        U[j, i]  east face    at  ((i + 1/2) * dx,  j        * dy )
-        V[j, i]  north face   at  ( i        * dx, (j + 1/2) * dy )
-        X[j, i]  NE corner    at  ((i + 1/2) * dx, (j + 1/2) * dy )
+            T[j, i]  cell centre  at  ( i Δx,  j Δy )
+            U[j, i]  east face    at  ((i+½) Δx,  j Δy )
+            V[j, i]  north face   at  ( i Δx, (j+½) Δy )
+            X[j, i]  NE corner    at  ((i+½) Δx, (j+½) Δy )
 
-    The "same-index" rule means array index ``[j, i]`` encodes the
-    **south-west** corner of the stencil neighbourhood::
+        The "same-index" rule means array index ``[j, i]`` encodes the
+        **south-west** corner of the stencil neighbourhood::
 
-           X[j,i] ---V[j,i]--- X[j,i+1]
-             |           |           |
-           U[j,i]     T[j,i]    U[j,i+1]
-             |           |           |
-          X[j-1,i]--V[j-1,i]--X[j-1,i+1]
+               X[j,i] ---V[j,i]--- X[j,i+1]
+                 |           |           |
+               U[j,i]     T[j,i]    U[j,i+1]
+                 |           |           |
+              X[j-1,i]--V[j-1,i]--X[j-1,i+1]
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 2, 1.0, 1.0)
+        >>> grid.shape
+        (4, 6)
+        >>> grid.coords("x").tolist()
+        [0.0, 0.25, 0.5, 0.75, 1.0, 1.25]
+        >>> grid.coords("y", at="V").tolist()
+        [0.25, 0.75, 1.25, 1.75]
     """
 
     x0: Float[Array, ""] | None = _origin()
@@ -141,20 +154,14 @@ class CartesianCGrid2D(CurvilinearGrid2D):
     ) -> CartesianCGrid2D:
         """Construct grid from interior cell counts.
 
-        Parameters
-        ----------
-        nx_interior : int
-            Number of interior (physical) cells in x.
-        ny_interior : int
-            Number of interior (physical) cells in y.
-        Lx : float
-            Physical domain length in x.
-        Ly : float
-            Physical domain length in y.
+        Args:
+            nx_interior: Number of interior (physical) cells in x.
+            ny_interior: Number of interior (physical) cells in y.
+            Lx: Physical domain length in x.
+            Ly: Physical domain length in y.
 
-        Returns
-        -------
-        CartesianCGrid2D
+        Returns:
+            The grid, with one ghost-cell ring on each side.
         """
         return cls(
             Nx=nx_interior + 2, Ny=ny_interior + 2, Lx=_as_leaf(Lx), Ly=_as_leaf(Ly)
@@ -165,9 +172,8 @@ class CartesianCGrid2D(CurvilinearGrid2D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        CartesianAGrid2D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import CartesianAGrid2D
 
@@ -179,7 +185,7 @@ class CartesianCGrid3D(CurvilinearGrid3D):
     """3-D Cartesian Arakawa C-grid (uniform spacing).
 
     All field arrays have total shape ``[Nz, Ny, Nx]``.  The physical
-    interior is ``(Nz-2) x (Ny-2) x (Nx-2)`` (slice
+    interior is ``(Nz−2) × (Ny−2) × (Nx−2)`` (slice
     ``[1:-1, 1:-1, 1:-1]``); one ghost-cell ring on each side of every
     axis is reserved for boundary conditions.
 
@@ -191,18 +197,27 @@ class CartesianCGrid3D(CurvilinearGrid3D):
     ``[Nz, Ny, Nx]`` shape, ``w[k]`` on the top face of ``T[k]`` (as
     ``Mask3D.wet(at="W")`` and ``vertical_velocity``).
 
-    Notes
-    -----
-    Colocation convention (same-index rule, horizontal staggering only)::
+    Notes:
+        Colocation convention (same-index rule, horizontal staggering only)::
 
-        T[k, j, i]  cell centre  at  ( i        * dx,  j        * dy,  k * dz )
-        U[k, j, i]  east face    at  ((i + 1/2) * dx,  j        * dy,  k * dz )
-        V[k, j, i]  north face   at  ( i        * dx, (j + 1/2) * dy,  k * dz )
-        X[k, j, i]  NE corner    at  ((i + 1/2) * dx, (j + 1/2) * dy,  k * dz )
+            T[k, j, i]  cell centre  at  ( i Δx,  j Δy,  k Δz )
+            U[k, j, i]  east face    at  ((i+½) Δx,  j Δy,  k Δz )
+            V[k, j, i]  north face   at  ( i Δx, (j+½) Δy,  k Δz )
+            X[k, j, i]  NE corner    at  ((i+½) Δx, (j+½) Δy,  k Δz )
 
-    All four point types share the same z-coordinate ``k * dz``;
-    W-points at ``(k + 1/2) * dz`` (the top face of ``T[k]``) are stored
-    in the same ``[Nz, Ny, Nx]`` shape.
+        All four point types share the same z-coordinate ``k Δz``;
+        W-points at ``(k+½) Δz`` (the top face of ``T[k]``) are stored
+        in the same ``[Nz, Ny, Nx]`` shape.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianCGrid3D.from_interior(2, 2, 2, 1.0, 1.0, 1.0)
+        >>> grid.shape
+        (4, 4, 4)
+        >>> float(grid.spacing("z"))
+        0.5
+        >>> grid.horizontal_grid().shape
+        (4, 4)
     """
 
     x0: Float[Array, ""] | None = _origin()
@@ -221,24 +236,16 @@ class CartesianCGrid3D(CurvilinearGrid3D):
     ) -> CartesianCGrid3D:
         """Construct grid from interior cell counts.
 
-        Parameters
-        ----------
-        nx_interior : int
-            Number of interior cells in x.
-        ny_interior : int
-            Number of interior cells in y.
-        nz_interior : int
-            Number of interior cells in z.
-        Lx : float
-            Physical domain length in x.
-        Ly : float
-            Physical domain length in y.
-        Lz : float
-            Physical domain length in z.
+        Args:
+            nx_interior: Number of interior cells in x.
+            ny_interior: Number of interior cells in y.
+            nz_interior: Number of interior cells in z.
+            Lx: Physical domain length in x.
+            Ly: Physical domain length in y.
+            Lz: Physical domain length in z.
 
-        Returns
-        -------
-        CartesianCGrid3D
+        Returns:
+            The grid, with one ghost-cell ring on each side of every axis.
         """
         return cls(
             Nx=nx_interior + 2,
@@ -254,9 +261,8 @@ class CartesianCGrid3D(CurvilinearGrid3D):
 
         ``agrid.staggered().collocated()`` is ``agrid``.
 
-        Returns
-        -------
-        CartesianAGrid3D
+        Returns:
+            The collocated grid on the interior T points.
         """
         from gridax._src.grid.collocated import CartesianAGrid3D
 
@@ -265,9 +271,7 @@ class CartesianCGrid3D(CurvilinearGrid3D):
     def horizontal_grid(self) -> CartesianCGrid2D:
         """Extract the horizontal 2-D grid from this 3-D grid.
 
-        Returns
-        -------
-        CartesianCGrid2D
+        Returns:
             A 2-D grid with the same Nx, Ny, Lx, Ly, origin and ghost ring.
         """
         return CartesianCGrid2D(
