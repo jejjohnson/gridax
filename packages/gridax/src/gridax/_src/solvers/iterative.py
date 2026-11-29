@@ -1,8 +1,6 @@
 """Iterative solvers for 2-D elliptic PDEs.
 
-Masked Laplacian
-----------------
-:func:`masked_laplacian` applies the discrete Helmholtz operator
+The masked Laplacian: :func:`masked_laplacian` applies the discrete Helmholtz operator
 ``(∇² − λ)`` on a masked (irregular) domain, enforcing homogeneous
 Dirichlet conditions at the mask boundary and at the array edge.
 """
@@ -42,38 +40,53 @@ def masked_laplacian(
     ``make_spectral_preconditioner(..., bc="dst")`` matches it exactly on a
     rectangle; the FFT preconditioner (periodic) is an approximation.
 
-    Parameters
-    ----------
-    psi : Float[Array, "Ny Nx"]
-        Field to which the operator is applied.
-    mask : Float[Array, "Ny Nx"] or Mask2D
-        Binary mask: 1 inside the physical domain, 0 outside (land/exterior).
-        When an :class:`Mask2D` is passed, the ``psi`` staggering
-        mask is used (all four surrounding h-cells must be wet).
-    dx : float
-        Grid spacing in x.
-    dy : float
-        Grid spacing in y.
-    lambda_ : float
-        Helmholtz parameter.  Default: 0.0 (pure Laplacian).
+    With ψ zeroed outside the mask, the operator is
+    (∇² − λ)ψ[j, i] = (ψ[j, i+1] + ψ[j, i−1] − 2ψ[j, i]) / Δx²
+    + (ψ[j+1, i] + ψ[j−1, i] − 2ψ[j, i]) / Δy² − λ ψ[j, i].
 
-    Returns
-    -------
-    Float[Array, "Ny Nx"]
-        Result of (∇² − λ)·(ψ·mask), zeroed outside the mask.
+    Args:
+        psi: The field to which the operator is applied, of shape [Ny, Nx].
+        mask: The binary mask, 1 inside the physical domain and 0 outside
+            (land and exterior), or a Mask2D. When a Mask2D is passed, its
+            ``psi`` staggering mask is used (all four surrounding h-cells must
+            be wet).
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ. Default ``0.0`` (pure Laplacian).
+
+    Returns:
+        The result of (∇² − λ)·(ψ·mask), zeroed outside the mask.
+
+    Examples:
+        On a wet 4 by 4 basin inside a dry ring, a constant field has zero
+        Laplacian at an interior cell and a negative value at a corner cell,
+        which has two dry neighbours:
+
+        >>> import jax.numpy as jnp
+        >>> mask = jnp.zeros((6, 6)).at[1:-1, 1:-1].set(1.0)
+        >>> out = masked_laplacian(jnp.ones((6, 6)), mask, 1.0, 1.0)
+        >>> float(out[2, 2])
+        0.0
+        >>> float(out[1, 1])
+        -2.0
     """
     if isinstance(mask, Mask2D):
         mask_arr = mask.wet(at="X", kind="strict").astype(psi.dtype)
     else:
         mask_arr = mask
-    psi_m = psi * mask_arr  # enforce zero outside domain  [Ny, Nx]
+    # enforce zero outside domain  [Ny, Nx]
+    psi_m = psi * mask_arr
     # Zero ring outside the array (Dirichlet, not periodic); pad once and
     # bind each neighbour view once, so the stencil lowers to one fused pass.
     p = jnp.pad(psi_m, 1)  # [Ny+2, Nx+2]
-    east = p[1:-1, 2:]  # ψ[j, i+1]  [Ny, Nx]
-    west = p[1:-1, :-2]  # ψ[j, i-1]  [Ny, Nx]
-    north = p[2:, 1:-1]  # ψ[j+1, i]  [Ny, Nx]
-    south = p[:-2, 1:-1]  # ψ[j-1, i]  [Ny, Nx]
+    # ψ[j, i+1]  [Ny, Nx]
+    east = p[1:-1, 2:]
+    # ψ[j, i-1]  [Ny, Nx]
+    west = p[1:-1, :-2]
+    # ψ[j+1, i]  [Ny, Nx]
+    north = p[2:, 1:-1]
+    # ψ[j-1, i]  [Ny, Nx]
+    south = p[:-2, 1:-1]
     # ∇²ψ[j, i] = (ψ[j, i+1] + ψ[j, i-1] - 2ψ[j, i]) / dx²
     #           + (ψ[j+1, i] + ψ[j-1, i] - 2ψ[j, i]) / dy²
     lap = (east + west - 2.0 * psi_m) / dx**2 + (north + south - 2.0 * psi_m) / dy**2
@@ -97,15 +110,14 @@ def masked_neumann_laplacian(
     semidefinite; at λ = 0 its null space is the constants on each connected
     wet component.  The output is zeroed outside the mask.
 
-    Examples
-    --------
-    A constant has no flux through any face, so the operator annihilates it:
+    Examples:
+        A constant has no flux through any face, so the operator annihilates it:
 
-    >>> import jax.numpy as jnp
-    >>> mask = jnp.zeros((6, 6)).at[1:-1, 1:-1].set(1.0)
-    >>> out = masked_neumann_laplacian(jnp.ones((6, 6)), mask, 1.0, 1.0)
-    >>> float(jnp.max(jnp.abs(out)))
-    0.0
+        >>> import jax.numpy as jnp
+        >>> mask = jnp.zeros((6, 6)).at[1:-1, 1:-1].set(1.0)
+        >>> out = masked_neumann_laplacian(jnp.ones((6, 6)), mask, 1.0, 1.0)
+        >>> float(jnp.max(jnp.abs(out)))
+        0.0
     """
     return _masked_t_laplacian(p, mask, dx, dy, lambda_, face_dirichlet=False)
 
@@ -127,15 +139,14 @@ def masked_face_dirichlet_laplacian(
     a full cell away: right for ψ at X points, first order for T points.)
     Symmetric and negative definite.  The output is zeroed outside the mask.
 
-    Examples
-    --------
-    A single wet cell has four coast faces, each with flux ``(0 - p) / (h/2)``:
+    Examples:
+        A single wet cell has four coast faces, each with flux ``(0 − p) / (h/2)``:
 
-    >>> import jax.numpy as jnp
-    >>> mask = jnp.zeros((3, 3)).at[1, 1].set(1.0)
-    >>> out = masked_face_dirichlet_laplacian(jnp.ones((3, 3)), mask, 1.0, 1.0)
-    >>> float(out[1, 1])
-    -8.0
+        >>> import jax.numpy as jnp
+        >>> mask = jnp.zeros((3, 3)).at[1, 1].set(1.0)
+        >>> out = masked_face_dirichlet_laplacian(jnp.ones((3, 3)), mask, 1.0, 1.0)
+        >>> float(out[1, 1])
+        -8.0
     """
     return _masked_t_laplacian(p, mask, dx, dy, lambda_, face_dirichlet=True)
 
@@ -185,17 +196,20 @@ def wet_components(mask: np.ndarray) -> tuple[Array, Array]:
     is 0 on dry cells and 1..n on the wet components, ``counts[k]`` the wet
     cells of component ``k`` (``counts[0]`` set to 1, never used).
 
-    Examples
-    --------
-    >>> import numpy as np
-    >>> mask = np.array([[1, 1, 0, 1]])
-    >>> labels, counts = wet_components(mask)
-    >>> labels.tolist(), counts.tolist()
-    ([[1, 1, 0, 2]], [1.0, 2.0, 1.0])
+    Examples:
+        Two wet runs separated by a dry cell are two components:
+
+        >>> import numpy as np
+        >>> mask = np.array([[1, 1, 0, 1]])
+        >>> labels, counts = wet_components(mask)
+        >>> labels.tolist(), counts.tolist()
+        ([[1, 1, 0, 2]], [1.0, 2.0, 1.0])
     """
-    labels, n_comp = ndimage.label(np.asarray(mask) > 0.5)  # 4-connectivity
+    # 4-connectivity
+    labels, n_comp = ndimage.label(np.asarray(mask) > 0.5)
     counts = np.bincount(labels.ravel(), minlength=n_comp + 1).astype(np.float64)
-    counts[0] = 1.0  # dry label: never used as a divisor of wet values
+    # dry label: never used as a divisor of wet values
+    counts[0] = 1.0
     return jnp.asarray(labels), jnp.asarray(counts)
 
 
@@ -215,34 +229,27 @@ def project_zero_mean(
 
         u[j, i] <- u[j, i] - mean(u over the component of (j, i))
 
-    Parameters
-    ----------
-    u : Float[Array, "Ny Nx"]
-        Field to project.
-    mask : Float[Array, "Ny Nx"]
-        Wet mask.
-    labels : Int[Array, "Ny Nx"]
-        Component label of each cell (0 = dry, 1..n wet components), from
-        :func:`wet_components`.
-    counts : Float[Array, " n"]
-        Wet-cell count per label (``counts[0]`` is unused, set to 1).
+    Args:
+        u: The field to project, of shape [Ny, Nx].
+        mask: The wet mask, of shape [Ny, Nx].
+        labels: The component label of each cell, of shape [Ny, Nx]: 0 on dry
+            cells and 1..n on the wet components, from :func:`wet_components`.
+        counts: The wet-cell count per label, of length n + 1 (``counts[0]``
+            is unused and set to 1).
 
-    Returns
-    -------
-    Float[Array, "Ny Nx"]
-        Projected field, zero on dry cells.
+    Returns:
+        The projected field, zero on dry cells.
 
-    Examples
-    --------
-    Each of the two wet components loses its own mean:
+    Examples:
+        Each of the two wet components loses its own mean:
 
-    >>> import jax.numpy as jnp
-    >>> import numpy as np
-    >>> mask = np.array([[1.0, 1.0, 0.0, 1.0]])
-    >>> labels, counts = wet_components(mask)
-    >>> u = jnp.array([[1.0, 3.0, 5.0, 7.0]])
-    >>> project_zero_mean(u, jnp.asarray(mask), labels, counts).tolist()
-    [[-1.0, 1.0, 0.0, 0.0]]
+        >>> import jax.numpy as jnp
+        >>> import numpy as np
+        >>> mask = np.array([[1.0, 1.0, 0.0, 1.0]])
+        >>> labels, counts = wet_components(mask)
+        >>> u = jnp.array([[1.0, 3.0, 5.0, 7.0]])
+        >>> project_zero_mean(u, jnp.asarray(mask), labels, counts).tolist()
+        [[-1.0, 1.0, 0.0, 0.0]]
     """
     mask = mask.astype(u.dtype)
     u_m = u * mask

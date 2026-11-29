@@ -1,7 +1,7 @@
 """Spectral preconditioner for iterative elliptic solvers.
 
 ``make_spectral_preconditioner`` returns a callable ``M_inv(r) -> Array`` that
-approximates the action of ``A^{-1}`` on a residual: the rectangular spectral
+approximates the action of ``A⁻¹`` on a residual: the rectangular spectral
 solve (DST/DCT/FFT) as an approximate inverse.  Nearly free (one FFT pair),
 and best when the domain is close to rectangular.  It is meant for
 ``gaussx.CGSolver(preconditioner=...)``.
@@ -34,24 +34,38 @@ def make_spectral_preconditioner(
     particularly effective when the physical domain is a subset of the
     rectangle (masked-domain problems).
 
-    Parameters
-    ----------
-    dx : float
-        Grid spacing in x.
-    dy : float
-        Grid spacing in y.
-    lambda_ : float
-        Helmholtz parameter.  Must match the parameter used in the main
-        problem.  Default: 0.0 (Poisson).
-    bc : {"fft", "dst", "dct"}
-        Spectral solver type to use as the preconditioner.
-        Default: ``"fft"`` (periodic).
+    Args:
+        dx: The grid spacing in x.
+        dy: The grid spacing in y.
+        lambda_: The Helmholtz parameter λ. It must match the parameter used
+            in the main problem. Default ``0.0`` (Poisson).
+        bc: The spectral solver type to use as the preconditioner, one of
+            ``"fft"`` (periodic), ``"dst"`` (Dirichlet) or ``"dct"``
+            (Neumann). Default ``"fft"``.
 
-    Returns
-    -------
-    Callable
-        A function ``M_inv(r: Array) -> Array`` that applies the
-        approximate inverse.
+    Returns:
+        A function ``M_inv(r) -> Array`` that applies the approximate inverse
+        to a residual ``r`` of shape [Ny, Nx].
+
+    Raises:
+        ValueError: If ``bc`` is not ``"fft"``, ``"dst"`` or ``"dct"``.
+
+    Examples:
+        With ``bc="dst"`` on a rectangle, the preconditioner inverts the
+        Dirichlet five-point operator exactly, up to rounding. Applying the
+        operator to a field and then the preconditioner returns the field:
+
+        >>> import jax.numpy as jnp
+        >>> import numpy as np
+        >>> from gridax._src.solvers.iterative import masked_laplacian
+        >>> M_inv = make_spectral_preconditioner(1.0, 1.0, lambda_=1.0, bc="dst")
+        >>> psi = (np.arange(20.0).reshape(4, 5) % 7).astype(np.float32)
+        >>> ones = jnp.ones((4, 5), dtype=jnp.float32)
+        >>> residual = masked_laplacian(jnp.asarray(psi), ones, 1.0, 1.0, 1.0)
+        >>> M_inv(residual).shape
+        (4, 5)
+        >>> bool(np.allclose(np.asarray(M_inv(residual)), psi, atol=1e-5))
+        True
     """
     if bc not in {"fft", "dst", "dct"}:
         raise ValueError(f"bc must be 'fft', 'dst', or 'dct'; got {bc!r}")
