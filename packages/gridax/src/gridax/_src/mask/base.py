@@ -107,7 +107,7 @@ class StencilCapability1D(_Capability):
     At each cell ``i``, stores the number of consecutive wet cells (including
     the cell itself) reachable before hitting a dry cell or the domain edge.
 
-    Args:
+    Attributes:
         x_pos: Count in the +x direction, an integer array of shape [Nx].
         x_neg: Count in the −x direction, an integer array of shape [Nx].
 
@@ -132,7 +132,7 @@ class StencilCapability2D(_Capability):
     (including the cell itself) reachable before hitting a dry cell or
     the domain edge.
 
-    Args:
+    Attributes:
         x_pos: Count in the +x direction, an integer array of shape [Ny, Nx].
         x_neg: Count in the −x direction, an integer array of shape [Ny, Nx].
         y_pos: Count in the +y direction, an integer array of shape [Ny, Nx].
@@ -161,7 +161,7 @@ class StencilCapability3D(_Capability):
     (including the cell itself) reachable before hitting a dry cell or
     the domain edge.
 
-    Args:
+    Attributes:
         x_pos: Count in the +x direction, an integer array of shape [Nz, Ny, Nx].
         x_neg: Count in the −x direction, an integer array of shape [Nz, Ny, Nx].
         y_pos: Count in the +y direction, an integer array of shape [Nz, Ny, Nx].
@@ -198,7 +198,7 @@ WALL_KINDS: tuple[str, ...] = ("y_wall", "x_wall", "convex", "valid")
 class CoastGhosts:
     """The dry points one side of a coast, and where the water is from them.
 
-    Args:
+    Attributes:
         points: A boolean array of shape [*grid], True on the dry points.
         offset: Cells along the axis from such a point to the nearest wet one,
             negative if the water is on the low side.

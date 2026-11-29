@@ -205,7 +205,7 @@ class Dirichlet(_Atom):
     Cell-centred: ``φ(−k) = 2 v − φₖ``. On the wall: ``φ₀ = v``, with odd
     mirrors outside. Zero is a solid wall for the normal velocity.
 
-    Args:
+    Attributes:
         value: The wall value ``v``, broadcast to the face (``[*batch, N_face]``).
             A pytree leaf, so a loss can be differentiated with respect to it.
 
@@ -237,7 +237,7 @@ class Neumann(_Atom):
     the wall is ``g``. On the wall: ``φ₀ = φ₁ + Δn g`` (one-sided) and
     ``φ(−k) = φₖ + 2k Δn g`` outside.
 
-    Args:
+    Attributes:
         gradient: The gradient ``g``, broadcast to the face. Zero by default.
 
     Examples:
@@ -355,7 +355,7 @@ class Sponge(_Atom):
     ``φ(−k) = (1 − w) φₖ + w b``. It acts on the ghost ring only; an
     interior sponge layer is a tendency of the model.
 
-    Args:
+    Attributes:
         background: The background ``b``, broadcast to the face.
         weight: The weight ``w`` in ``[0, 1]``.
 
@@ -401,7 +401,7 @@ class Robin(_Atom):
     ``b = 0`` is `Dirichlet` with ``c / a`` and ``a = 0`` is `Neumann` with
     ``c / b``. The condition is singular where a denominator is zero.
 
-    Args:
+    Attributes:
         a: The coefficient of φ, broadcast to the face.
         b: The coefficient of ∂φ/∂n, broadcast to the face.
         c: The value on the right-hand side, broadcast to the face.
@@ -443,7 +443,7 @@ class Extrapolation(_Atom):
     that many interior nodes. On the wall the node itself is extrapolated,
     with odd mirrors outside.
 
-    Args:
+    Attributes:
         order: Degree of the polynomial, 1 to 5. Order 0 is `Outflow`.
 
     Examples:
@@ -481,7 +481,7 @@ class Slip(_Atom):
     The wall value is ``a`` times the interior one: cell-centred
     ``φ(−k) = (2a − 1) φₖ``; on the wall ``φ₀ = a φ₁``.
 
-    Args:
+    Attributes:
         coefficient: ``a`` in ``[0, 1]``: 1 (the default) is free-slip, 0 no-slip.
 
     Examples:
@@ -515,7 +515,7 @@ class Wall(_Atom):
     one. ``None`` leaves such a field alone. `BC.wall_normal` and
     `BC.wall_tangential` build it.
 
-    Args:
+    Attributes:
         normal: The condition of the normal component, or ``None``.
         tangential: The condition of the tangential components, or ``None``.
 
