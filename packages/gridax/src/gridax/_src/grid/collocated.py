@@ -233,7 +233,7 @@ def _length(step: Any, n: int) -> Any:
 class CollocatedGrid1D:
     """1-D collocated topology: ``Nx`` points, no ghost ring.
 
-    Args:
+    Attributes:
         Nx: Number of points in x.
         axes: The names of the array axes (static).
         ghost: Width of the ghost ring: 0 (static).
@@ -260,7 +260,7 @@ class CollocatedGrid1D:
 class CollocatedGrid2D:
     """2-D collocated topology: ``[Ny, Nx]`` points, no ghost ring.
 
-    Args:
+    Attributes:
         Nx: Number of points in x and y.
         Ny: Number of points in x and y.
         axes: The names of the array axes, in array order (static).
@@ -289,7 +289,7 @@ class CollocatedGrid2D:
 class CollocatedGrid3D:
     """3-D collocated topology: ``[Nz, Ny, Nx]`` points, no ghost ring.
 
-    Args:
+    Attributes:
         Nx: Number of points in x, y and z.
         Ny: Number of points in x, y and z.
         Nz: Number of points in x, y and z.

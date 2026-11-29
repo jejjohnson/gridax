@@ -63,18 +63,32 @@ class Difference(GridOperator):
 
     ``axis="x", src="T", dst="U"``: δₓh[j, i+½] = (h[j, i+1] − h[j, i]) / Δx.
 
-    Attributes
-    ----------
-    grid : CartesianCGrid2D
-        The grid, or ``(nx_interior, ny_interior, Lx, Ly)``.
-    axis : {"x", "y"}
-        Difference direction.
-    src, dst : {"T", "U", "V", "X"}
-        Source and destination stagger; see `DIFFERENCES` for the valid
-        triples.
-    scheme : Scheme
-        As in `gridax.difference`, or its JSON config, e.g. ``{"name":
-        "Centred", "order": 4}``. ``Centred(2)`` by default.
+    Attributes:
+        grid: The grid, or ``(nx_interior, ny_interior, Lx, Ly)``.
+        axis: Difference direction, ``"x"`` or ``"y"``.
+        src: Source stagger, one of ``"T"``, ``"U"``, ``"V"`` or ``"X"``; see
+            `DIFFERENCES` for the valid triples.
+        dst: Destination stagger, one of ``"T"``, ``"U"``, ``"V"`` or ``"X"``;
+            see `DIFFERENCES` for the valid triples.
+        scheme: As in `gridax.difference`, or its JSON config, e.g.
+            ``{"name": "Centred", "order": 4}``. ``Centred(2)`` by default.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import Difference
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> dx = Difference(grid=G, axis="x", src="T", dst="U")
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # h rises by 1 per cell
+        >>> bool(np.allclose(dx(h)[1:-1, 1:-1], 1.0 / 0.25))
+        True
+        >>> dy = Difference(grid=G, axis="y", src="U", dst="X")
+        >>> bool(np.allclose(dy(np.ones((6, 6)))[1:-1, 1:-1], 0.0))
+        True
+        >>> Difference(
+        ...     grid=G, axis="x", src="T", dst="V"
+        ... )  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: difference
     """
 
     axis: str = eqx.field(static=True, kw_only=True)
@@ -105,28 +119,74 @@ class Difference(GridOperator):
 
 
 class Divergence(GridOperator):
-    """∇·(u, v) at T-points: δₓu / Δx + δᵧv / Δy.  ``(U, V) → T``."""
+    """∇·(u, v) at T-points: δₓu / Δx + δ_y v / Δy.  ``(U, V) → T``.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import Divergence
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> u = np.tile(np.arange(6.0), (6, 1))  # u rises by 1 per cell
+        >>> div = Divergence(grid=G)(u, np.zeros((6, 6)))
+        >>> bool(np.allclose(div[1:-1, 1:-1], 1.0 / 0.25))
+        True
+    """
 
     def _apply(self, u: Field, v: Field) -> Field:
         return divergence(u, v, self.grid)
 
 
 class Curl(GridOperator):
-    """Relative vorticity ζ = δₓv / Δx − δᵧu / Δy at X-points.  ``(U, V) → X``."""
+    """Relative vorticity ζ = δₓv / Δx − δ_y u / Δy at X-points.  ``(U, V) → X``.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import Curl
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> v = np.tile(np.arange(6.0), (6, 1))  # v rises by 1 per cell
+        >>> zeta = Curl(grid=G)(np.zeros((6, 6)), v)
+        >>> bool(np.allclose(zeta[1:-1, 1:-1], 1.0 / 0.25))
+        True
+    """
 
     def _apply(self, u: Field, v: Field) -> Field:
         return curl(u, v, self.grid)
 
 
 class Laplacian(GridOperator):
-    """Five-point Laplacian ∇²h at T-points.  ``T → T``."""
+    """Five-point Laplacian ∇²h at T-points.  ``T → T``.
+
+    ∇²h[j, i] = (h[j, i+1] − 2h[j, i] + h[j, i−1]) / Δx² + (h[j+1, i] − 2h[j, i] +
+    h[j−1, i]) / Δy²
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import Laplacian
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> h = np.tile(np.arange(6.0) ** 2, (6, 1))  # h = x² in cell units
+        >>> lap = Laplacian(grid=G)(h)
+        >>> bool(np.allclose(lap[1:-1, 1:-1], 2.0 / 0.25**2))
+        True
+    """
 
     def _apply(self, h: Field) -> Field:
         return laplacian(h, self.grid)
 
 
 class GradPerp(GridOperator):
-    """Rotated gradient (u, v) = (−∂ᵧψ, ∂ₓψ) of a streamfunction.  ``T → (U, V)``."""
+    """Rotated gradient (u, v) = (−∂_y ψ, ∂ₓψ) of a streamfunction.  ``T → (U, V)``.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import GradPerp
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> psi = np.tile(np.arange(6.0)[:, None], (1, 6))  # psi rises in y
+        >>> u, v = GradPerp(grid=G)(psi)
+        >>> (
+        ...     bool(np.allclose(u[1:-1, 1:-1], -4.0)),
+        ...     bool(np.allclose(v[1:-1, 1:-1], 0.0)),
+        ... )
+        (True, True)
+    """
 
     def _apply(self, psi: Field) -> tuple[Field, Field]:
         return grad_perp(psi, self.grid, at="T")
@@ -135,15 +195,22 @@ class GradPerp(GridOperator):
 class Interp(GridOperator):
     """Interpolation between staggered points (a two- or four-point mean).
 
-    Attributes
-    ----------
-    grid : CartesianCGrid2D
-        The grid, or ``(nx_interior, ny_interior, Lx, Ly)``.
-    src, dst : {"T", "U", "V", "X"}
-        Source and destination stagger; see `INTERPOLATIONS`.
-    scheme : Scheme
-        As in `gridax.interpolate`, or its JSON config. ``Centred(2)`` by
-        default.
+    Attributes:
+        grid: The grid, or ``(nx_interior, ny_interior, Lx, Ly)``.
+        src: Source stagger, one of ``"T"``, ``"U"``, ``"V"`` or ``"X"``; see
+            `INTERPOLATIONS`.
+        dst: Destination stagger, one of ``"T"``, ``"U"``, ``"V"`` or ``"X"``;
+            see `INTERPOLATIONS`.
+        scheme: As in `gridax.interpolate`, or its JSON config. ``Centred(2)``
+            by default.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import Interp
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> to_t = Interp(grid=G, src="U", dst="T")
+        >>> bool(np.allclose(to_t(np.ones((6, 6)))[1:-1, 1:-1], 1.0))
+        True
     """
 
     src: str = eqx.field(static=True, kw_only=True)
@@ -172,17 +239,23 @@ class Coriolis(GridOperator):
     ``gridax.coriolis``: (+f v̄ at U, −f ū at V), energy conserving.
     ``f0`` and ``beta`` are learnable leaves.
 
-    Attributes
-    ----------
-    grid : CartesianCGrid2D
-        The grid, or ``(nx_interior, ny_interior, Lx, Ly)``.
-    f0 : Array
-        Reference Coriolis parameter.
-    beta : Array
-        Meridional gradient ∂f/∂y.
-    y0 : float or None
-        Reference latitude coordinate; ``None`` uses the mean of the T-point
-        y coordinates.
+    Attributes:
+        grid: The grid, or ``(nx_interior, ny_interior, Lx, Ly)``.
+        f0: Reference Coriolis parameter.
+        beta: Meridional gradient ∂f/∂y.
+        y0: Reference latitude coordinate; ``None`` uses the mean of the
+            T-point y coordinates.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import Coriolis
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> du, dv = Coriolis(grid=G, f0=1.0)(np.zeros((6, 6)), np.ones((6, 6)))
+        >>> (
+        ...     bool(np.allclose(du[1:-1, 1:-1], 1.0)),
+        ...     bool(np.allclose(dv[1:-1, 1:-1], 0.0)),
+        ... )
+        (True, True)
     """
 
     f0: jax.Array = eqx.field(converter=jnp.asarray, kw_only=True)
@@ -192,9 +265,10 @@ class Coriolis(GridOperator):
     def coriolis_parameter(self, dtype: Any = None) -> Float[Array, "Ny Nx"]:
         """f at the T-points of the grid, ghost ring included."""
         g = self.grid
-        y = jnp.asarray(g.coords("y"), dtype=dtype)  # T[j] sits at y = j Δy
+        # T[j] sits at y = j Δy
+        y = jnp.asarray(g.coords("y"), dtype=dtype)
         Y = jnp.broadcast_to(y[:, None], (g.Ny, g.Nx))
-        # f = f0 + beta (y - y0), with y0 the mean T-point y when unset
+        # f = f₀ + β (y - y₀), with y₀ the mean T-point y when unset
         y0 = jnp.mean(Y) if self.y0 is None else self.y0
         return beta_plane(Y, f0=self.f0, beta=self.beta, y0=y0)
 
@@ -218,13 +292,23 @@ GHOST_FILLERS: dict[str, BC] = {
 class FillGhosts(FVXOperator):
     """Fill the ghost ring with a boundary condition.  ``x → x``.
 
-    Attributes
-    ----------
-    kind : str
-        One of `GHOST_FILLERS`: ``periodic``, ``zero`` (the value), ``no_flux``
-        (a tracer), ``no_slip`` or ``free_slip`` (a velocity).
-    stagger : {"T", "U", "V", "X"}
-        The point of the field, which says where the wall is.
+    Attributes:
+        kind: One of `GHOST_FILLERS`: ``periodic``, ``zero`` (the value),
+            ``no_flux`` (a tracer), ``no_slip`` or ``free_slip`` (a velocity).
+        stagger: The point of the field, one of ``"T"``, ``"U"``, ``"V"`` or
+            ``"X"``; it says where the wall is.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import FillGhosts
+        >>> h = np.tile(np.arange(6.0), (6, 1))  # interior columns 1 to 4
+        >>> FillGhosts(kind="periodic")(h)[2].tolist()
+        [4.0, 1.0, 2.0, 3.0, 4.0, 1.0]
+        >>> FillGhosts(kind="zero")(h)[2].tolist()  # the wall value is zero
+        [-1.0, 1.0, 2.0, 3.0, 4.0, -4.0]
+        >>> FillGhosts(kind="reflect")  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: kind
     """
 
     kind: str = eqx.field(static=True)
@@ -263,13 +347,21 @@ class ApplyMask(FVXOperator):
     the operator is ``forbid_in_yaml`` and persists through
     ``serialize_weights`` / ``with_weights``.
 
-    Attributes
-    ----------
-    mask : Mask2D
-        Land / ocean mask.
-    stagger : {"T", "U", "V", "X"}
-        Which wet mask to apply: T → ``mask.wet()``, U → ``mask.wet(at="U")``, V →
-        ``mask.wet(at="V")``, X → ``mask.wet(at="X", kind="strict")``.
+    Attributes:
+        mask: Land / ocean mask, a `Mask2D`.
+        stagger: Which wet mask to apply, one of ``"T"``, ``"U"``, ``"V"`` or
+            ``"X"``: T → ``mask.wet()``, U → ``mask.wet(at="U")``, V →
+            ``mask.wet(at="V")``, X → ``mask.wet(at="X", kind="strict")``.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax import Mask2D
+        >>> from gridax.pipekit import ApplyMask
+        >>> wet = np.ones((6, 6), bool)
+        >>> wet[2, 2] = False  # one dry cell
+        >>> op = ApplyMask(mask=Mask2D.from_mask(wet))
+        >>> op(np.ones((6, 6), np.float32))[2].tolist()
+        [1.0, 1.0, 0.0, 1.0, 1.0, 1.0]
     """
 
     forbid_in_yaml: ClassVar[bool] = True
@@ -291,10 +383,13 @@ class ApplyMask(FVXOperator):
 class Pick(FVXOperator):
     """Select one output of a tuple-valued node: ``(a, b, …) → [index]``.
 
-    Attributes
-    ----------
-    index : int
-        Position to select.
+    Attributes:
+        index: Position to select.
+
+    Examples:
+        >>> from gridax.pipekit import Pick
+        >>> Pick(index=1)((1.0, 2.0))
+        2.0
     """
 
     index: int = eqx.field(static=True)
@@ -306,10 +401,18 @@ class Pick(FVXOperator):
 class LinComb(FVXOperator):
     """Linear combination y = ∑ᵢ cᵢ xᵢ (coefficients are learnable leaves).
 
-    Attributes
-    ----------
-    coeffs : Array
-        ``[n]`` coefficients, one per input.
+    Attributes:
+        coeffs: ``[n]`` coefficients, one per input.
+
+    Examples:
+        >>> import numpy as np
+        >>> from gridax.pipekit import LinComb
+        >>> op = LinComb(coeffs=np.array([1.0, 2.0]))
+        >>> op(np.ones(3), np.ones(3)).tolist()
+        [3.0, 3.0, 3.0]
+        >>> op(np.ones(3))  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: LinComb
     """
 
     coeffs: jax.Array = eqx.field(converter=jnp.asarray)

@@ -385,7 +385,7 @@ class Mask1D(_CartesianMask):
       ``mode=`` choice of inversion strategy.
     * :meth:`from_dimensions` — all-ocean domain of given size.
 
-    Args:
+    Attributes:
         h: Wet mask at cell centres (T-points), a boolean array of shape [Nx].
             ``True`` = wet / ocean, ``False`` = dry / land. This is the
             canonical mask that the other staggered masks are derived from.
@@ -447,7 +447,7 @@ class Mask2D(_HorizontalMask):
       (vertices), with a ``mode=`` choice of inversion strategy.
     * :meth:`from_dimensions` — all-ocean domain of given size.
 
-    Args:
+    Attributes:
         h: Wet mask at cell centres (T-points), where tracer-like quantities
             (temperature, salinity, SSH, pressure) live, a boolean array of
             shape [Ny, Nx]. ``True`` = wet / ocean, ``False`` = dry / land.
@@ -590,7 +590,7 @@ class Mask3D(_HorizontalMask):
       (vertices), with a ``mode=`` choice of inversion strategy.
     * :meth:`from_dimensions` — all-ocean domain of given size.
 
-    Args:
+    Attributes:
         h: Wet mask at cell centres (T-points), where tracer-like quantities
             (temperature, salinity, pressure) live, a boolean array of shape
             [Nz, Ny, Nx]. ``True`` = wet / ocean, ``False`` = dry / land. This

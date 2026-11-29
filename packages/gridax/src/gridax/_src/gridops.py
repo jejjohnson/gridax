@@ -82,7 +82,7 @@ class GridOps:
     It is a pytree of its grid and its mask, so it crosses ``jax.jit`` as an
     argument.
 
-    Args:
+    Attributes:
         grid: Any grid of gridax.
         mask: The wet cells, a Mask1D, Mask2D or Mask3D for a grid of that
             rank. A call may give another ``mask=``.

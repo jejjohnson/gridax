@@ -8,7 +8,7 @@
 # that inventory is what lets the MyST prose cross-reference into these pages.
 # ---------------------------------------------------------------------------
 site_name: finitevolX API reference
-site_description: API reference for finitevolX, finite volume operators for JAX on Arakawa C-grids, generated from NumPy-style docstrings.
+site_description: API reference for finitevolX, finite volume operators for JAX on Arakawa C-grids, generated from Google-style docstrings.
 site_author: Juan Emmanuel Johnson, Takaya Uchida
 repo_url: https://github.com/jejjohnson/gridax
 repo_name: jejjohnson/gridax
@@ -56,7 +56,7 @@ plugins:
         python:
           paths: [packages/gridax/src]
           options:
-            docstring_style: numpy
+            docstring_style: google
             show_source: true
             show_root_heading: true
             preload_modules:

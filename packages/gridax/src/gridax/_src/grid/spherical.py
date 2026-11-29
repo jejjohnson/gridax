@@ -241,7 +241,7 @@ class SphericalCGrid2D(_SphericalMetric, CurvilinearGrid2D):
     :meth:`from_interior`; ``Lx = R (lon_max − lon_min)`` and
     ``Ly = R (lat_max − lat_min)``.
 
-    Args:
+    Attributes:
         dlon: Longitudinal grid spacing Δlon in radians.
         dlat: Latitudinal grid spacing Δlat in radians.
         R: Radius of the sphere (metres).
@@ -430,7 +430,7 @@ class SphericalCGrid3D(_SphericalMetric, CurvilinearGrid3D):
     velocity at z-interfaces) use the same ``[Nz, Ny, Nx]`` shape, ``w[k]`` on the top
     face of ``T[k]`` (as ``Mask3D.wet(at="W")`` and ``vertical_velocity``).
 
-    Args:
+    Attributes:
         dlon: Longitudinal grid spacing Δlon in radians.
         dlat: Latitudinal grid spacing Δlat in radians.
         R: Radius of the sphere (metres).

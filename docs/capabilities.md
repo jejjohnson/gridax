@@ -699,11 +699,11 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 | `DomainMean` | class | Area-weighted interior mean ⟨x⟩ (`area_mean`).  ``T → [*batch]``. |
 | `Enstrophy` | class | ½ ζ² at X-points.  ``(U, V) → X``. |
 | `KineticEnergy` | class | ½ (ū² + v̄²) at T-points (velocities averaged to T).  ``(U, V) → T``. |
-| `OkuboWeiss` | class | W = σₙ² + σₛ² − ζ² at T-points (W < 0: vortex cores).  ``(U, V) → T``. |
+| `OkuboWeiss` | class | W = σₙ² + σ_s² − ζ² at T-points (W < 0: vortex cores).  ``(U, V) → T``. |
 | `PotentialVorticity` | class | Shallow-water PV q = (ζ + f) / h at X-points.  ``(U, V, T, T) → X``. |
 | `QGPotentialVorticity` | class | Single-layer QG PV q = (∇²ψ + β (y − y₀)) / f₀ at T-points.  ``T → T``. |
-| `RelativeVorticity` | class | ζ = δₓv / Δx − δᵧu / Δy at X-points.  ``(U, V) → X``. |
-| `Strain` | class | A strain component: shear σₛ (X), tensor σₙ (T) or σₛ² + σₙ² (T). |
+| `RelativeVorticity` | class | ζ = δₓv / Δx − δ_y u / Δy at X-points.  ``(U, V) → X``. |
+| `Strain` | class | A strain component: shear σ_s (X), tensor σₙ (T) or σ_s² + σₙ² (T). |
 | `TotalEnergy` | class | E = ∑_interior (KE + APE) ΔA (`area_sum`), one value per leading index. |
 
 #### How far a graph of operators reads: the halo of a patch (`gridax._src.pipekit.halo`)
@@ -718,11 +718,11 @@ Every public name in gridax (370 entries), listed per public module (`gridax`, i
 |---|---|---|
 | `ApplyMask` | class | Zero a field on the dry points of its stagger (``jnp.where``, NaN-safe). |
 | `Coriolis` | class | Coriolis tendencies on a β-plane, ``(U, V) → (U, V)``. |
-| `Curl` | class | Relative vorticity ζ = δₓv / Δx − δᵧu / Δy at X-points.  ``(U, V) → X``. |
+| `Curl` | class | Relative vorticity ζ = δₓv / Δx − δ_y u / Δy at X-points.  ``(U, V) → X``. |
 | `Difference` | class | Difference between staggered points, ``δ / Δ``. |
-| `Divergence` | class | ∇·(u, v) at T-points: δₓu / Δx + δᵧv / Δy.  ``(U, V) → T``. |
+| `Divergence` | class | ∇·(u, v) at T-points: δₓu / Δx + δ_y v / Δy.  ``(U, V) → T``. |
 | `FillGhosts` | class | Fill the ghost ring with a boundary condition.  ``x → x``. |
-| `GradPerp` | class | Rotated gradient (u, v) = (−∂ᵧψ, ∂ₓψ) of a streamfunction.  ``T → (U, V)``. |
+| `GradPerp` | class | Rotated gradient (u, v) = (−∂_y ψ, ∂ₓψ) of a streamfunction.  ``T → (U, V)``. |
 | `Interp` | class | Interpolation between staggered points (a two- or four-point mean). |
 | `Laplacian` | class | Five-point Laplacian ∇²h at T-points.  ``T → T``. |
 | `LinComb` | class | Linear combination y = ∑ᵢ cᵢ xᵢ (coefficients are learnable leaves). |

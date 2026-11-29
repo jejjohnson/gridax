@@ -263,7 +263,7 @@ class KnownValueLifting(eqx.Module):
     The known values sit on the coast ring (the dry cells adjacent to the
     wet mask) and on the wet ``known_mask`` cells.
 
-    Args:
+    Attributes:
         domain: The precomputed domain masks, a SolveDomain.
         dx: The grid spacing in x.
         dy: The grid spacing in y.

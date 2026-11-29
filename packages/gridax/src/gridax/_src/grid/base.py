@@ -76,7 +76,7 @@ class ArakawaCGrid1D:
     no physical spacing.  Concrete subclasses (``CartesianCGrid1D``,
     etc.) attach a metric.
 
-    Args:
+    Attributes:
         Nx: Total number of cells in x (including the ghost ring).
         axes: The names of the array axes, in array order (static).
         ghost: Width of the ghost ring on each side (static).
@@ -121,7 +121,7 @@ class ArakawaCGrid2D:
     no physical spacing.  Concrete subclasses (``CartesianCGrid2D``,
     ``SphericalCGrid2D``, ...) attach a metric.
 
-    Args:
+    Attributes:
         Nx: Total number of cells in x (including 2 ghost cells).
         Ny: Total number of cells in y (including the ghost ring).
         axes: The names of the array axes, in array order (static).
@@ -173,7 +173,7 @@ class ArakawaCGrid3D:
     no physical spacing.  Concrete subclasses (``CartesianCGrid3D``,
     ``SphericalCGrid3D``, ...) attach a metric.
 
-    Args:
+    Attributes:
         Nx: Total number of cells in x (including 2 ghost cells).
         Ny: Total number of cells in y (including 2 ghost cells).
         Nz: Total number of cells in z (including the ghost ring).
@@ -359,7 +359,7 @@ class CurvilinearGrid1D(_UniformMetric, ArakawaCGrid1D):
     (``CartesianCGrid1D``) inherit from this layer and provide their
     coordinate-system-specific construction logic.
 
-    Args:
+    Attributes:
         Nx: Total number of cells in x (including the ghost ring).
         Lx: Physical domain length in x, the ghost ring excluded.
 
@@ -382,7 +382,7 @@ class CurvilinearGrid2D(_UniformMetric, ArakawaCGrid2D):
     (``CartesianCGrid2D``, ``SphericalCGrid2D``) inherit from this layer and
     provide their coordinate-system-specific construction logic.
 
-    Args:
+    Attributes:
         Nx: Total number of cells in x (including the ghost ring).
         Ny: Total number of cells in y (including the ghost ring).
         Lx: Physical domain length in x, the ghost ring excluded.
@@ -409,7 +409,7 @@ class CurvilinearGrid3D(_UniformMetric, ArakawaCGrid3D):
     ``SphericalCGrid3D``) inherit from this layer and provide their
     coordinate-system-specific construction logic.
 
-    Args:
+    Attributes:
         Nx: Total number of cells in x (including the ghost ring).
         Ny: Total number of cells in y (including the ghost ring).
         Nz: Total number of cells in z (including the ghost ring).

@@ -44,16 +44,25 @@ STAGES = {"euler": 1, "heun": 2, "rk3_ssp": 3, "rk4": 4}
 class ExplicitStep(FVXOperator):
     """One explicit step s ↦ s + Δt Φ(s) of ∂ₜs = F(s), for a dict state.
 
-    Attributes
-    ----------
-    rhs : Operator
-        Tendency operator: ``rhs(**s)`` returns a dict with the keys of
-        ``s`` (typically a pipekit ``Graph``). Its leaves are leaves of the
-        step, so gradients reach them.
-    dt : Array
-        Time step (a leaf).
-    scheme : {"euler", "heun", "rk3_ssp", "rk4"}
-        Which `SCHEMES` entry.
+    Attributes:
+        rhs: Tendency operator: ``rhs(**s)`` returns a dict with the keys of
+            ``s`` (typically a pipekit ``Graph``). Its leaves are leaves of the
+            step, so gradients reach them.
+        dt: Time step, a leaf.
+        scheme: Which `SCHEMES` entry: ``"euler"``, ``"heun"``, ``"rk3_ssp"``
+            or ``"rk4"``.
+
+    Examples:
+        >>> import numpy as np
+        >>> from pipekit_ops import Graph, Input
+        >>> from gridax.pipekit import ExplicitStep, Laplacian
+        >>> G = (4, 4, 1.0, 1.0)
+        >>> h = Input("h")
+        >>> rhs = Graph(inputs={"h": h}, outputs={"h": Laplacian(grid=G)(h)})
+        >>> step = ExplicitStep(rhs=rhs, dt=0.01, scheme="euler")
+        >>> state = step({"h": np.tile(np.arange(6.0) ** 2, (6, 1))})
+        >>> bool(np.allclose(state["h"][2, 1:-1], [1.32, 4.32, 9.32, 16.32]))
+        True
     """
 
     rhs: Operator
