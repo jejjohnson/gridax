@@ -200,6 +200,7 @@ class BC:
 
     @classmethod
     def _same(cls, atom: Atom, axes: tuple[str, ...]) -> BC:
+        """A `BC` with ``atom`` on both faces of each of ``axes``, or of x and y."""
         faces: dict[str, Any] = dict.fromkeys(axes or ("x", "y"), atom)
         return cls(**faces)
 
@@ -341,6 +342,7 @@ def _fill_field(
 
 
 def _as_stagger(stagger: str | Stagger) -> Stagger:
+    """The `Stagger` of a point name such as ``"U"``, or the stagger itself."""
     return point_stagger(stagger) if isinstance(stagger, str) else as_stagger(stagger)
 
 
@@ -421,6 +423,12 @@ def _fill_coasts(
 
 
 def _fill(f: Any, grid: Any, bc: BC, width: int, stagger: Stagger) -> Any:
+    """Fill ``width`` ghost layers on the faces of ``f`` that ``bc`` names.
+
+    Raises:
+        ValueError: when ``f`` has fewer dimensions than the grid, or the
+            spatial shape has no room for ``width`` ghost layers on each side.
+    """
     n_axes = len(grid.axes)
     if np.ndim(f) < n_axes:
         raise ValueError(f"array of shape {f.shape} on a grid with axes {grid.axes}")

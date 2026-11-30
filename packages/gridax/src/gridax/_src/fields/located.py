@@ -36,12 +36,14 @@ _FACES = {"x": "U", "y": "V", "z": "W"}
 
 
 def _as_stagger(point: str | Stagger) -> Stagger:
+    """The `Stagger` of a point name, where ``x``, ``y`` and ``z`` mean U, V and W."""
     if isinstance(point, str):
         return point_stagger(_FACES.get(point, point))
     return as_stagger(point)
 
 
 def _where(stagger: Stagger) -> Any:
+    """The point name of ``stagger`` for an error message, or its dict form."""
     from gridax._src.grid.points import stagger_point
 
     return stagger_point(stagger) or dict(stagger)
@@ -97,6 +99,17 @@ def _call(
     out: Point | tuple[Point, ...] | None,
     points: dict[str, Point],
 ) -> Any:
+    """Call ``fn`` on the arrays of its `CField` arguments, and wrap the result.
+
+    The arrays are transposed to the dims of the first field, with the grid
+    axes last, and each one is checked against its declared point. A reduction
+    (``out`` is None) returns a plain array, or a `DimArray` if other dims remain.
+
+    Raises:
+        TypeError: when a `CField` argument has no declared point.
+        ValueError: when a field lacks a grid axis or has other dims.
+        StaggerMismatchError: when a field sits at another point.
+    """
     grid = arguments["grid"]
     fields = {name: x for name, x in arguments.items() if isinstance(x, CField)}
     undeclared = sorted(set(fields) - set(points))
@@ -172,6 +185,11 @@ def _wrap(
     dims: tuple[str, ...],
     labels: dict[str, Any],
 ) -> CField:
+    """Wrap ``data`` as a `CField` at the point of the result, in the dims of ``dims``.
+
+    The point is ``point`` itself, or the keyword argument that holds it in
+    ``values``, and the dims are ``canonical`` transposed back to ``dims``.
+    """
     given = point if point in POINT_AXES else values[point]
     return CField(data, canonical, labels, _as_stagger(given)).transpose(dims)
 

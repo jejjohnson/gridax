@@ -375,6 +375,10 @@ class Sponge(_Atom):
         _check_unit("Sponge weight", self.weight)
 
     def _blend(self, inner: Any) -> Any:
+        """The ghost value that relaxes ``inner`` towards the background.
+
+        ``(1 − w) inner + w b``, with ``w`` and ``b`` in the dtype of ``inner``.
+        """
         w = _value_like(self.weight, inner)
         return (1.0 - w) * inner + w * _value_like(self.background, inner)
 

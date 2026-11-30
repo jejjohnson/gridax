@@ -221,6 +221,11 @@ def apply_mask(f: Any, mask: Any, *, at: Any = None, fill: Any = 0) -> Any:
 
 
 def _ghost(grid: Any) -> int:
+    """The width of the ghost ring of ``grid``, which must be a gridax grid.
+
+    Raises:
+        TypeError: when ``grid`` has no ``ghost`` attribute.
+    """
     if not hasattr(grid, "ghost"):
         raise TypeError(
             f"grid must be a grid of gridax, got {type(grid).__name__}; the Layer 1"
@@ -230,18 +235,33 @@ def _ghost(grid: Any) -> int:
 
 
 def _inner(grid: Any) -> tuple[Any, ...]:
+    """The index that keeps the interior of the last ``grid.axes`` axes.
+
+    It is ``[..., g:-g, g:-g]`` for a ghost width ``g``, and the whole axis
+    when ``g`` is zero, with a leading ``...`` for any batch axes.
+    """
     ghost = _ghost(grid)
     kept = slice(ghost, -ghost) if ghost else slice(None)
     return (..., *(kept for _ in grid.axes))
 
 
 def _on_grid(x: Any, grid: Any) -> None:
+    """Check that the trailing axes of ``x`` have the shape of ``grid``.
+
+    Raises:
+        ValueError: when ``x`` has fewer axes than the grid or other sizes.
+    """
     rank = len(grid.axes)
     if np.ndim(x) < rank or tuple(x.shape[-rank:]) != tuple(grid.shape):
         raise ValueError(f"a field of shape {np.shape(x)} is not on {grid.shape}")
 
 
 def _canonical(f: CField, grid: Any) -> CField:
+    """``f`` with the grid axes last, in the order of ``grid.axes``, the others first.
+
+    Raises:
+        ValueError: when ``f`` lacks one of the grid's dims.
+    """
     missing = [axis for axis in grid.axes if axis not in f.dims]
     if missing:
         raise ValueError(f"{f!r} has no dims {missing}")
@@ -273,6 +293,12 @@ def _on_array(f: Any, grid: Any, fn: Any, *, on_grid: bool = True) -> Any:
 
 
 def _point(f: Any, given: Any) -> Stagger:
+    """The stagger of ``f``, or ``T`` for a plain array, checked against ``given``.
+
+    Raises:
+        StaggerMismatchError: when ``f`` is a `CField` at another point than
+            ``given``.
+    """
     stagger = None
     if given is not None:
         stagger = point_stagger(given) if isinstance(given, str) else as_stagger(given)
