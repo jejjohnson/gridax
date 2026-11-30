@@ -96,6 +96,15 @@ def coriolis(
 @coriolis.register(CartesianCGrid2D)
 @coriolis.register(CartesianCGrid3D)
 def _coriolis_cartesian(grid: Any, u: Any, v: Any, *, f: Any, mask: Any) -> Any:
+    """The Sadourny Coriolis tendencies on a Cartesian C-grid, at U and V.
+
+    du[j, i+½] = +½ (P[j+½, i+½] + P[j−½, i+½])
+    dv[j+½, i] = −½ (Q[j+½, i+½] + Q[j+½, i−½])
+
+    with P = f_X avg_x(v) and Q = f_X avg_y(u) at the corners X, and f_X the four-point
+    mean of f at the corner. Dry velocities are zeroed before any stencil reads them,
+    and dry faces are zeroed in the tendencies.
+    """
     xp = namespace_of(u, v, f)
     if mask is not None:
         # zero dry faces before any stencil reads them (NaN-filled land)

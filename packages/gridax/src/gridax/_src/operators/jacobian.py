@@ -101,6 +101,13 @@ def arakawa_jacobian(
 
 @arakawa_jacobian.register(CartesianCGrid2D)
 def _arakawa_jacobian_cartesian(grid: Any, a: Any, b: Any, *, mask: Any) -> Any:
+    """The Arakawa Jacobian on a 2-D Cartesian C-grid, at T.
+
+    J(a, b) = (J⁺⁺ + J⁺× + J×⁺) / (12 Δx Δy), with the three forms of `arakawa_jacobian`
+    summed before the division.
+
+    Dry values are read as zero, and the result is zero on dry cells under a mask.
+    """
     xp = namespace_of(a, b)
     wet = None if mask is None else mask.wet()
     # zero on dry interior cells; the ghost ring belongs to the caller
