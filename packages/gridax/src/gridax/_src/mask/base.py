@@ -225,6 +225,11 @@ def _tiers(reach: Any, sizes: Sequence[int]) -> dict[int, Any]:
 
 
 def _checked(sizes: Sequence[int]) -> list[int]:
+    """The distinct stencil sizes of ``sizes``, sorted, after checking each.
+
+    Raises:
+        ValueError: when a size is odd or smaller than 2, or none is given.
+    """
     ordered = sorted(set(sizes))
     if not ordered or any(s < 2 or s % 2 for s in ordered):
         raise ValueError(f"sizes must be even and at least 2, got {tuple(sizes)}")
@@ -254,6 +259,11 @@ class MaskBase:
         raise NotImplementedError
 
     def _position(self, axis: str) -> int:
+        """The negative index of ``axis`` among the trailing axes of the arrays.
+
+        Raises:
+            ValueError: when ``axis`` is not one of ``self._axes``.
+        """
         if axis not in self._axes:
             raise ValueError(f"axis must be one of {self._axes}, got {axis!r}")
         return self._axes.index(axis) - len(self._axes)

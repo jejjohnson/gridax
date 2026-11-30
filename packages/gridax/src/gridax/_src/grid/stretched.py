@@ -153,6 +153,10 @@ class _Stretched:
         return cell if xp is None else xp.asarray(cell)
 
     def _to_collocated(self, cls: Any) -> Any:
+        """The collocated grid of ``cls`` on the interior T points of this grid.
+
+        The ghost ring of each axis is dropped, and the grid spacings are kept.
+        """
         fields: dict[str, Any] = {}
         for axis in self.axes:
             fields[f"N{axis}"] = self._size(axis) - 2 * self.ghost

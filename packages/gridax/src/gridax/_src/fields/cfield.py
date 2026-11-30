@@ -256,6 +256,11 @@ class CField:
 
 
 def _set(field: CField, data: Any, dims: Any, labels: Any, stagger: Any) -> CField:
+    """Set the four attributes of a `CField` in place, bypassing its freeze.
+
+    The checks are the caller's: this skips validation, which JAX needs
+    when it unflattens a field with placeholder leaves.
+    """
     for name, value in (
         ("data", data),
         ("dims", dims),

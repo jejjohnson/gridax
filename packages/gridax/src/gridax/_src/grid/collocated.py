@@ -35,6 +35,7 @@ else:
 
 
 def _leaf(value: Any) -> Any:
+    """``value`` as a float64 NumPy array, the form a grid stores its leaves in."""
     return np.asarray(value, dtype=np.float64)
 
 
@@ -79,6 +80,11 @@ class _Collocated:
         return getattr(self, f"_d{axis}")
 
     def _check_point(self, at: str | Stagger) -> None:
+        """Raise when ``at`` names a staggered point, which a collocated grid lacks.
+
+        Raises:
+            ValueError: when ``at`` is a point on any of ``self.axes``.
+        """
         if point_axes(at, self.axes):
             raise ValueError(
                 f"at={at!r}: {type(self).__name__} is collocated and has T points only"
@@ -188,6 +194,7 @@ class _Collocated:
         return self._to_staggered()
 
     def _to_staggered(self) -> Any:
+        """The C-grid that `staggered` returns, built by each subclass."""
         raise NotImplementedError
 
     def _cartesian(self, uniform: Any, stretched: Any) -> Any:
@@ -620,6 +627,7 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
         self.__check_init__()
 
     def _to_staggered(self) -> Any:
+        """The uniform spherical C-grid, or NotImplementedError when irregular."""
         from gridax._src.grid.spherical import SphericalCGrid2D
 
         dlon, dlat = self._dx, self._dy
@@ -731,10 +739,12 @@ class SphericalAGrid2D(_Collocated, CollocatedGrid2D):
         return cls(**axes, R=_leaf(R))
 
     def _cos_lat(self) -> Float[Array, "Ny 1"]:
+        """The cosine of the latitude of each row, ``cos φ``, as a column."""
         xp = namespace_of(self._y)
         return xp.cos(self._y)[:, None]
 
     def _sin_lat(self) -> Float[Array, "Ny 1"]:
+        """The sine of the latitude of each row, ``sin φ``, as a column."""
         xp = namespace_of(self._y)
         return xp.sin(self._y)[:, None]
 

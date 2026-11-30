@@ -124,6 +124,15 @@ def _check_plain(x: Any, first: CField, i: int) -> None:
 
 
 def _elementwise(name: str) -> Callable[..., CField]:
+    """The element-wise function ``name`` of the array namespace, on fields.
+
+    It applies ``name`` to the arrays of the operands with `combine`, and
+    takes the first `CField` among them for the point of the result.
+
+    Raises:
+        TypeError: when no operand is a `CField`, at call time.
+    """
+
     def function(*operands: Any, **kwargs: Any) -> CField:
         field = next((x for x in operands if isinstance(x, CField)), None)
         if field is None:

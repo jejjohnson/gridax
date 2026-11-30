@@ -77,6 +77,10 @@ def _register_with_jax(cls: type) -> None:
 
 
 def _values_equal(a: Any, b: Any) -> bool:
+    """Whether two field values are equal, arrays by value and tracers by identity.
+
+    Scalars must also have the same type, so ``1`` and ``1.0`` differ.
+    """
     if isinstance(a, float | int | str | bool | type(None)) or isinstance(
         b, float | int | str | bool | type(None)
     ):
