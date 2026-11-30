@@ -336,7 +336,7 @@ apply BCs to intermediate fields before chaining operators.
 ### The public API
 
 - Export a new public name from `packages/gridax/src/gridax/__init__.py` (import plus an entry in `__all__`, in its logical group), or, for a name that needs JAX, from `packages/gridax/src/gridax/solvers/__init__.py` (its `__all__` is sorted) or `gridax/pipekit/__init__.py`; give it a `::: gridax.Name` (or `::: gridax.solvers.Name`) entry on its page in `docs/api/` (`tests/test_public_names.py` checks it), and run `make capabilities`.
-- Google-style docstrings (`Args:`, `Returns:`, `Raises:`, `Examples:`, with no types, which the signature gives): the one-line summary, then the defining formula in Unicode half-index notation, then the sections; each argument says its symbol. Every public name has an `Examples:` section that builds its own small data and shows shapes, booleans or exact values. `packages/gridax/tests/test_docstring_examples.py` runs every example as a doctest, skipping one that needs an extra that is not installed.
+- Google-style docstrings (`Args:`, `Returns:`, `Raises:`, `Examples:`, with no types, which the signature gives): the one-line summary, then the defining formula in Unicode half-index notation, then the sections; each argument says its symbol. Every public name has an `Examples:` section that builds its own small data and shows shapes, booleans or exact values. `packages/gridax/tests/test_docstring_examples.py` runs every example as a doctest, skipping one that needs an extra that is not installed. Every private function and class, and every private method that does not override a hook a base class documents (`_apply`, `_ghost`, `_ladder`, …), has at least a one-line docstring saying what it does, so the next contributor finds it and reuses it instead of writing it again; it needs no `Examples:`. Closures nested in a function are exempt. `packages/gridax/tests/test_private_docstrings.py` checks it.
 
 ## What enforces them
 
@@ -366,6 +366,7 @@ docstring before changing what it checks.
 | `tests/test_scripts.py` | The example models in `scripts/` run stably on small grids |
 | `tests/test_public_names.py` | Every public function and class has an API page, and the type hints of every public function resolve |
 | `packages/gridax/tests/test_docstring_examples.py` | Every `Examples:` section in gridax's docstrings runs as written (a docstring whose example needs an absent extra is skipped) |
+| `packages/gridax/tests/test_private_docstrings.py` | Every private function, class and method in gridax has a docstring, except a method that overrides a hook its base class documents |
 | `tests/test_capabilities.py` | `docs/capabilities.md` is current; no name shadows a spectraldiffx / gaussx name with a different object |
 | `tests/test_plugin_skill.py` | The downstream plugin's worked example runs and its stated results hold; every `fvx.X` (`gridax`), `gs.X` (`gridax.solvers`) and `gridax.X` / `gridax.solvers.X` the plugin names exists |
 | `pyproject.toml` `filterwarnings = ["error", ...]`, `xfail_strict = true` | Any warning other than a `DeprecationWarning` fails a test; an `xfail` that starts passing fails too |
@@ -487,7 +488,7 @@ All of these must pass, from the repo root:
    speculative features, no single-use abstractions, no configurability
    nobody asked for, no error handling for impossible cases.
 3. **Surgical changes.** Touch only what the task needs; match the existing
-   style; don't refactor or add docstrings to code you didn't change;
+   style; don't refactor or add docstrings to code you didn't change (a new private helper still gets one);
    mention unrelated dead code rather than deleting it; remove only what
    your change made unused.
 4. **Goal-driven.** Turn the task into a check (a failing test, a

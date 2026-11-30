@@ -55,6 +55,7 @@ def _move_halo(src: str, dst: str, scheme: Scheme, derivative: int) -> int:
 
 
 def _inner(scheme: Scheme) -> Scheme:
+    """The scheme an adaptive scheme wraps, or the scheme itself."""
     return scheme.scheme if isinstance(scheme, Adaptive) else scheme
 
 

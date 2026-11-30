@@ -247,6 +247,14 @@ class Scheme(abc.ABC):
         return "cell" if self.upwinded else getattr(self, "data", None)
 
     def _faces_only(self, derivative: int, staggered: bool) -> None:
+        """Raise TypeError unless the scheme is asked for staggered face values.
+
+        An upwinded scheme has face values only, so ``derivative`` must be 0 and
+        ``staggered`` true.
+
+        Raises:
+            TypeError: when ``derivative`` is not 0 or ``staggered`` is false.
+        """
         if not staggered or derivative != 0:
             raise TypeError(
                 f"{type(self).__name__} is upwinded and has face values only"

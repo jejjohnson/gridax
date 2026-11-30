@@ -262,6 +262,19 @@ def _kappa_levels(grid: Any, kappa: Any) -> Any:
 
 
 def _tendency(grid: Any, f: Any, kappa: Any, mask: Any, wall: str) -> Any:
+    """The diffusive tendency ∇·(κ∇f) of ``f``, at T points.
+
+    On a Cartesian grid, with ``F_E``, ``F_W``, ``F_N`` and ``F_S`` the fluxes of
+    ``_fluxes`` on the east, west, north and south faces:
+
+        (F_E − F_W) / Δx + (F_N − F_S) / Δy
+
+    On a sphere:
+
+        1 / (R cos φ_T) [ (F_E − F_W) / Δλ + (cos φ_N F_N − cos φ_S F_S) / Δφ ]
+
+    Dry points are zero when a mask is given.
+    """
     mh, mu, mv = _wet(mask, grid)
     h = _levels(grid, f)
     fx, fy = _fluxes(h, _kappa_levels(grid, kappa), grid, mu, mv, wall)
@@ -290,6 +303,13 @@ def _tendency(grid: Any, f: Any, kappa: Any, mask: Any, wall: str) -> Any:
 def _diffusive_fluxes(
     grid: Any, f: Any, *, kappa: Any, mask: Any, wall: str
 ) -> tuple[Any, Any]:
+    """The face fluxes of the diffusion of ``f``, zero on the faces not computed.
+
+        F_x[i+½] = κ[i+½] (f[i+1] − f[i]) / Δx
+        F_y[j+½] = κ[j+½] (f[j+1] − f[j]) / Δy
+
+    On a sphere, the spacings are those of the grid's metric.
+    """
     if isinstance(grid, SphericalCGrid2D | SphericalCGrid3D):
         _closed(wall)
     xp = namespace_of(f, kappa)
@@ -309,17 +329,24 @@ def _diffusive_fluxes(
 @diffuse.register(CartesianCGrid2D)
 @diffuse.register(CartesianCGrid3D)
 def _diffuse_cartesian(grid: Any, f: Any, *, kappa: Any, mask: Any, wall: str) -> Any:
+    """The diffusive tendency of ``f`` on a Cartesian C-grid, at T points."""
     return _tendency(grid, f, kappa, mask, wall)
 
 
 @diffuse.register(SphericalCGrid2D)
 @diffuse.register(SphericalCGrid3D)
 def _diffuse_spherical(grid: Any, f: Any, *, kappa: Any, mask: Any, wall: str) -> Any:
+    """The diffusive tendency of ``f`` on a spherical C-grid, at T points.
+
+    Raises:
+        NotImplementedError: when ``wall`` is not ``"closed"``.
+    """
     _closed(wall)
     return _tendency(grid, f, kappa, mask, wall)
 
 
 def _closed(wall: str) -> None:
+    """Raise NotImplementedError unless ``wall`` is ``"closed"``, as on a sphere."""
     if wall != "closed":
         raise NotImplementedError("diffuse: wall='open' is not defined on the sphere")
 
@@ -329,6 +356,11 @@ def _closed(wall: str) -> None:
 @biharmonic.register(SphericalCGrid2D)
 @biharmonic.register(SphericalCGrid3D)
 def _biharmonic(grid: Any, f: Any, *, kappa4: Any, mask: Any) -> Any:
+    """The biharmonic tendency −κ₄ ∇²(∇²f) of ``f``, at T points, on closed walls.
+
+    The two Laplacians are ``_tendency`` with unit diffusivity, applied one after the
+    other.
+    """
     # the second pass reads the first at four offsets: keep it as one buffer
     # rather than letting XLA recompute it per offset
     once = _materialize(_tendency(grid, f, 1.0, mask, "closed"))

@@ -41,6 +41,7 @@ already depends on (see "Boundaries" in `AGENTS.md`).
 
 - Module-level docstrings explaining purpose
 - Function/method docstrings for all public APIs (Google style)
+- A one-line docstring on every private function, class and method, except an override of a hook its base class documents; `packages/gridax/tests/test_private_docstrings.py` checks it
 - Inline comments explaining *why*, not *what*
 - Scientific algorithms should include Unicode equations in docstrings (e.g. `# σ² = Σ(xᵢ − μ)² / N`)
 - Public classes and functions include an `Examples:` section; `packages/gridax/tests/test_docstring_examples.py` runs them as doctests

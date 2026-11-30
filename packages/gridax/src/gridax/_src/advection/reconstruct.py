@@ -127,6 +127,14 @@ def _reconstruct_staggered(
     mask: Any,
     bc: BC | None,
 ) -> Any:
+    """The flux through the faces along ``axis``, on a Cartesian or spherical C-grid.
+
+    The result is trimmed to the interior unless the scheme and the boundary read ghost
+    layers (``extends``).
+
+    Raises:
+        ValueError: when ``axis`` is not an axis of ``grid``.
+    """
     if axis not in grid.axes:
         raise ValueError(f"axis must be one of {grid.axes}; got {axis!r}")
     flux = axis_flux(grid, q, u, axis=axis, scheme=scheme, mask=mask, bc=bc)
