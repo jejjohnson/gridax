@@ -45,6 +45,11 @@ class LossyConversionWarning(UserWarning):
 
 
 def _warn(what: str) -> None:
+    """Warn that a conversion averages neighbours, as a `LossyConversionWarning`.
+
+    Args:
+        what: The conversion, named in the message, such as ``stagger to U``.
+    """
     warnings.warn(
         f"{what} averages neighbours: it damps short waves, and the way back does not"
         " restore them",
@@ -178,12 +183,31 @@ def collocate(
 
 
 def _field(data: Any, like: CField, grid: Any, point: str) -> CField:
+    """A `CField` of ``data`` at ``point``, keeping the labels of ``like`` that
+    are not axes of the grid.
+
+    Args:
+        data: The array of the result.
+        like: The field whose dims and labels the result takes.
+        grid: The grid, whose axes are relabelled by its points.
+        point: The name of the point of the result.
+    """
     # the labels of a grid axis are those of its points, which have changed
     labels = {k: v for k, v in like.labels.items() if k not in grid.axes}
     return CField(data, like.dims, labels, point_stagger(point))
 
 
 def _stagger(f: Any, grid: Any, dst: str, bc: BC, scheme: Scheme) -> Any:
+    """The array ``f`` at T of a collocated grid, moved to ``dst`` on its C-grid.
+
+    Along each moved axis, with the default scheme, the value is the mean of two
+    neighbours, ``u[j, i+½] = ½ (f[j, i] + f[j, i+1])``. The ghost layers that the
+    scheme reads are filled from ``bc`` first, and the result has the ring of the
+    C-grid.
+
+    Raises:
+        ValueError: when the trailing axes of ``f`` are not the shape of ``grid``.
+    """
     axes = grid.axes
     rank = len(axes)
     if tuple(f.shape[-rank:]) != tuple(grid.shape):

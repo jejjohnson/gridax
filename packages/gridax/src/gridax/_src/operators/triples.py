@@ -21,10 +21,15 @@ RANK_AXES: tuple[tuple[str, ...], ...] = (("x",), ("y", "x"), ("z", "y", "x"))
 
 
 def _points(axes: tuple[str, ...]) -> list[str]:
+    """The names of the points whose axes all lie in ``axes``."""
     return [p for p, along in POINT_AXES.items() if set(along) <= set(axes)]
 
 
 def _side(axis: str, dst: str) -> str:
+    """The side, ``"fwd"`` or ``"bwd"``, of a move along ``axis`` into ``dst``.
+
+    ``"fwd"`` when ``dst`` has the half step along ``axis``, else ``"bwd"``.
+    """
     return "fwd" if axis in POINT_AXES[dst] else "bwd"
 
 
@@ -45,6 +50,10 @@ def _moves(axes: tuple[str, ...]) -> list[tuple[tuple[str, ...], str, str]]:
 
 
 def _differences(axes: tuple[str, ...]) -> dict[tuple[str, str, str], Stencil]:
+    """The Layer 1 difference of each single-axis move on ``axes``.
+
+    Keyed by ``(axis, src, dst)``. A move across two axes has no difference.
+    """
     table = {}
     for along, src, dst in _moves(axes):
         if len(along) == 1:
@@ -55,6 +64,11 @@ def _differences(axes: tuple[str, ...]) -> dict[tuple[str, str, str], Stencil]:
 
 
 def _averages(axes: tuple[str, ...]) -> dict[tuple[str, str], Stencil]:
+    """The Layer 1 average of each move on ``axes`` that has a raw stencil.
+
+    Keyed by ``(src, dst)``. A diagonal move across z, or a move across three axes,
+    has no stencil and is left out.
+    """
     table = {}
     for along, src, dst in _moves(axes):
         if len(along) == 1:

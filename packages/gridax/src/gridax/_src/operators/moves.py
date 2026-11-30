@@ -418,6 +418,12 @@ _STRETCHED = (StretchedCGrid1D, StretchedCGrid2D, StretchedCGrid3D)
 
 
 def _check_stretched(scheme: Scheme, edges: str, dry: str) -> None:
+    """Raise if a move on a stretched grid asks for a scheme, edge or mask it lacks.
+
+    Raises:
+        NotImplementedError: when cell averages are asked for with a scheme that is not
+            two-point, when the mask policy is bias, or when the edges are periodic.
+    """
     if scheme._data == "cell" and not is_two_point(scheme):
         raise NotImplementedError(
             'the moves of a stretched grid read point values; data="cell" is not'
@@ -477,6 +483,14 @@ def _difference_cartesian(
     mask: Any,
     bc: BC | None,
 ) -> Any:
+    """The difference on a Cartesian C-grid, from ``src`` to ``dst``.
+
+    δf[q] = (f[p+] − f[p−]) / Δ_q, with p+ and p− the points either side of q along
+    ``axis`` for the default scheme. A wider scheme reads more points, as `difference`
+    describes.
+
+    Dry points of ``dst`` are zeroed under a mask.
+    """
     src, dst = point_name(src), point_name(dst)
     mask = _periodic(mask, grid, src, dst, scheme, bc)
     raw = _raw_difference(grid, f, axis, src, dst, scheme, mask, bc)
@@ -499,6 +513,12 @@ def _difference_stretched(
     mask: Any,
     bc: BC | None,
 ) -> Any:
+    """The difference on a stretched C-grid, from ``src`` to ``dst``.
+
+    The stencil weights are solved for the distances between the points, so the result
+    is already per unit length, and no spacing divides it. Dry points of ``dst`` are
+    zeroed under a mask.
+    """
     src, dst = point_name(src), point_name(dst)
     mask = _periodic(mask, grid, src, dst, scheme, bc)
     # the weights are solved for the distances: already per unit length
@@ -519,6 +539,11 @@ def _difference_spherical(
     mask: Any,
     bc: BC | None,
 ) -> Any:
+    """The difference on a spherical C-grid, from ``src`` to ``dst``.
+
+    Along x, δf[q] = (f[p+] − f[p−]) / (R cos φ_q Δλ), with cos φ at the row of ``dst``,
+    and NaN next to a pole. Along y, δf[q] = (f[p+] − f[p−]) / (R Δφ).
+    """
     src, dst = point_name(src), point_name(dst)
     mask = _periodic(mask, grid, src, dst, scheme, bc)
     raw = _raw_difference(grid, f, axis, src, dst, scheme, mask, bc)
@@ -543,6 +568,12 @@ def _difference_spherical(
 def _interpolate(
     grid: Any, f: Any, *, src: Any, dst: Any, scheme: Scheme, mask: Any, bc: BC | None
 ) -> Any:
+    """The interpolation on a Cartesian, spherical or stretched C-grid, to ``dst``.
+
+    With the default scheme, f̄[q] = ½ (f[p−] + f[p+]) along one axis, or the mean of
+    four points for a move along two axes. Dry points of ``dst`` are zeroed under a
+    mask.
+    """
     src, dst = point_name(src), point_name(dst)
     mask = _periodic(mask, grid, src, dst, scheme, bc)
     # f̄[q] = ½ (f[p-] + f[p+]), or the mean of four
@@ -559,6 +590,19 @@ def _interpolate(
 
 
 def _at_t(name: str, src: Any, dst: Any, bc: BC | None) -> None:
+    """Raise unless a collocated move is between T points and has no ``bc``.
+
+    Args:
+        name: The operation, for the message.
+        src: The point of the field, or None.
+        dst: The point asked for, or None.
+        bc: The ghost-ring condition given, or None.
+
+    Raises:
+        NotImplementedError: when ``bc`` is given, as a collocated grid has no ghost
+            ring.
+        ValueError: when ``src`` or ``dst`` is a point other than T.
+    """
     if bc is not None:
         raise NotImplementedError(
             f"{name}: a collocated grid has no ghost ring for bc="
@@ -599,6 +643,15 @@ def _difference_collocated(
     mask: Any,
     bc: BC | None,
 ) -> Any:
+    """The difference along one axis of a collocated grid, at T.
+
+    A centred or one-sided finite difference of the accuracy of ``scheme``, on the
+    coordinates of an irregular axis when there are any. On a sphere the x difference is
+    divided by R cos φ and the y difference by R.
+
+    Under a mask, a dry cell is NaN and a wet one next to it takes the widest stencil
+    that fits on wet cells, as `difference` describes.
+    """
     _at_t("difference", src, dst, bc)
     scheme, edges, dry = policies(scheme, bc, edges="bias", dry="narrow")
     method, accuracy = _collocated_stencil(scheme)
@@ -689,6 +742,11 @@ def _wider_than(scheme: Scheme, rung: Scheme) -> Scheme:
 def _interpolate_collocated(
     grid: Any, f: Any, *, src: Any, dst: Any, scheme: Scheme, mask: Any, bc: BC | None
 ) -> Any:
+    """The interpolation on a collocated grid, which is the field itself, at T.
+
+    Dry points are zeroed under a mask. A ``bc``, or a point other than T, raises as in
+    `_at_t`.
+    """
     _at_t("interpolate", src, dst, bc)
     policies(scheme, bc, edges="bias", dry="narrow")
     return _masked(f, mask, "T")

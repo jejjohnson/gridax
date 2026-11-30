@@ -58,6 +58,11 @@ BLEND = 1.0 / 3.0
 
 
 def _check_form(form: str, forms: tuple[str, ...]) -> None:
+    """The check that ``form`` is one of ``forms``, else a ``ValueError``.
+
+    Raises:
+        ValueError: If ``form`` is not one of ``forms``.
+    """
     if form not in forms:
         names = ", ".join(map(repr, forms[:-1]))
         raise ValueError(f"form must be {names} or {forms[-1]!r}, got {form!r}")
@@ -232,6 +237,12 @@ _CC = (..., slice(2, -2), slice(2, -2))
 def _pv_flux(
     grid: Any, q: Any, u: Any, v: Any, *, form: str, alpha: float, mask: Any
 ) -> tuple[Any, Any]:
+    """The flux ``(q u, q v)`` at U and V on a 2-D C-grid, by ``form``.
+
+    ``"energy"`` multiplies at the corners and averages to the faces. ``"enstrophy"``
+    averages to the faces and multiplies there, qu = q̄ u. ``"blend"`` is ``alpha`` of
+    the first and 1 − alpha of the second.
+    """
     q, u, v = (without_dry(x, mask, at, 2) for x, at in ((q, "X"), (u, "U"), (v, "V")))
     if form != "enstrophy":
         energy = _corner_product(q, u, v, mask)
@@ -282,6 +293,11 @@ def _corner_product(q: Any, u: Any, v: Any, mask: Any) -> tuple[Any, Any]:
 def _vortex_force(
     grid: Any, q: Any, u: Any, v: Any, *, form: str, mask: Any
 ) -> tuple[Any, Any]:
+    """The vortex force (+q v, −q u) at U and V on a 2-D or 3-D C-grid.
+
+    ``"energy"`` multiplies at the corners and averages to the faces, ``"enstrophy"``
+    averages and then multiplies, and ``"arakawa_lamb"`` is ``_arakawa_lamb``.
+    """
     xp = namespace_of(q, u, v)
     rank = len(grid.axes)
     q, u, v = (
@@ -392,6 +408,12 @@ def _arakawa_lamb(grid: Any, q: Any, u: Any, v: Any) -> tuple[Any, Any]:
 def _advect_momentum(
     grid: Any, u: Any, v: Any, *, form: str, mask: Any
 ) -> tuple[Any, Any]:
+    """The momentum advection in vector-invariant form on a 2-D or 3-D C-grid.
+
+    du = (ζ v) − δₓK and dv = −(ζ u) − δ_y K, with ζ at X, K = ½(ū² + v̄²) at T, and
+    the products as ``form`` says. ``"arakawa_lamb"`` is handed to
+    ``_advect_arakawa_lamb``.
+    """
     u, v = (without_dry(x, mask, at, len(grid.axes)) for x, at in ((u, "U"), (v, "V")))
     # on a 3-D grid the mask acts on the velocities and the tendencies only
     inner = mask if len(grid.axes) == 2 else None

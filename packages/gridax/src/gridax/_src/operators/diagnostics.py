@@ -424,6 +424,11 @@ def _velocities(mask: Any, u: Any, v: Any) -> tuple[Any, Any]:
 @kinetic_energy.register(SphericalCGrid2D)
 @kinetic_energy.register(SphericalCGrid3D)
 def _kinetic_energy_staggered(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The kinetic energy at T on a 2-D or 3-D C-grid, Cartesian or spherical.
+
+    KE = ½ (avg_x(u²) + avg_y(v²)), the squares of the two faces of each cell
+    averaged. Dry faces are read as zero, and the result is zero on dry cells.
+    """
     u, v = _velocities(mask, u, v)
     out = interior(_kinetic_energy_interior(_levels(grid, u), _levels(grid, v)), u)
     return _where(None if mask is None else mask.wet(), out)
@@ -433,6 +438,10 @@ def _kinetic_energy_staggered(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @kinetic_energy.register(CartesianAGrid3D)
 @kinetic_energy.register(SphericalAGrid2D)
 def _kinetic_energy_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The kinetic energy at T on a collocated grid.
+
+    ½ (u² + v²). Dry cells are NaN.
+    """
     # ½ (u² + v²)
     out = 0.5 * (u**2 + v**2)
     return out if mask is None else namespace_of(out).where(mask.wet(), out, np.nan)
@@ -441,6 +450,13 @@ def _kinetic_energy_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @shear_strain.register(CartesianCGrid2D)
 @shear_strain.register(CartesianCGrid3D)
 def _shear_strain_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The shear strain at X on a 2-D or 3-D Cartesian C-grid.
+
+    δₓv + δ_y u = (v[j+½, i+1] − v[j+½, i]) / Δx + (u[j+1, i+½] − u[j, i+½]) / Δy
+
+    Dry interior faces are read as zero, and the result is zero on the corners
+    without four wet cells.
+    """
     u, v = _velocities(mask, u, v)
     dx, dy = _spacing(grid, "x", v, at="X"), _spacing(grid, "y", u, at="X")
     like = u
@@ -453,6 +469,10 @@ def _shear_strain_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @tensor_strain.register(CartesianCGrid2D)
 @tensor_strain.register(CartesianCGrid3D)
 def _tensor_strain_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The normal (tensor) strain at T on a 2-D or 3-D Cartesian C-grid.
+
+    δₓu − δ_y v = (u[j, i+½] − u[j, i−½]) / Δx − (v[j+½, i] − v[j−½, i]) / Δy
+    """
     u, v = _velocities(mask, u, v)
     dx, dy = _spacing(grid, "x", u), _spacing(grid, "y", v)
     like = u
@@ -465,6 +485,10 @@ def _tensor_strain_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @shear_strain.register(CartesianAGrid2D)
 @shear_strain.register(CartesianAGrid3D)
 def _shear_strain_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The shear strain at T on a 2-D or 3-D Cartesian collocated grid.
+
+    ∂v/∂x + ∂u/∂y, each a difference of the velocity on the grid.
+    """
     # ∂v/∂x + ∂u/∂y
     dv_dx = difference(v, grid, axis="x", mask=mask)
     return dv_dx + difference(u, grid, axis="y", mask=mask)
@@ -472,6 +496,10 @@ def _shear_strain_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 
 @shear_strain.register(SphericalAGrid2D)
 def _shear_strain_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The shear strain at T on a 2-D spherical collocated grid.
+
+    δₓv + δ_y u + u tan φ / R, with δ along arc length.
+    """
     # the same, along arc length, + u tan φ / R
     return _shear_strain_collocated(grid, u, v, mask=mask) + _turning(grid, u, mask)
 
@@ -479,6 +507,10 @@ def _shear_strain_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> 
 @tensor_strain.register(CartesianAGrid2D)
 @tensor_strain.register(CartesianAGrid3D)
 def _tensor_strain_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The normal (tensor) strain at T on a 2-D or 3-D Cartesian collocated grid.
+
+    ∂u/∂x − ∂v/∂y, each a difference of the velocity on the grid.
+    """
     # ∂u/∂x - ∂v/∂y
     du_dx = difference(u, grid, axis="x", mask=mask)
     return du_dx - difference(v, grid, axis="y", mask=mask)
@@ -486,6 +518,10 @@ def _tensor_strain_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 
 @tensor_strain.register(SphericalAGrid2D)
 def _tensor_strain_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The normal (tensor) strain at T on a 2-D spherical collocated grid.
+
+    δₓu − δ_y v − v tan φ / R, with δ along arc length.
+    """
     # the same, along arc length, - v tan φ / R
     return _tensor_strain_collocated(grid, u, v, mask=mask) - _turning(grid, v, mask)
 
@@ -509,6 +545,11 @@ def _turning(grid: Any, f: Any, mask: Any) -> Any:
 def _bernoulli_staggered(
     grid: Any, h: Any, u: Any, v: Any, *, gravity: float, mask: Any
 ) -> Any:
+    """The Bernoulli potential at T on a 2-D or 3-D C-grid, Cartesian or spherical.
+
+    K + g h, with K the kinetic energy at T. Dry interior values are read as zero, and
+    the result is zero on dry cells.
+    """
     xp = namespace_of(h, u, v)
     wet = None if mask is None else mask.wet()
     u, v = _velocities(mask, u, v)
@@ -535,6 +576,11 @@ def _corners(grid: Any, u: Any, v: Any, sign: float, mask: Any) -> Any:
 
 
 def _at_t(grid: Any, u: Any, v: Any, sign: float, mask: Any) -> Any:
+    """The shear strain or the vorticity at T, averaged from the corners of a C-grid.
+
+    ``sign`` of ``1.0`` gives the shear strain δₓv + δ_y u, and ``-1.0`` gives the
+    vorticity ζ. The corners are averaged to T by ``interpolate``.
+    """
     return interpolate(
         _corners(grid, u, v, sign, mask), grid, src="X", dst="T", mask=mask
     )
@@ -542,6 +588,10 @@ def _at_t(grid: Any, u: Any, v: Any, sign: float, mask: Any) -> Any:
 
 @strain_rate_squared.register(CartesianCGrid2D)
 def _strain_rate_squared(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The squared strain rate at T on a 2-D Cartesian C-grid.
+
+    σₙ² + σₛ², with the normal strain at T and the shear strain averaged to T.
+    """
     u, v = _velocities(mask, u, v)
     sn = tensor_strain(u, v, grid)
     out = strain_magnitude_squared(sn, _at_t(grid, u, v, 1.0, mask))
@@ -550,6 +600,11 @@ def _strain_rate_squared(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 
 @okubo_weiss_parameter.register(CartesianCGrid2D)
 def _okubo_weiss_parameter(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The Okubo–Weiss parameter at T on a 2-D Cartesian C-grid.
+
+    σₙ² + σₛ² − ζ², with the strains as in ``_strain_rate_squared`` and ζ averaged to
+    T.
+    """
     u, v = _velocities(mask, u, v)
     sn = tensor_strain(u, v, grid)
     shear, omega = (_at_t(grid, u, v, sign, mask) for sign in (1.0, -1.0))
@@ -560,6 +615,10 @@ def _okubo_weiss_parameter(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @strain_rate_squared.register(CartesianAGrid2D)
 @strain_rate_squared.register(SphericalAGrid2D)
 def _strain_rate_squared_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The squared strain rate at T on a 2-D collocated grid.
+
+    σₙ² + σₛ², with both strains at T and nothing averaged.
+    """
     sn = tensor_strain(u, v, grid, mask=mask)
     return strain_magnitude_squared(sn, shear_strain(u, v, grid, mask=mask))
 
@@ -567,6 +626,10 @@ def _strain_rate_squared_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> 
 @okubo_weiss_parameter.register(CartesianAGrid2D)
 @okubo_weiss_parameter.register(SphericalAGrid2D)
 def _okubo_weiss_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The Okubo–Weiss parameter at T on a 2-D collocated grid.
+
+    σₙ² + σₛ² − ζ², with ζ the curl and nothing averaged.
+    """
     sn, ss, omega = (
         op(u, v, grid, mask=mask) for op in (tensor_strain, shear_strain, curl)
     )
@@ -578,6 +641,11 @@ def _okubo_weiss_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 def _sw_potential_vorticity(
     grid: Any, u: Any, v: Any, h: Any, f: Any, *, mask: Any
 ) -> Any:
+    """The shallow-water potential vorticity at X on a 2-D C-grid.
+
+    q = (ζ + f) / h, with f and h averaged from T to X and ζ the curl. The dry corners
+    are zero, and a wet corner of zero thickness is NaN.
+    """
     xp = namespace_of(u, v, h, f)
     inner = (..., slice(1, -1), slice(1, -1))
     zeta = curl(u, v, grid, mask=mask)
@@ -601,6 +669,11 @@ def _sw_potential_vorticity(
 def _sw_potential_vorticity_collocated(
     grid: Any, u: Any, v: Any, h: Any, f: Any, *, mask: Any
 ) -> Any:
+    """The shallow-water potential vorticity at T on a 2-D collocated grid.
+
+    q = (ζ + f) / h, with ζ the curl. Dry cells of f and h are read as 1, and the
+    result is NaN where a wet h is zero.
+    """
     # q = (ζ + f) / h
     num = curl(u, v, grid, mask=mask) + _wet_or_one(f, mask)
     return _divide(num, _wet_or_one(h, mask))
@@ -610,6 +683,11 @@ def _sw_potential_vorticity_collocated(
 def _qg_potential_vorticity(
     grid: Any, psi: Any, *, f0: Any, beta: Any, y: Any, y0: Any, A: Any, mask: Any
 ) -> Any:
+    """The quasi-geostrophic potential vorticity at T on a 2-D Cartesian C-grid.
+
+    q = ∇²ψ / f₀ + β (y − y₀) / f₀, and with the coupling matrix A also − f₀ A ψ. Dry
+    cells of ψ are read as zero, and the result is zero on dry cells.
+    """
     wet = None if mask is None else mask.wet()
     # a masked elliptic solve returns zero on land; the ring is the caller's
     psi = _sanitize(wet, psi)
@@ -640,6 +718,16 @@ def _laplacian_interior(f: Any, dx: Any, dy: Any) -> Any:
 def _geostrophic_velocity(
     grid: Any, h: Any, *, f: Any, gravity: float, mask: Any
 ) -> tuple[Any, Any]:
+    """The geostrophic velocity at U and V on a 2-D spherical C-grid.
+
+    u[j, i+½] = −g / (f R) (h[j+1, i] + h[j+1, i+1] − h[j−1, i] − h[j−1, i+1]) / (4 Δφ)
+
+    v[j+½, i] = g / (f R cos φ) S / (4 Δλ), with
+    S = h[j, i+1] + h[j+1, i+1] − h[j, i−1] − h[j+1, i−1]
+
+    With a mask, a slope with dry differences around its face is four times the mean
+    of the wet ones.
+    """
     xp = namespace_of(h, f)
     R, dlon, dlat = (_metric_like(m, h) for m in (grid.R, grid.dlon, grid.dlat))
     c = slice(1, -1)
@@ -670,6 +758,11 @@ def _geostrophic_velocity(
 def _geostrophic_velocity_collocated(
     grid: Any, h: Any, *, f: Any, gravity: float, mask: Any
 ) -> tuple[Any, Any]:
+    """The geostrophic velocity at T on a 2-D collocated grid.
+
+    u = −g / f ∂h/∂y and v = g / f ∂h/∂x, with the gradient of h from ``gradient``.
+    NaN where f is zero.
+    """
     f = _wet_or_one(f, mask)
     dh_dx, dh_dy = gradient(h, grid, mask=mask)
     # u = -g/f ∂h/∂y, v = g/f ∂h/∂x
@@ -719,6 +812,11 @@ def _wet_slopes(h: Any, mask: Any, dlat_h: Any, dlon_h: Any) -> tuple[Any, Any]:
 
 @vertical_velocity.register(CartesianCGrid3D)
 def _vertical_velocity(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The vertical velocity at W on a 3-D Cartesian C-grid, from the divergence.
+
+    w[k+½] = w[k−½] − (δₓu + δ_y v)[k] Δz, from the floor w = 0. Dry velocities are read
+    as zero, and w is zero on dry faces.
+    """
     xp = namespace_of(u, v)
     inner = (..., slice(1, -1), slice(1, -1), slice(1, -1))
     if mask is not None:

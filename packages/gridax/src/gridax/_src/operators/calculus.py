@@ -251,6 +251,12 @@ def _velocity(grid: Any, u: Any, v: Any, mask: Any) -> tuple[Any, Any]:
 @divergence.register(CartesianCGrid2D)
 @divergence.register(CartesianCGrid3D)
 def _divergence_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The divergence on a Cartesian C-grid, at T points.
+
+    div[j, i] = (u[j, i+½] − u[j, i−½]) / Δx + (v[j+½, i] − v[j−½, i]) / Δy
+
+    Dry velocities are zeroed first, and the result is zeroed on dry T points.
+    """
     xp = namespace_of(u, v)
     dx, dy = _spacing(grid, "x", u), _spacing(grid, "y", v)
     u, v = _velocity(grid, u, v, mask)
@@ -264,6 +270,12 @@ def _divergence_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @curl.register(CartesianCGrid2D)
 @curl.register(CartesianCGrid3D)
 def _curl_cartesian(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The vertical curl on a Cartesian C-grid, at X points.
+
+    ζ[j+½, i+½] = (v[j+½, i+1] − v[j+½, i]) / Δx − (u[j+1, i+½] − u[j, i+½]) / Δy
+
+    Dry velocities are zeroed first, and the result is zeroed on dry X points.
+    """
     dx, dy = _spacing(grid, "x", v, at="X"), _spacing(grid, "y", u, at="X")
     u, v = _velocity(grid, u, v, mask)
     like = u
@@ -294,6 +306,13 @@ def _scalar(grid: Any, f: Any, at: str, mask: Any) -> Any:
 
 @laplacian.register(CartesianCGrid1D)
 def _laplacian_cartesian_1d(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The Laplacian on a 1-D Cartesian C-grid, at the points ``at``.
+
+    ∇²f[i] = (f[i+1] − 2 f[i] + f[i−1]) / Δx²
+
+    With a mask, no gradient crosses a coast of T points, and the result is zeroed on
+    dry points.
+    """
     at = "T" if at is None else point_name(at)
     f = without_dry(f, mask, at, 1)
     # Each offset is sliced once (see `_Neighbours2D` for why)
@@ -311,6 +330,14 @@ def _laplacian_cartesian_1d(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
 @laplacian.register(CartesianCGrid2D)
 @laplacian.register(CartesianCGrid3D)
 def _laplacian_cartesian(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The Laplacian on a 2-D or 3-D Cartesian C-grid, at the points ``at``.
+
+    ∇²f = δₓδₓf + δ_yδ_yf, with δₓδₓf[j, i] = (f[j, i+1] − 2 f[j, i] + f[j, i−1]) / Δx²
+    and δ_yδ_yf likewise along y.
+
+    With a mask, a dry neighbour of a T point takes the value of the point, so no
+    gradient crosses a coast, and the result is zeroed on dry points.
+    """
     at = "T" if at is None else point_name(at)
     dx, dy = _spacing(grid, "x", f, at=at), _spacing(grid, "y", f, at=at)
     # ∇²f[j, i] = (f[j, i+1] - 2 f[j, i] + f[j, i-1]) / Δx²
@@ -329,6 +356,14 @@ def _laplacian_cartesian(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
 @gradient.register(StretchedCGrid2D)
 @gradient.register(StretchedCGrid3D)
 def _gradient_staggered(grid: Any, f: Any, *, mask: Any) -> Any:
+    """The gradient of a scalar at T, to the U and V points of a staggered grid.
+
+    On a Cartesian grid, δₓf[j, i+½] = (f[j, i+1] − f[j, i]) / Δx, and δ_y f likewise
+    along y.
+
+    Each component is a `difference` from T to U, or from T to V, so the metric of a
+    spherical or stretched grid is the one `difference` uses.
+    """
     return (
         difference(f, grid, axis="x", src="T", dst="U", mask=mask),
         difference(f, grid, axis="y", src="T", dst="V", mask=mask),
@@ -342,6 +377,18 @@ def _gradient_staggered(grid: Any, f: Any, *, mask: Any) -> Any:
 @grad_perp.register(StretchedCGrid2D)
 @grad_perp.register(StretchedCGrid3D)
 def _grad_perp_staggered(grid: Any, psi: Any, *, at: Any, mask: Any) -> Any:
+    """The rotated gradient of a streamfunction on a staggered C-grid, at U and V.
+
+    From ψ at X, u[j, i+½] = −(ψ[j+½, i+½] − ψ[j−½, i+½]) / Δy and
+    v[j+½, i] = (ψ[j+½, i+½] − ψ[j+½, i−½]) / Δx, each a `difference` from X.
+
+    From ψ at T, with the corner means of the wet cells under a mask:
+
+        u[j, i+½] = −(ψ[j+1, i] + ψ[j+1, i+1] − ψ[j−1, i] − ψ[j−1, i+1]) / (4 Δy)
+        v[j+½, i] = (ψ[j, i+1] + ψ[j+1, i+1] − ψ[j, i−1] − ψ[j+1, i−1]) / (4 Δx)
+
+    A stretched grid has no streamfunction at T, and raises NotImplementedError for one.
+    """
     at = "X" if at is None else point_name(at)
     if at != "X" and isinstance(grid, StretchedCGrid2D | StretchedCGrid3D):
         raise NotImplementedError("grad_perp at T is not available on a stretched grid")
@@ -398,6 +445,13 @@ def _near_coasts(grid: Any, p: Any, plain: Any, dst: str, mask: Any) -> Any:
 @divergence.register(StretchedCGrid2D)
 @divergence.register(StretchedCGrid3D)
 def _divergence_stretched(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The divergence on a stretched C-grid, at T.
+
+    div[j, i] = (u[i+½] − u[i−½]) / Δx[i] + (v[j+½] − v[j−½]) / Δy[j]
+
+    Each difference is a `difference` from U to T, or from V to T, on the spacing of the
+    stretched axis.
+    """
     # the flux form: (u[i+½] - u[i-½]) / Δx[i] + (v[j+½] - v[j-½]) / Δy[j]
     u, v = _velocity(grid, u, v, mask)
     du = difference(u, grid, axis="x", src="U", dst="T")
@@ -408,6 +462,13 @@ def _divergence_stretched(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @curl.register(StretchedCGrid2D)
 @curl.register(StretchedCGrid3D)
 def _curl_stretched(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The vertical curl on a stretched C-grid, at X.
+
+    ζ = δₓv − δ_y u
+
+    Each difference is a `difference`, from V to X along x and from U to X along y, on
+    the spacing of the stretched axis.
+    """
     u, v = _velocity(grid, u, v, mask)
     dv = difference(v, grid, axis="x", src="V", dst="X")
     out = dv - difference(u, grid, axis="y", src="U", dst="X")
@@ -418,6 +479,13 @@ def _curl_stretched(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @laplacian.register(StretchedCGrid2D)
 @laplacian.register(StretchedCGrid3D)
 def _laplacian_stretched(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The Laplacian on a stretched C-grid, at T, summed over the horizontal axes.
+
+    ∇²f[i] = ((f[i+1] − f[i]) / Δ[i+½] − (f[i] − f[i−1]) / Δ[i−½]) / Δ[i]
+
+    Only T points are defined, and any other point raises NotImplementedError. A face
+    with a dry end has zero slope, so no gradient crosses a coast.
+    """
     at = "T" if at is None else point_name(at)
     if at != "T":
         raise NotImplementedError(f"laplacian at {at} of a stretched grid")
@@ -447,6 +515,10 @@ def _laplacian_stretched(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
 @divergence.register(SphericalCGrid2D)
 @divergence.register(SphericalCGrid3D)
 def _divergence_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The divergence on a spherical C-grid, at T.
+
+    div[j, i] = 1 / (R cos φ_T) [∂u/∂λ + ∂(v cos φ)/∂φ], with v cos φ taken at V.
+    """
     u, v = _velocity(grid, u, v, mask)
     like = u
     cos_V = _metric_like(grid._cos_lat("V"), v)
@@ -466,6 +538,10 @@ def _divergence_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @curl.register(SphericalCGrid2D)
 @curl.register(SphericalCGrid3D)
 def _curl_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The vertical curl on a spherical C-grid, at X.
+
+    ζ[j+½, i+½] = 1 / (R cos φ_X) [∂v/∂λ − ∂(u cos φ)/∂φ], with u cos φ taken at U.
+    """
     u, v = _velocity(grid, u, v, mask)
     like = u
     cos_U = _metric_like(grid._cos_lat("U"), u)
@@ -485,6 +561,13 @@ def _curl_spherical(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 @laplacian.register(SphericalCGrid2D)
 @laplacian.register(SphericalCGrid3D)
 def _laplacian_spherical(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The Laplacian on a spherical C-grid, at the points ``at``.
+
+    ∇²f = 1 / (R² cos² φ) ∂²f/∂λ² + 1 / (R² cos φ) ∂/∂φ (cos φ ∂f/∂φ)
+
+    The second term is the difference of the fluxes north and south of a point, with cos
+    φ at the faces between the rows, so the area-weighted sum telescopes.
+    """
     at = "T" if at is None else point_name(at)
     cos = _metric_like(grid._cos_lat(at), f)
     # c, e, w, n, s views  [Ny-2, Nx-2]
@@ -529,6 +612,15 @@ def _d(grid: Any, f: Any, axis: str, mask: Any, derivative: int = 1) -> Any:
 
 
 def _only_t(name: str, at: Any) -> None:
+    """Raise unless ``at`` is None or T, as a collocated grid has T points only.
+
+    Args:
+        name: The operation, for the message.
+        at: The point asked for, or None.
+
+    Raises:
+        ValueError: when ``at`` names a point other than T.
+    """
     if at is not None and point_name(at) != "T":
         raise ValueError(f"{name}: a collocated grid has T points only, not {at}")
 
@@ -536,17 +628,33 @@ def _only_t(name: str, at: Any) -> None:
 @divergence.register(CartesianAGrid2D)
 @divergence.register(CartesianAGrid3D)
 def _divergence_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The divergence on a collocated Cartesian grid, at T.
+
+    div = ∂ₓu + ∂_y v, each a finite difference along its axis. With a mask, the
+    differences adapt to the dry cells (`adaptive_difference`).
+    """
     return _d(grid, u, "x", mask) + _d(grid, v, "y", mask)
 
 
 @curl.register(CartesianAGrid2D)
 @curl.register(CartesianAGrid3D)
 def _curl_collocated(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The vertical curl on a collocated Cartesian grid, at T.
+
+    ζ = ∂ₓv − ∂_y u, each a finite difference along its axis, adapted to dry cells under
+    a mask.
+    """
     return _d(grid, v, "x", mask) - _d(grid, u, "y", mask)
 
 
 @laplacian.register(CartesianAGrid1D)
 def _laplacian_collocated_1d(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The second derivative on a 1-D collocated grid, at T.
+
+    ∇²f = ∂²f/∂x²
+
+    Any point other than T raises ValueError.
+    """
     _only_t("laplacian", at)
     return _d(grid, f, "x", mask, 2)
 
@@ -554,6 +662,12 @@ def _laplacian_collocated_1d(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
 @laplacian.register(CartesianAGrid2D)
 @laplacian.register(CartesianAGrid3D)
 def _laplacian_collocated(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The Laplacian on a 2-D or 3-D collocated Cartesian grid, at T.
+
+    ∇²f = ∂²f/∂x² + ∂²f/∂y²
+
+    Any point other than T raises ValueError.
+    """
     _only_t("laplacian", at)
     return _d(grid, f, "y", mask, 2) + _d(grid, f, "x", mask, 2)
 
@@ -562,6 +676,10 @@ def _laplacian_collocated(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
 @gradient.register(CartesianAGrid3D)
 @gradient.register(SphericalAGrid2D)
 def _gradient_collocated(grid: Any, f: Any, *, mask: Any) -> Any:
+    """The gradient of a scalar on a collocated grid, at T.
+
+    (∂ₓf, ∂_yf), each a `difference` along its axis, on the metric of the grid.
+    """
     return (
         difference(f, grid, axis="x", mask=mask),
         difference(f, grid, axis="y", mask=mask),
@@ -572,6 +690,11 @@ def _gradient_collocated(grid: Any, f: Any, *, mask: Any) -> Any:
 @grad_perp.register(CartesianAGrid3D)
 @grad_perp.register(SphericalAGrid2D)
 def _grad_perp_collocated(grid: Any, psi: Any, *, at: Any, mask: Any) -> Any:
+    """The rotated gradient of a streamfunction on a collocated grid, at T.
+
+    (u, v) = (−∂_yψ, ∂ₓψ), from the `gradient` of ψ. Any point other than T raises
+    ValueError.
+    """
     _only_t("grad_perp", at)
     dx, dy = gradient(psi, grid, mask=mask)
     return -dy, dx
@@ -584,6 +707,10 @@ def _sphere(grid: Any, like: Any) -> tuple[Any, Any]:
 
 @divergence.register(SphericalAGrid2D)
 def _divergence_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The divergence on a collocated spherical grid, at T.
+
+    div = 1 / (R cos φ) [∂u/∂λ + ∂(v cos φ)/∂φ]
+    """
     cos, R = _sphere(grid, u)
     # 1/(R cos φ) [∂u/∂λ + ∂(v cos φ)/∂φ]
     total = _d(grid, u, "x", mask) + _d(grid, v * cos, "y", mask)
@@ -592,6 +719,10 @@ def _divergence_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> An
 
 @curl.register(SphericalAGrid2D)
 def _curl_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
+    """The vertical curl on a collocated spherical grid, at T.
+
+    ζ = 1 / (R cos φ) [∂v/∂λ − ∂(u cos φ)/∂φ]
+    """
     cos, R = _sphere(grid, u)
     # 1/(R cos φ) [∂v/∂λ - ∂(u cos φ)/∂φ]
     total = _d(grid, v, "x", mask) - _d(grid, u * cos, "y", mask)
@@ -600,6 +731,12 @@ def _curl_collocated_sphere(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
 
 @laplacian.register(SphericalAGrid2D)
 def _laplacian_collocated_sphere(grid: Any, f: Any, *, at: Any, mask: Any) -> Any:
+    """The Laplacian on a collocated spherical grid, at T.
+
+    ∇²f = 1 / (R² cos² φ) ∂²f/∂λ² + 1 / (R² cos φ) ∂/∂φ (cos φ ∂f/∂φ)
+
+    Any point other than T raises ValueError.
+    """
     _only_t("laplacian", at)
     cos, R = _sphere(grid, f)
     xp = namespace_of(f)

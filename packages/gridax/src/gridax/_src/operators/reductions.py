@@ -289,6 +289,11 @@ def volume_mean(
 @area_sum.register(SphericalCGrid2D)
 @area_sum.register(StretchedCGrid2D)
 def _area_sum(grid: Any, x: Any, *, mask: Mask2D | None) -> Any:
+    """The area sum at T on a 2-D grid, staggered or collocated.
+
+    ∑ⱼᵢ A[j, i] x[j, i] over the interior, with the cell areas of the grid. Dry
+    cells contribute zero, so a NaN on land does not reach the sum.
+    """
     return _sum(x, area_weights(grid, xp=namespace_of(x)), mask, grid.ghost)
 
 
@@ -298,6 +303,11 @@ def _area_sum(grid: Any, x: Any, *, mask: Mask2D | None) -> Any:
 @area_mean.register(SphericalCGrid2D)
 @area_mean.register(StretchedCGrid2D)
 def _area_mean(grid: Any, x: Any, *, mask: Mask2D | None) -> Any:
+    """The area mean at T on a 2-D grid, staggered or collocated.
+
+    (∑ⱼᵢ A x) / (∑ⱼᵢ A) over the wet cells of the interior. NaN where the weights
+    sum to zero.
+    """
     return _mean(x, area_weights(grid, xp=namespace_of(x)), mask, grid.ghost)
 
 
@@ -306,6 +316,11 @@ def _area_mean(grid: Any, x: Any, *, mask: Mask2D | None) -> Any:
 @volume_sum.register(SphericalCGrid3D)
 @volume_sum.register(StretchedCGrid3D)
 def _volume_sum(grid: Any, x: Any, *, mask: Mask3D | None) -> Any:
+    """The volume sum at T on a 3-D grid, staggered or collocated.
+
+    ∑ₖⱼᵢ V[k, j, i] x[k, j, i] over the interior, with V = A Δz. Dry cells contribute
+    zero.
+    """
     return _sum(x, volume_weights(grid, xp=namespace_of(x)), mask, grid.ghost)
 
 
@@ -314,6 +329,11 @@ def _volume_sum(grid: Any, x: Any, *, mask: Mask3D | None) -> Any:
 @volume_mean.register(SphericalCGrid3D)
 @volume_mean.register(StretchedCGrid3D)
 def _volume_mean(grid: Any, x: Any, *, mask: Mask3D | None) -> Any:
+    """The volume mean at T on a 3-D grid, staggered or collocated.
+
+    (∑ₖⱼᵢ V x) / (∑ₖⱼᵢ V) over the wet cells of the interior. NaN where the volumes
+    sum to zero.
+    """
     return _mean(x, volume_weights(grid, xp=namespace_of(x)), mask, grid.ghost)
 
 
