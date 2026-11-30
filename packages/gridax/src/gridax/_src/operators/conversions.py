@@ -10,7 +10,7 @@ import numpy as np
 from pipekit_array.arrays import pad
 
 from gridax._src.boundary.fill import BC, FACES, _fill
-from gridax._src.boundary.regions import interior
+from gridax._src.boundary.regions import _canonical, interior
 from gridax._src.fields.cfield import CField, StaggerMismatchError
 from gridax._src.grid.points import Stagger, point_stagger
 from gridax._src.operators._utils import _metric_like
@@ -175,14 +175,6 @@ def collocate(
 
 
 # ----------------------------------------------------------------------
-
-
-def _canonical(f: CField, grid: Any) -> CField:
-    missing = [axis for axis in grid.axes if axis not in f.dims]
-    if missing:
-        raise ValueError(f"{f!r} has no dims {missing}")
-    others = tuple(dim for dim in f.dims if dim not in grid.axes)
-    return f.transpose((*others, *grid.axes))
 
 
 def _field(data: Any, like: CField, grid: Any, point: str) -> CField:
