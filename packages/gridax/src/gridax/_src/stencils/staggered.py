@@ -179,6 +179,16 @@ def is_two_point(scheme: Scheme) -> bool:
 def _staggered(
     h: Array, axis: Axis, side: Side, ndim: int, scheme: Scheme, *, derivative: int
 ) -> Array:
+    """The staggered average or difference of ``h`` along ``axis``, from one side.
+
+    For ``Centred(2)`` this is the named two-point stencil, with no metric. For
+    ``side="fwd"``, ``derivative=1`` gives h[i+1] − h[i], and ``derivative=0`` gives ½
+    (h[i] + h[i+1]).
+
+    Raises:
+        ValueError: when ``axis`` or ``side`` is invalid, ``h`` has fewer than ``ndim``
+            axes, or ``edges`` is periodic.
+    """
     if axis not in _AXIS_INDEX or -_AXIS_INDEX[axis] > ndim:
         raise ValueError(f"axis {axis!r} is not one of the {ndim} spatial axes")
     if side not in ("fwd", "bwd"):

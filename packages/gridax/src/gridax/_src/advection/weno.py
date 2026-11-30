@@ -71,10 +71,18 @@ def _weno_tables(order: int, bias: Literal["left", "right"]) -> _WenoTables:
 
 
 def _linear_combo(coeffs: tuple[float, ...], stencil: tuple[Array, ...]) -> Any:
+    """The linear combination of a stencil, one candidate face value of WENO.
+
+    ∑ₖ cₖ qₖ
+    """
     return sum(coeff * value for coeff, value in zip(coeffs, stencil, strict=True))
 
 
 def _smoothness_indicator(beta_matrix: np.ndarray, stencil: tuple[Array, ...]) -> Any:
+    """The quadratic smoothness indicator of a stencil, with the matrix ``beta_matrix``.
+
+    β = qᵀ B q = ∑ᵢ qᵢ ∑ⱼ Bᵢⱼ qⱼ
+    """
     # beta = q^T B q = sum_i q_i * (sum_j B[i, j] * q_j)
     #
     # Same quadratic form as
@@ -96,6 +104,13 @@ def _weno_reconstruct(
     beta_matrices: tuple[np.ndarray, ...],
     linear_weights: tuple[float, ...],
 ) -> Array:
+    """The WENO face value: the candidates, weighted by their smoothness.
+
+        p = ∑ₖ αₖ pₖ / ∑ₖ αₖ,  αₖ = gₖ / (bₖ + ε_rel)²,  bₖ = βₖ / ∑ⱼ βⱼ
+
+    Here ``pₖ`` are the candidates, ``gₖ`` the linear weights and ``βₖ`` the smoothness
+    indicators. ``ε_rel`` is ``_WENO_EPS_REL``.
+    """
     candidates = [
         _linear_combo(stencil_coeffs, stencil)
         for stencil_coeffs, stencil in zip(coeffs, stencils, strict=True)

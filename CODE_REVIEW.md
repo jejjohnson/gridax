@@ -126,6 +126,7 @@ order); review what they cannot see.
   `docs/capabilities.md` regenerated.
 - Google-style docstrings with the formula in Unicode and an `Examples:`
   section, which `packages/gridax/tests/test_docstring_examples.py` runs.
+- A new private helper has a docstring saying what it does, and the diff does not re-implement a private helper that already exists (`packages/gridax/tests/test_private_docstrings.py` checks the first).
 - A new theory page or notebook is in the `toc` of `docs/myst.yml`, and `make docs` passes (it fails on MyST errors and any broken link) with no new MyST warnings in its log.
 
 ### 8. Tests

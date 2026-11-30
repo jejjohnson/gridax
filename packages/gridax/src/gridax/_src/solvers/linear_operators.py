@@ -56,20 +56,34 @@ from gridax._src.solvers.spectral_transforms import dctn, dstn, idctn, idstn
 
 
 def _dst1_forward(x: Float[Array, "Ny Nx"]) -> Float[Array, "Ny Nx"]:
+    """The orthonormal DST-I along both axes of a field.
+
+    Along each axis of length ``N``, with ``k`` and ``n`` from 0 to ``N − 1``:
+
+        Xₖ = √(2/(N+1)) ∑ₙ xₙ sin(π (k+1) (n+1) / (N+1))
+    """
     # orthonormal DST-I along both axes, [Ny, Nx] -> [Ny, Nx]
     return dstn(x, type=1, axes=[0, 1], norm="ortho")
 
 
 def _dst1_inverse(c: Float[Array, "Ny Nx"]) -> Float[Array, "Ny Nx"]:
+    """The inverse of ``_dst1_forward``, along both axes."""
     return idstn(c, type=1, axes=[0, 1], norm="ortho")
 
 
 def _dct2_forward(x: Float[Array, "Ny Nx"]) -> Float[Array, "Ny Nx"]:
+    """The orthonormal DCT-II along both axes of a field.
+
+    Along each axis of length ``N``, with ``k`` and ``n`` from 0 to ``N − 1``:
+
+        Xₖ = αₖ ∑ₙ xₙ cos(π k (2n+1) / (2N)),  α₀ = √(1/N),  αₖ = √(2/N) for k ≥ 1
+    """
     # orthonormal DCT-II along both axes, [Ny, Nx] -> [Ny, Nx]
     return dctn(x, type=2, axes=[0, 1], norm="ortho")
 
 
 def _dct2_inverse(c: Float[Array, "Ny Nx"]) -> Float[Array, "Ny Nx"]:
+    """The inverse of ``_dct2_forward``, along both axes."""
     return idctn(c, type=2, axes=[0, 1], norm="ortho")
 
 

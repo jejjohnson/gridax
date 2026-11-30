@@ -55,6 +55,11 @@ def graph_halo(graph: Operator) -> int:
 
 
 def _operator(node: Any) -> Operator:
+    """The operator of a graph node, which must have one.
+
+    Raises:
+        TypeError: when the node has no operator.
+    """
     if node.operator is None:
         raise TypeError("a graph node without an operator")
     return node.operator

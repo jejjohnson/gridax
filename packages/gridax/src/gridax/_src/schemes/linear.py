@@ -22,20 +22,33 @@ __all__ = ["Biased", "Centred", "Upwind"]
 
 
 def _first(q0: Array) -> Array:
+    """The first-order face value: the one cell that is read, returned as it is."""
     return q0
 
 
 def _upwind2_left(qm: Array, q0: Array) -> Array:
+    """The second-order upwind face value from the two cells on the left.
+
+    q[i+½] = (3 q[i] − q[i−1]) / 2
+    """
     # q[i+½] = 3/2 q[i] - ½ q[i-1]
     return 1.5 * q0 - 0.5 * qm
 
 
 def _upwind2_right(qp: Array, qpp: Array) -> Array:
+    """The second-order upwind face value from the two cells on the right.
+
+    q[i+½] = (3 q[i+1] − q[i+2]) / 2
+    """
     # q[i+½] = 3/2 q[i+1] - ½ q[i+2]
     return 1.5 * qp - 0.5 * qpp
 
 
 def _centred(q0: Array, qp: Array) -> Array:
+    """The centred face value, the mean of two neighbouring cells.
+
+    q[i+½] = (q[i] + q[i+1]) / 2
+    """
     # q[i+½] = ½ (q[i] + q[i+1]), for either sign of the velocity
     return 0.5 * (q0 + qp)
 
@@ -109,6 +122,15 @@ class Centred(Scheme):
 
 @functools.lru_cache(maxsize=64)
 def _centred_tier(order: int, data: Data | None) -> Tier:
+    """The tier of a symmetric stencil of ``order`` cells, with its kernel.
+
+    The fixed 4-point and 6-point kernels serve any ``data`` but ``"point"``. The other
+    orders take the face-value weights of ``data``, where ``None`` reads as ``"cell"``.
+
+    Args:
+        order: The formal order, even.
+        data: ``"point"``, ``"cell"`` or ``None``.
+    """
     if order == 2:
         kernel: Callable[..., Array] = _centred
     elif data != "point" and order == 4:
@@ -121,6 +143,12 @@ def _centred_tier(order: int, data: Data | None) -> Tier:
 
 
 def _collocated(derivative: int, half: int) -> int:
+    """The half-width of a stencil on the points themselves, which needs a derivative.
+
+    Raises:
+        ValueError: when ``derivative`` is below 1, because interpolating onto the
+            points is the identity.
+    """
     if derivative < 1:
         raise ValueError(
             "an interpolation onto the points themselves is the identity: use"
@@ -191,6 +219,10 @@ class Biased(Scheme):
 
 @functools.lru_cache(maxsize=64)
 def _biased_tier(points: int, side: Side, data: Data) -> Tier:
+    """The tier of a stencil of ``points`` cells that leans to ``side``.
+
+    A single point is the first-order kernel.
+    """
     lo, hi = _leaning(points, side)
     kernel = _first if points == 1 else _face_value(lo, hi, data)
     return Tier(lo, hi, kernel, kernel)
@@ -235,6 +267,11 @@ class Upwind(Scheme):
 
 @functools.lru_cache(maxsize=64)
 def _upwind_tier(order: int) -> Tier:
+    """The tier of an upwind stencil of ``order``, with its left and right kernels.
+
+    Orders 2, 3 and 5 have hand-written kernels. Other orders take the cell-data
+    face-value weights of the stencil on each side.
+    """
     kernels = {
         2: (_upwind2_left, _upwind2_right),
         3: (linear.linear_3pts_left, linear.linear_3pts_right),

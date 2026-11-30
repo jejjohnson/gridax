@@ -23,7 +23,8 @@ The essentials, in case you only read this file:
   - **units**: physical constants only as parameter defaults, so operators
     stay scale-covariant (`tests/test_scale_covariance.py`);
   - gridax code is array-API slicing in the input's namespace (no `finitediffx` / `kernex`, no `jnp`, no `.at[]`: use `pipekit_array.arrays`); a `pytree_dataclass` in gridax's operators, an `eqx.Module` in `gridax.solvers` and `gridax.pipekit`; dtype follows the input.
-- Google-style docstrings; every stencil commented above it with its
+- Google-style docstrings, including a one-line docstring on every private helper
+  (`packages/gridax/tests/test_private_docstrings.py`); every stencil commented above it with its
   half-index formula (`δₓh[j, i+½] = ...`) and array shapes (`[Ny, Nx]`).
 - Before committing, from the repo root: `make test`, `uv run ruff check .`,
   `uv run ruff format --check .`, `uv run ty check packages/gridax/src`;

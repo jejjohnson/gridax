@@ -194,6 +194,12 @@ def _back(index: tuple[Any, ...], position: int) -> tuple[Any, ...]:
 
 
 def _components(grid: Any, u: Any, v: Any) -> dict[str, Any]:
+    """The velocity components by axis: ``x`` alone on a 1-D grid, else ``x`` and ``y``.
+
+    Raises:
+        TypeError: when ``v`` is given on a 1-D grid, or is missing on a 2-D or 3-D
+            grid.
+    """
     one = len(grid.axes) == 1
     if one != (v is None):
         what = "is None on a 1-D grid" if one else "is required on a 2-D or 3-D grid"
@@ -215,6 +221,12 @@ def _advect_cartesian(
     wall: str,
     bc: BC | None,
 ) -> Any:
+    """The advective tendency of ``q`` on a Cartesian C-grid, at T points.
+
+        −(F_x[i+½] − F_x[i−½]) / Δx − (F_y[j+½] − F_y[j−½]) / Δy
+
+    The ``y`` term is absent on a 1-D grid. Dry points are zero when a mask is given.
+    """
     xp = namespace_of(q, u)
     fluxes = _fluxes(
         grid,
@@ -250,6 +262,13 @@ def _advect_spherical(
     wall: str,
     bc: BC | None,
 ) -> Any:
+    """The advective tendency of ``q`` on a spherical C-grid, at T points.
+
+        −1 / (R cos φ_T) [ (F_λ[i+½] − F_λ[i−½]) / Δλ
+        + (cos φ_N F_φ[j+½] − cos φ_S F_φ[j−½]) / Δφ ]
+
+    Dry points are zero when a mask is given.
+    """
     xp = namespace_of(q, u)
     fluxes = _fluxes(
         grid,

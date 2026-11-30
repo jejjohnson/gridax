@@ -148,6 +148,7 @@ def diffuse_vertical(
 
 
 def _check_wall(wall: str) -> None:
+    """Raise ValueError unless ``wall`` is ``"closed"`` or ``"open"``."""
     if wall not in ("closed", "open"):
         raise ValueError(f"wall must be one of ['closed', 'open']; got {wall!r}")
 
@@ -177,6 +178,14 @@ def _faces(flux: Any, wall: str) -> Any:
 def _advect_vertical(
     grid: Any, q: Any, w: Any, *, scheme: Scheme, mask: Any, wall: str, bc: BC | None
 ) -> Any:
+    """The vertical advective tendency of ``q`` on a 3-D C-grid, at T points.
+
+        −(F[k+½] − F[k−½]) / Δz
+
+    ``F`` is the flux through the W faces along ``z``. The flux on the floor and the lid
+    of a closed column is zero, unless ghost layers are filled. Dry points are zero when
+    a mask is given.
+    """
     xp = namespace_of(q, w)
     if mask is not None:
         # the dry values enter neither the output nor its gradient
@@ -195,6 +204,15 @@ def _advect_vertical(
 @diffuse_vertical.register(SphericalCGrid3D)
 @diffuse_vertical.register(StretchedCGrid3D)
 def _diffuse_vertical(grid: Any, f: Any, *, kappa: Any, mask: Any, wall: str) -> Any:
+    """The vertical diffusive tendency of ``f`` on a 3-D C-grid, at T points.
+
+        F[k+½] = κ[k+½] (f[k+1] − f[k]) / Δz[k+½]
+
+        (F[k+½] − F[k−½]) / Δz
+
+    ``κ[k+½]`` is the mean of the two levels when ``κ`` varies with depth. The flux is
+    zero at a closed floor and lid, and on dry points where a mask is given.
+    """
     xp = namespace_of(f, kappa)
     step = f[..., 1:, :, :] - f[..., :-1, :, :]  # [Nz-1]: f[k+1] - f[k]
     kappa = xp.asarray(kappa)
