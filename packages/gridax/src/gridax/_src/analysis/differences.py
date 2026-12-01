@@ -325,7 +325,9 @@ def _apply_stencil(
             # one coefficient per point, laid along `axis` to broadcast against f
             shape = [1] * f.ndim
             shape[axis] = stop - start
-            coeffs = [xp.reshape(weights[:, k], shape) for k in range(len(offsets))]
+            coeffs = [
+                xp.reshape(weights[:, k], tuple(shape)) for k in range(len(offsets))
+            ]
         else:
             # one per point of f, already on f's shape
             coeffs = [weights[..., k] for k in range(len(offsets))]

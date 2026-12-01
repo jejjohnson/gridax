@@ -59,6 +59,8 @@ test = [
     "pytest-pretty>=1.2.0",
     "pytest-xdist>=3.5.0",
     "networkx>=3.3",
+    # The array-API backend tests run on a non-default device.
+    "array-api-strict>=2.3",
     "coverage>=7.6.0",
     "matplotlib>=3.9.0",
     "pillow>=11.0.0",

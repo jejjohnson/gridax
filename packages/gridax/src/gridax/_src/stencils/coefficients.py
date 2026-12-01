@@ -43,6 +43,7 @@ import functools
 import math
 from typing import Any, Literal
 
+from array_api_compat import device as device_of
 from pipekit_array.arrays import namespace_of
 
 __all__ = [
@@ -448,7 +449,9 @@ def nonuniform_coeffs(dz: Any, derivative: int = 1) -> Any:
     unit = dz / scale
     # A[..., m, k] = δₖ^m / m!, in units of the row's widest distance
     powers = xp.stack([unit**m / math.factorial(m) for m in range(n_points)], axis=-2)
-    rhs = xp.zeros((*dz.shape[:-1], n_points), dtype=unit.dtype)
-    rhs = xp.where(xp.arange(n_points) == derivative, 1.0, rhs)
+    # on dz's device (None for a traced one): a non-default device refuses to mix
+    device = device_of(dz)
+    rhs = xp.zeros((*dz.shape[:-1], n_points), dtype=unit.dtype, device=device)
+    rhs = xp.where(xp.arange(n_points, device=device) == derivative, 1.0, rhs)
     coeffs = xp.linalg.solve(powers, rhs[..., None])[..., 0]
     return coeffs / scale**derivative
