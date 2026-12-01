@@ -269,6 +269,8 @@ The functions `gridax.divergence`, `curl`, `laplacian`, `gradient` and `grad_per
 
 Without a grid object, the derivative along one axis of a collocated array is `gridax.analysis.difference(h, axis=-1, step=dx)`, and the C-grid divergence is `interior(diff_x_bwd_2d(u) / dx + diff_y_bwd_2d(v) / dy, u)`.
 
+On unevenly spaced levels the positions go in as `coords=z`. A 1-D `z` is one set of levels for every column; a `z` of the field's shape gives each column its own levels (the pressure levels of a terrain-following model, Argo profiles on their own depths), and `gridax.analysis.difference(f, axis=-1, coords=z)` then solves each point's stencil for its own distances: the non-uniform three-point stencil inside and one-sided stencils at the ends. A 1-D `z` broadcast to the field's shape gives exactly the 1-D result.
+
 ---
 
 ## References
