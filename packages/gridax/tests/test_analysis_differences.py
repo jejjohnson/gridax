@@ -312,3 +312,30 @@ def test_coords_must_fit_the_axis_and_not_wrap() -> None:
 
 
 # ported from geotoolz-ops tests/test_calculus.py
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+@pytest.mark.parametrize("method", ["central", "forward"])
+@pytest.mark.parametrize("coords_1d", [False, True])
+def test_uneven_levels_on_a_non_default_array_api_device(
+    dtype: str, method: str, coords_1d: bool
+) -> None:
+    """Per-column and 1-D coordinates keep the input's device and dtype (#620)."""
+    xps = pytest.importorskip("array_api_strict")
+    device = xps.Device("device1")
+    rng = np.random.default_rng(0)
+    z = np.cumsum(rng.uniform(0.5, 1.5, (3, 9)), axis=-1)
+    z = z[0] if coords_1d else z
+    f = z**2 + 1.0
+    want = difference(f, axis=-1, coords=z, method=method)
+    got = difference(
+        xps.asarray(f, dtype=getattr(xps, dtype), device=device),
+        axis=-1,
+        coords=xps.asarray(z, dtype=getattr(xps, dtype), device=device),
+        method=method,
+    )
+    assert got.device == device
+    assert got.dtype == getattr(xps, dtype)
+    rtol = 1e-4 if dtype == "float32" else 1e-10
+    host = xps.asarray(got, device=xps.Device("CPU_DEVICE"))  # NumPy refuses device1
+    np.testing.assert_allclose(np.asarray(host), want, rtol=rtol, atol=rtol)
