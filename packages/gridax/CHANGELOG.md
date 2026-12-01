@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.0...gridax-v0.4.1) (2026-12-01)
+
+
+### Features
+
+* **analysis:** a difference along an axis whose coordinate varies by column ([#614](https://github.com/jejjohnson/gridax/issues/614)) ([ce2a2d0](https://github.com/jejjohnson/gridax/commit/ce2a2d0f2b52f03dc854916e764145f1963fff68))
+
 ## [0.4.0](https://github.com/jejjohnson/gridax/compare/gridax-v0.3.5...gridax-v0.4.0) (2026-11-30)
 
 
