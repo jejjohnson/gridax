@@ -251,6 +251,45 @@ class TestDifference:
             analysis.difference(f, axis=-1, coords=X),
         )
 
+    def test_coords_per_column(self):
+        """A coordinate of the field's shape: one set of levels per column."""
+        rng = np.random.default_rng(0)
+        z = np.cumsum(rng.uniform(0.5, 2.0, size=(3, 4, 6)), axis=-1)
+        f = rng.normal(size=z.shape)
+        # the oracle is diagnostix's uneven_difference, written out here:
+        # sₖ = Δf / Δz per interval, (h₋ s₊ + h₊ s₋) / (h₋ + h₊) inside, sₖ at the ends
+        h = z[..., 1:] - z[..., :-1]
+        s = (f[..., 1:] - f[..., :-1]) / h
+        inner = (h[..., :-1] * s[..., 1:] + h[..., 1:] * s[..., :-1]) / (
+            h[..., :-1] + h[..., 1:]
+        )
+        want = np.concatenate([s[..., :1], inner, s[..., -1:]], axis=-1)
+        np.testing.assert_allclose(
+            analysis.difference(f, axis=-1, coords=z), want, rtol=1e-12
+        )
+        got = analysis.difference(
+            np.moveaxis(f, -1, 0), axis=0, coords=np.moveaxis(z, -1, 0)
+        )
+        np.testing.assert_allclose(np.moveaxis(got, 0, -1), want, rtol=1e-12)
+        # a shared coordinate broadcast to every column is today's 1-D result
+        shared = np.broadcast_to(X, (2, 5, 7))
+        cube = rng.normal(size=shared.shape)
+        np.testing.assert_array_equal(
+            analysis.difference(cube, axis=-1, coords=shared),
+            analysis.difference(cube, axis=-1, coords=X),
+        )
+        np.testing.assert_allclose(
+            analysis.difference(cube, axis=-1, coords=shared, accuracy=2, derivative=2),
+            analysis.difference(cube, axis=-1, coords=X, accuracy=2, derivative=2),
+        )
+        out = analysis.difference(
+            jnp.asarray(f, jnp.float32), axis=-1, coords=jnp.asarray(z, jnp.float32)
+        )
+        assert out.dtype == jnp.float32
+        np.testing.assert_allclose(out, want, rtol=2e-3, atol=2e-3)
+        with pytest.raises(ValueError, match="coords has shape"):
+            analysis.difference(f, axis=-1, coords=z[0])
+
     def test_staggered_points_raise(self):
         grid = GRIDS["2d"]
         for kwargs in ({"src": "U"}, {"dst": "U"}):

@@ -37,7 +37,7 @@ def difference(
     *,
     axis: int = -1,
     step: Float[np.ndarray, "*shape"] | float = 1.0,
-    coords: Float[np.ndarray, " n"] | None = None,
+    coords: Float[np.ndarray, " n"] | Float[np.ndarray, "*shape"] | None = None,
     derivative: int = 1,
     accuracy: int = 1,
     method: Method = "central",
@@ -67,7 +67,11 @@ def difference(
             for an unevenly spaced axis (depth or pressure levels, irregular
             times); replaces ``step``. Each point's stencil is then solved for
             its actual distances (`nonuniform_coeffs`), exact for polynomials
-            of the stencil's degree.
+            of the stencil's degree. An array of ``f``'s shape gives every
+            column its own positions (pressure levels of a terrain-following
+            model, profiles on their own depths): each column's stencil uses
+            its own distances, and a 1-D ``coords`` broadcast to ``f``'s shape
+            gives the 1-D result.
         derivative: The derivative order n.
         accuracy: The accuracy order of the one-sided stencils.
         method: ``"central"``, ``"forward"`` or ``"backward"``.
@@ -79,7 +83,8 @@ def difference(
 
     Raises:
         ValueError: The axis is shorter than the stencil needs, ``coords`` has
-            the wrong length, or ``coords`` meets ``periodic``.
+            neither the axis's length nor ``f``'s shape, or ``coords`` meets
+            ``periodic``.
 
     Examples:
         >>> f = np.array([0.0, 1.0, 4.0, 9.0, 16.0])  # x², x = 0…4
@@ -92,6 +97,9 @@ def difference(
         >>> z = np.array([0.0, 1.0, 3.0, 7.0, 15.0])  # uneven levels
         >>> difference(z**2, coords=z, derivative=2)  # exact for a quadratic
         array([2., 2., 2., 2., 2.])
+        >>> zz = np.stack([z, 2 * z])  # a second column on levels twice as deep
+        >>> difference(zz**2, axis=-1, coords=zz)[1]  # d(z²)/dz = 2z
+        array([ 2.,  4., 12., 28., 44.])
     """
     if method == "staggered":
         raise ValueError(
@@ -104,10 +112,10 @@ def difference(
     if coords is not None:
         if periodic:
             raise ValueError("difference: coords= does not combine with periodic=True")
-        if coords.shape != (f.shape[axis],):
+        if coords.shape != (f.shape[axis],) and coords.shape != f.shape:
             raise ValueError(
                 f"difference: coords has shape {tuple(coords.shape)}; the axis has "
-                f"{f.shape[axis]} entries"
+                f"{f.shape[axis]} entries and f has shape {tuple(f.shape)}"
             )
         return _bounded(xp, f, axis, derivative, accuracy, method, coords)
     if periodic:
@@ -126,7 +134,7 @@ def adaptive_difference(
     mask: Bool[np.ndarray, "*shape"] | None = None,
     axis: int = -1,
     step: Float[np.ndarray, "*shape"] | float = 1.0,
-    coords: Float[np.ndarray, " n"] | None = None,
+    coords: Float[np.ndarray, " n"] | Float[np.ndarray, "*shape"] | None = None,
     derivative: int = 1,
     accuracy: int = 1,
     periodic: bool = False,
@@ -276,6 +284,17 @@ def _bounded(
     return xp.concat(parts, axis=axis)
 
 
+def _along(ndim: int, axis: int, start: int, stop: int) -> tuple[slice, ...]:
+    """The index that slices ``[start, stop)`` along ``axis`` of an ``ndim`` array.
+
+    A 1-D coordinate is sliced along its only axis; one of ``f``'s shape,
+    along ``axis``.
+    """
+    index = [slice(None)] * ndim
+    index[axis if ndim > 1 else 0] = slice(start, stop)
+    return tuple(index)
+
+
 def _apply_stencil(
     f: Any,
     axis: int,
@@ -290,18 +309,26 @@ def _apply_stencil(
         coeffs: Any = difference_coeffs(offsets, derivative)
     else:
         xp = namespace_of(coords)
-        centres = coords[start:stop]
+        centres = coords[_along(coords.ndim, axis, start, stop)]
         dz = xp.stack(
-            [coords[start + o : stop + o] - centres for o in offsets], axis=-1
+            [
+                coords[_along(coords.ndim, axis, start + o, stop + o)] - centres
+                for o in offsets
+            ],
+            axis=-1,
         )
-        # one coefficient per point, laid along `axis` to broadcast against f
-        shape = [1] * f.ndim
-        shape[axis] = stop - start
         weights = nonuniform_coeffs(xp.astype(dz, xp.float64), derivative)
         if xp.isdtype(f.dtype, "real floating"):
             # solved in float64, applied in the field's precision (#421)
             weights = xp.astype(weights, f.dtype)
-        coeffs = [xp.reshape(weights[:, k], shape) for k in range(len(offsets))]
+        if coords.ndim == 1 and f.ndim > 1:
+            # one coefficient per point, laid along `axis` to broadcast against f
+            shape = [1] * f.ndim
+            shape[axis] = stop - start
+            coeffs = [xp.reshape(weights[:, k], shape) for k in range(len(offsets))]
+        else:
+            # one per point of f, already on f's shape
+            coeffs = [weights[..., k] for k in range(len(offsets))]
     out = None
     for offset, coeff in zip(offsets, coeffs, strict=True):
         index = [slice(None)] * f.ndim
