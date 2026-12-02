@@ -35,6 +35,8 @@ from gridax import (
     Mask3D,
     SphericalCGrid2D,
     SphericalCGrid3D,
+    biharmonic_stress_divergence,
+    stress_divergence,
 )
 from gridax._src.operators.diagnostics import stretching_term
 from gridax._src.operators.jacobian import arakawa_jacobian
@@ -328,7 +330,21 @@ def _cases():
             ("A", "K"),
             2,
         ),
+        Case(
+            "stress_divergence",
+            lambda g, m, f: jnp.stack(stress_divergence(f[0], f[1], f[2], g, mask=m)),
+            ("B", "B", "K"),
+            2,
+        ),
         # --- order 4: biharmonic -------------------------------------
+        Case(
+            "biharmonic_stress_divergence",
+            lambda g, m, f: jnp.stack(
+                biharmonic_stress_divergence(f[0], f[1], f[2], g, mask=m)
+            ),
+            ("B", "B", "K"),
+            4,
+        ),
         Case(
             "biharmonic_diffusion",
             lambda g, m, f: BiharmonicDiffusion2D(grid=g, mask=m)(f[0], 3.0),

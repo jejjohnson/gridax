@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from gridax._src.advection import advect, reconstruct, vertical
 from gridax._src.api import OPERATIONS
-from gridax._src.diffusion import diffuse
+from gridax._src.diffusion import diffuse, stress
 from gridax._src.operators import (
     calculus,
     coriolis,
@@ -28,6 +28,7 @@ _DECLARED_IN = (
     reconstruct,
     vertical,
     diffuse,
+    stress,
     calculus,
     coriolis,
     diagnostics,

@@ -63,6 +63,8 @@ CALLS: dict[str, tuple[str, dict[str, Any]]] = {
     "diffuse": ("T", {"kappa": 1.0}),
     "diffusive_fluxes": ("T", {"kappa": 1.0}),
     "biharmonic": ("T", {"kappa4": 1.0}),
+    "stress_divergence": ("UVT", {}),
+    "biharmonic_stress_divergence": ("UVT", {}),
     "advect": ("TUV", {"scheme": Upwind(3)}),
     "advect_vertical": ("TW", {"scheme": Upwind(3)}),
     "diffuse_vertical": ("T", {"kappa": 1.0}),
