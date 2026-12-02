@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.2...gridax-v0.4.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **stencils:** compute non-uniform difference weights without a linear solve ([#621](https://github.com/jejjohnson/gridax/issues/621)) ([95aeff0](https://github.com/jejjohnson/gridax/commit/95aeff04b90c995eba44bea1eda03d35aa0d2ac4))
+
 ## [0.4.2](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.1...gridax-v0.4.2) (2026-12-02)
 
 
