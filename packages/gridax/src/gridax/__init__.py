@@ -61,6 +61,10 @@ from gridax._src.boundary.atoms import (
 from gridax._src.boundary.fill import BC, fill_ghosts
 from gridax._src.boundary.regions import apply_mask, embed, interior, select
 from gridax._src.diffusion.diffuse import biharmonic, diffuse, diffusive_fluxes
+from gridax._src.diffusion.stress import (
+    biharmonic_stress_divergence,
+    stress_divergence,
+)
 from gridax._src.fields import adapter as _adapter  # noqa: F401  (registers it)
 from gridax._src.fields.cfield import CField, StaggerMismatchError
 from gridax._src.fields.combine import combine
@@ -243,6 +247,8 @@ __all__ = [
     "advect_vertical",
     "diffuse_vertical",
     "biharmonic",
+    "stress_divergence",
+    "biharmonic_stress_divergence",
     "coriolis",
     "arakawa_jacobian",
     # Canonical diagnostics

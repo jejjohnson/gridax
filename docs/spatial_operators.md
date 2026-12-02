@@ -23,6 +23,7 @@ and what they compute:
 | `vortex_force` | U/V-points | $(+q\,Vh, -q\,Uh)$ |
 | `diffuse`, `diffusive_fluxes` | T-points, U/V-points | $\nabla \cdot (\kappa\,\nabla h)$ and the face fluxes |
 | `biharmonic` | T-points | $-\kappa\,\nabla^4 h$ |
+| `stress_divergence`, `biharmonic_stress_divergence` | U/V-points | $\nabla \cdot (2\nu\mathbf{E})$ for a viscosity field $\nu$, and its biharmonic form |
 | `coriolis` | U/V-points | $(+\overline{f_X\bar{v}}, -\overline{f_X\bar{u}})$, energy-conserving |
 | `advect_momentum` | U/V-points | Vortex-force form |
 | `kinetic_energy`, `bernoulli_potential` | T-points | $K$, $g\,h + K$ |
@@ -242,6 +243,40 @@ dh_dt = diffuse(h, grid, kappa=100.0, mask=mask)
 dh_dt = biharmonic(h, grid, kappa4=1e9)
 ```
 
+### Viscous Stress
+
+An eddy viscosity for momentum (Smagorinsky, Leith, a learned closure) is a field $\nu \geq 0$ at T, and the tendency is the divergence of the stress $2\nu\mathbf{E}$, with $\mathbf{E}$ the strain-rate tensor with its trace removed.
+On the C-grid the tension $D_T = \delta_x u - \delta_y v$ sits at T and the shear $D_S = \delta_x v + \delta_y u$ at X, and `stress_divergence` returns
+
+$$
+\partial_t u = \delta_x (\nu D_T) + \delta_y (\bar\nu D_S), \qquad
+\partial_t v = \delta_x (\bar\nu D_S) - \delta_y (\nu D_T)
+$$
+
+at U and V, with $\bar\nu$ the mean of the four cells around a corner (Smagorinsky, 1963; Griffies and Hallberg, 2000).
+Each tendency is a difference of stresses, so it moves momentum and makes none, and summation by parts gives the energy identity
+
+$$
+\sum_U u\,\partial_t u + \sum_V v\,\partial_t v = -\sum_T \nu D_T^2 - \sum_X \bar\nu D_S^2 \leq 0
+$$
+
+exactly, for any $\nu \geq 0$.
+A constant $\nu$ gives $\nu\nabla^2 u$ and $\nu\nabla^2 v$: the stress has no trace, so no gradient of the divergence appears.
+
+The default `wall="closed"` makes the four edges free-slip walls with no normal flow: the velocity on the wall faces is read as zero, the shear stress on the wall corners is zero, and no ghost cell is read.
+`wall="open"` takes the edge stresses from the caller-filled ghost ring of $u$, $v$ and $\nu$ (a periodic channel or box), and is not available with a mask.
+With a mask the coast is free slip too: the shear stress is zero on a corner without four wet cells, so $\bar\nu$ only ever averages wet cells, and the tendency is zero on dry faces.
+
+`biharmonic_stress_divergence` is $-S(\nu_4; S(1; u, v))$, the stress of $\nu_4$ applied to the Laplacian of the velocity, on closed walls.
+
+```python
+from gridax import BC, Periodic, fill_ghosts, stress_divergence
+
+walls = BC(x=Periodic(), y=Periodic())
+u, v = fill_ghosts(u, grid, walls, stagger="U"), fill_ghosts(v, grid, walls, stagger="V")
+du, dv = stress_divergence(u, v, fill_ghosts(nu, grid, walls), grid, wall="open")
+```
+
 ---
 
 ## Coriolis
@@ -436,6 +471,10 @@ What spatial operator do you need?
 │   ├── Harmonic   → diffuse
 │   └── Biharmonic → biharmonic  (scale-selective)
 │
+├── Momentum viscosity ∂u/∂t = ∇·(2νE), ν a field
+│   ├── Harmonic   → stress_divergence
+│   └── Biharmonic → biharmonic_stress_divergence
+│
 ├── Coriolis tendency (f×v, −f×u)            → coriolis
 │
 ├── Momentum advection ∂u/∂t|adv
@@ -458,4 +497,5 @@ What spatial operator do you need?
 - Arakawa & Lamb (1981) — Combined energy/enstrophy conserving scheme
 - Arakawa (1966) — Energy/enstrophy-conserving Jacobian operator
 - Smagorinsky (1963) — Horizontal diffusion parameterisation
+- Griffies & Hallberg (2000) — Biharmonic friction with a Smagorinsky-like viscosity
 - Haidvogel & Beckmann (1999) — Momentum advection in ocean models
