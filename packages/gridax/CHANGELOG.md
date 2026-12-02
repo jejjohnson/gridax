@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.4](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.3...gridax-v0.4.4) (2026-12-02)
+
+
+### Features
+
+* **diffusion:** stress_divergence, the viscosity of a stress for a viscosity field, and its biharmonic form ([#624](https://github.com/jejjohnson/gridax/issues/624)) ([2073ceb](https://github.com/jejjohnson/gridax/commit/2073ceba7cd8f7cfa09cad375b9a5346984c633a))
+
 ## [0.4.3](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.2...gridax-v0.4.3) (2026-12-02)
 
 
