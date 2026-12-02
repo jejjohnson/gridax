@@ -43,7 +43,6 @@ import functools
 import math
 from typing import Any, Literal
 
-from array_api_compat import device as device_of
 from pipekit_array.arrays import namespace_of
 
 __all__ = [
@@ -414,7 +413,9 @@ def nonuniform_coeffs(dz: Any, derivative: int = 1) -> Any:
     ∑ₖ cₖ δₖᵐ / m! = δ_mn for m = 0, …, K − 1, so the stencil is exact for
     polynomials of degree K − 1. Each row is solved in units of its own widest
     distance, which keeps the system well conditioned for coordinates in metres
-    or pascals. Written on the array namespace, so traced distances (a
+    or pascals. Computed with Fornberg's recursion, which is elementwise
+    arithmetic on the array namespace and no linear solve, so it runs on dask
+    and ``array_api_strict`` as well as NumPy, and traced distances (a
     ``TimeAxis`` under ``jax.jit``) work too.
 
     Args:
@@ -447,11 +448,49 @@ def nonuniform_coeffs(dz: Any, derivative: int = 1) -> Any:
         )
     scale = xp.max(xp.abs(dz), axis=-1, keepdims=True)
     unit = dz / scale
-    # A[..., m, k] = δₖ^m / m!, in units of the row's widest distance
-    powers = xp.stack([unit**m / math.factorial(m) for m in range(n_points)], axis=-2)
-    # on dz's device (None for a traced one): a non-default device refuses to mix
-    device = device_of(dz)
-    rhs = xp.zeros((*dz.shape[:-1], n_points), dtype=unit.dtype, device=device)
-    rhs = xp.where(xp.arange(n_points, device=device) == derivative, 1.0, rhs)
-    coeffs = xp.linalg.solve(powers, rhs[..., None])[..., 0]
+    coeffs = _fornberg(xp, unit, derivative)
     return coeffs / scale**derivative
+
+
+def _fornberg(xp: Any, nodes: Any, derivative: int) -> Any:
+    """Fornberg's (1988) weights at the origin, by elementwise recursion.
+
+    Adds the nodes ``nodes[..., 0], nodes[..., 1], …`` one at a time, updating
+    the weights of every lower derivative, so it uses only products and
+    quotients: no linear solve, which dask and ``array_api_strict`` lack for a
+    batch, and nothing that breaks under ``jax.jit`` or ``jax.grad``.
+
+    Args:
+        xp: The array namespace of ``nodes``.
+        nodes: ``(..., K)`` distinct node positions, relative to the point.
+        derivative: The derivative order n, below K.
+
+    Returns:
+        ``(..., K)`` weights of the n-th derivative at 0.
+    """
+
+    n_points = nodes.shape[-1]
+    x = [nodes[..., k] for k in range(n_points)]
+    zero = xp.zeros_like(x[0])
+    # c[j][m]: the weight of node j for derivative m, over the nodes added so far
+    c = [[zero for _ in range(derivative + 1)] for _ in range(n_points)]
+    c[0][0] = zero + 1.0
+    c1 = zero + 1.0
+    c4 = x[0]
+    for i in range(1, n_points):
+        mn = min(i, derivative)
+        c2 = zero + 1.0
+        c5 = c4
+        c4 = x[i]
+        for j in range(i):
+            c3 = x[i] - x[j]
+            c2 = c2 * c3
+            if j == i - 1:
+                for k in range(mn, 0, -1):
+                    c[i][k] = c1 * (k * c[i - 1][k - 1] - c5 * c[i - 1][k]) / c2
+                c[i][0] = -c1 * c5 * c[i - 1][0] / c2
+            for k in range(mn, 0, -1):
+                c[j][k] = (c4 * c[j][k] - k * c[j][k - 1]) / c3
+            c[j][0] = c4 * c[j][0] / c3
+        c1 = c2
+    return xp.stack([c[j][derivative] for j in range(n_points)], axis=-1)
