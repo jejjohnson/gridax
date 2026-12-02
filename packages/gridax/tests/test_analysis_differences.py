@@ -364,8 +364,10 @@ def test_nonuniform_coeffs_match_the_linear_solve(
     nodes += 0.05 * np.arange(k - 1)  # keep them apart
     dz = np.concatenate([nodes, np.zeros((5, 7, 1))], axis=-1)
     got = nonuniform_coeffs(dz, derivative)
+    # The Vandermonde solve is the less accurate of the two on close nodes; the
+    # two agree to ~1e-11 relative there, so 1e-9 leaves room for round-off.
     np.testing.assert_allclose(
-        got, _solve_weights(dz, derivative), rtol=1e-12, atol=1e-12
+        got, _solve_weights(dz, derivative), rtol=1e-9, atol=1e-12
     )
 
 
