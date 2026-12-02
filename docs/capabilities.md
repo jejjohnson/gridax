@@ -743,7 +743,7 @@ Every public name in gridax (372 entries), listed per public module (`gridax`, i
 
 <!-- upstream -->
 
-Listed at spectraldiffx 0.1.2, gaussx 0.8.1, integrix 0.0.11.
+Listed at spectraldiffx 0.1.2, gaussx 0.8.1, integrix 0.0.9.
 
 ## Upstream: `spectraldiffx`
 
@@ -1273,7 +1273,6 @@ Time steppers: the diffrax solvers, the pure step functions and the history-carr
 | `AB2Solver` | class | Second-order Adams–Bashforth, run by `integrix.march.run`. |
 | `AB3Solver` | class | Third-order Adams–Bashforth as a diffrax solver, with an SSP-RK3 start. |
 | `AbstractStepper` | class | A fixed-step scheme whose history lives in the loop carry. |
-| `DiffraxForwardModel` | class | A forward model M: x(t₀) ↦ x(t₁) that one `diffrax.diffeqsolve` computes. |
 | `ForwardEulerDfx` | class | Forward Euler as a diffrax solver: yₙ₊₁ = yₙ + h F(tₙ, yₙ). |
 | `IMEX_SSP2` | class | IMEX-SSP2(2,2,2) for a `diffrax.MultiTerm` of an explicit and an implicit term. |
 | `LeapfrogRAFSolver` | class | Leapfrog with a Robert–Asselin filter, run by `integrix.march.run`. |
@@ -1282,7 +1281,6 @@ Time steppers: the diffrax solvers, the pure step functions and the history-carr
 | `RK4Classic` | class | The classical fourth-order Runge–Kutta method, fixed steps only. |
 | `SSP_RK104` | class | Ketcheson's ten-stage, fourth-order SSP Runge–Kutta, fixed steps only. |
 | `SSP_RK2` | class | Second-order SSP Runge–Kutta, the same scheme as `RK2Heun`. |
-| `SampledPath` | class | û(t), a functax fit of samples (t_k, u_k), read as a diffrax path. |
 | `SemiLagrangianSolver` | class | Semi-Lagrangian advection as a diffrax solver. |
 | `SemiLagrangianTerm` | class | The characteristic equation Ẋ = u(t, X), as a diffrax term. |
 | `SplitExplicitRKSolver` | class | Split-explicit stepping as an `AbstractStepper`, for `integrix.march.run`. |

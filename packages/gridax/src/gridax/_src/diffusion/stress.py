@@ -115,7 +115,9 @@ def biharmonic_stress_divergence(
     the viscosity ``ν₄`` applied to the Laplacian of the velocity. A constant
     ``ν₄`` gives ``−ν₄∇⁴u`` and ``−ν₄∇⁴v`` away from the walls. The walls and the
     coast are free slip with no normal flow for the velocity and for its
-    Laplacian, and no ghost cell is read.
+    Laplacian, and no ghost cell is read. There is no ``wall="open"``: in a
+    periodic box the box edges would act as walls, so a periodic model uses
+    :func:`stress_divergence` with ``wall="open"`` instead.
 
     Args:
         u: The velocity u, at U.
