@@ -12,6 +12,7 @@ not depend on it. Tests that need JAX skip without it: the
 from __future__ import annotations
 
 import functools
+import math
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,6 @@ def _x64():
         yield
         return
     previous = jax.config.read("jax_enable_x64")
-    jax.config.update("jax_enable_x64", True)
     yield
     jax.config.update("jax_enable_x64", previous)
 
@@ -339,3 +339,98 @@ def test_uneven_levels_on_a_non_default_array_api_device(
     rtol = 1e-4 if dtype == "float32" else 1e-10
     host = xps.asarray(got, device=xps.Device("CPU_DEVICE"))  # NumPy refuses device1
     np.testing.assert_allclose(np.asarray(host), want, rtol=rtol, atol=rtol)
+
+
+def _solve_weights(dz: np.ndarray, derivative: int) -> np.ndarray:
+    """The weights as a batched Vandermonde solve: the method before Fornberg's."""
+    k = dz.shape[-1]
+    scale = np.abs(dz).max(axis=-1, keepdims=True)
+    unit = dz / scale
+    powers = np.stack([unit**m / math.factorial(m) for m in range(k)], axis=-2)
+    rhs = np.zeros((*dz.shape[:-1], k, 1))
+    rhs[..., derivative, 0] = 1.0
+    return np.linalg.solve(powers, rhs)[..., 0] / scale**derivative
+
+
+@pytest.mark.parametrize("derivative", [1, 2])
+@pytest.mark.parametrize("accuracy", [2, 3, 4])
+def test_nonuniform_coeffs_match_the_linear_solve(
+    derivative: int, accuracy: int
+) -> None:
+    rng = np.random.default_rng(10 * derivative + accuracy)
+    k = derivative + accuracy
+    # sorted random distances with one of them 0, per point
+    nodes = np.sort(rng.uniform(-2.0, 2.0, size=(5, 7, k - 1)), axis=-1)
+    nodes += 0.05 * np.arange(k - 1)  # keep them apart
+    dz = np.concatenate([nodes, np.zeros((5, 7, 1))], axis=-1)
+    got = nonuniform_coeffs(dz, derivative)
+    # The Vandermonde solve is the less accurate of the two on close nodes; the
+    # two agree to ~1e-11 relative there, so 1e-9 leaves room for round-off.
+    np.testing.assert_allclose(
+        got, _solve_weights(dz, derivative), rtol=1e-9, atol=1e-12
+    )
+
+
+def _per_column_case() -> tuple[np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(3)
+    z = np.cumsum(rng.uniform(0.5, 1.5, (4, 6, 9)), axis=-1)
+    return np.sin(0.3 * z) + z**2, z
+
+
+@pytest.mark.parametrize("method", ["central", "forward"])
+def test_per_column_coords_on_dask_equal_numpy(method: str) -> None:
+    """The weights need no linear solve, so a chunked field and coordinate work."""
+    da = pytest.importorskip("dask.array")
+    f, z = _per_column_case()
+    want = difference(f, axis=-1, coords=z, method=method)
+    got = difference(
+        da.from_array(f, chunks=(2, 3, 9)),
+        axis=-1,
+        coords=da.from_array(z, chunks=(2, 3, 9)),
+        method=method,
+    )
+    assert isinstance(got, da.Array)
+    np.testing.assert_allclose(got.compute(), want, rtol=1e-12, atol=1e-12)
+
+
+@needs_jax
+def test_per_column_coords_under_jit_and_grad() -> None:
+    f, z = _per_column_case()
+    jnp = jax.numpy
+
+    def total(zz: Any) -> Any:
+        return jnp.sum(difference(jnp.asarray(f), axis=-1, coords=zz) ** 2)
+
+    zj = jnp.asarray(z)
+    value = jax.jit(total)(zj)
+    np.testing.assert_allclose(
+        float(value), np.sum(difference(f, axis=-1, coords=z) ** 2), rtol=1e-10
+    )
+    grad = jax.jit(jax.grad(total))(zj)
+    assert grad.shape == z.shape and bool(jnp.isfinite(grad).all())
+    step = 1e-6
+    bump = np.zeros_like(z)
+    bump[1, 2, 4] = step
+    fd = (float(total(zj + bump)) - float(total(zj - bump))) / (2 * step)
+    np.testing.assert_allclose(float(grad[1, 2, 4]), fd, rtol=1e-5)
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+def test_nonuniform_coeffs_keep_device_and_dtype_on_array_api_strict(
+    dtype: str,
+) -> None:
+    xps = pytest.importorskip("array_api_strict")
+    device = xps.Device("device1")
+    rng = np.random.default_rng(1)
+    dz = np.sort(rng.uniform(-1.0, 1.0, (4, 5)), axis=-1) + 0.1 * np.arange(5)
+    dz = dz - dz[:, 2:3]  # the third point is the centre
+    got = nonuniform_coeffs(
+        xps.asarray(dz, dtype=getattr(xps, dtype), device=device), derivative=2
+    )
+    assert got.device == device
+    assert got.dtype == getattr(xps, dtype)
+    host = xps.asarray(got, device=xps.Device("CPU_DEVICE"))
+    rtol = 1e-3 if dtype == "float32" else 1e-10
+    np.testing.assert_allclose(
+        np.asarray(host), _solve_weights(dz, 2), rtol=rtol, atol=rtol
+    )
