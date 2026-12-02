@@ -58,6 +58,12 @@ def _numpy_entries():
 
 ENTRIES = _numpy_entries()
 
+# The stress divergences sum tension and shear terms that cancel near zero,
+# and arm64 reorders them: one value of order 1e-3 moved by 1.2e-14 on the
+# macOS runner, so their near-zero slack is ten times the default, as in
+# ``tests/test_diffusion_momentum_masks.py``.
+ATOL = {"StressDivergence2D": 1e-13, "BiharmonicStressDivergence2D": 1e-13}
+
 
 def _in_gridax(operator: str) -> bool:
     obj = getattr(gridax, operator, None)
@@ -75,7 +81,10 @@ def test_fields_are_numpy():
 def test_golden_on_numpy_inputs(entry):
     operator, method, variant, fn = entry
     out = fn()
-    assert_matches_golden(out, operator, method, variant)
+    if operator in ATOL:
+        assert_matches_golden(out, operator, method, variant, atol=ATOL[operator])
+    else:
+        assert_matches_golden(out, operator, method, variant)
     if _in_gridax(operator):
         leaves = out if isinstance(out, tuple) else (out,)
         for leaf in leaves:
