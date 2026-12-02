@@ -8,6 +8,8 @@ constant ``ν`` is the Laplacian of each component.
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 import gridax as g
 import jax
 import jax.numpy as jnp
@@ -275,3 +277,55 @@ class TestTransforms:
         )
         want = np.where(at_t, -(tension**2) - corners, 0.0)
         np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-12)
+
+
+class TestBroadcasting:
+    """Operands whose leading axes broadcast give the broadcast tendencies."""
+
+    # (u, v, nu) leading shapes; () is an unbatched [Ny, Nx] field
+    SHAPES: ClassVar = [
+        ((), (2,), ()),
+        ((2,), (), (1,)),
+        ((1,), (3,), (3,)),
+        ((), (), (2,)),
+    ]
+
+    @staticmethod
+    def _operands(lead_u, lead_v, lead_nu):
+        """Random u, v and ν with the given leading shapes."""
+        rng = np.random.default_rng(15)
+        return (
+            rng.normal(size=(*lead_u, *GRID.shape)),
+            rng.normal(size=(*lead_v, *GRID.shape)),
+            rng.random(size=(*lead_nu, *GRID.shape)),
+        )
+
+    @pytest.mark.parametrize(
+        "op", [g.stress_divergence, g.biharmonic_stress_divergence]
+    )
+    @pytest.mark.parametrize("leads", SHAPES)
+    def test_arrays_equal_the_broadcast_operands(self, op, leads):
+        u, v, nu = self._operands(*leads)
+        shape = np.broadcast_shapes(u.shape, v.shape, nu.shape)
+        want = op(*(np.broadcast_to(f, shape) for f in (u, v, nu)), GRID)
+        got = op(u, v, nu, GRID)
+        for a, b in zip(got, want, strict=True):
+            assert np.shape(a) == shape
+            np.testing.assert_array_equal(a, b)
+
+    @pytest.mark.parametrize(
+        "op", [g.stress_divergence, g.biharmonic_stress_divergence]
+    )
+    def test_fields_on_different_dims(self, op):
+        """A U field on (y, x) and a V field on (level, y, x) give (level, y, x)."""
+        u, v, nu = self._operands((), (2,), ())
+        du, dv = op(
+            g.CField(u, ("y", "x"), loc="U"),
+            g.CField(v, ("level", "y", "x"), loc="V"),
+            g.CField(nu, ("y", "x"), loc="T"),
+            GRID,
+        )
+        want = op(np.broadcast_to(u, v.shape), v, nu, GRID)
+        for got, b in zip((du, dv), want, strict=True):
+            assert got.dims == ("level", "y", "x")
+            np.testing.assert_array_equal(got.data, b)

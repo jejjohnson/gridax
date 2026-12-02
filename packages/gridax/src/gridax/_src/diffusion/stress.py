@@ -181,9 +181,15 @@ def _stress_tendency(grid: Any, u: Any, v: Any, nu: Any, mask: Any, wall: str) -
     :func:`tensor_strain` and :func:`shear_strain` write, the T points
     ``[1:, 1:]`` and the X points ``[:-1, :-1]``, because the tendency on the
     edge faces reads them; on closed walls those beyond the walls are zero.
+    The operands are broadcast to one leading shape first, so ``(y, x)`` and
+    ``(level, y, x)`` operands give ``(level, y, x)`` tendencies.
     """
     xp = namespace_of(u, v, nu)
     nu = xp.asarray(nu)
+    shape = xp.broadcast_shapes(u.shape, v.shape, nu.shape)
+    u, v = xp.broadcast_to(u, shape), xp.broadcast_to(v, shape)
+    if nu.ndim:
+        nu = xp.broadcast_to(nu, shape)
     at_u, at_v, at_t, at_x = _wet(u.shape[-2:], mask, wall)
     if at_u is not None:
         # no flow through a wall or a dry face, and nothing read from land

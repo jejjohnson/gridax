@@ -20,6 +20,7 @@ API on ``Mask2D`` / ``Mask3D`` class fields:
 from __future__ import annotations
 
 import equinox as eqx
+from gridax import biharmonic_stress_divergence, stress_divergence
 import numpy as np
 import pytest
 
@@ -439,3 +440,36 @@ def test_masked_biharmonic_3d_constant_and_conservation():
         bq = np.asarray(f(q, 1.0)) * w[None]
         for k in range(1, 4):
             assert abs(bq[k][m2].sum()) < 1e-10 * np.abs(bq[k]).sum()
+
+
+# ---------------------------------------------------------------------------
+# stress_divergence / biharmonic_stress_divergence
+# ---------------------------------------------------------------------------
+
+
+class TestStressDivergenceMasks:
+    """Golden outputs of the viscous stress and its biharmonic form, with a
+    varying viscosity ``ν = 1 + h²`` at T (as in ``_gen_golden.py``).
+    """
+
+    @pytest.mark.parametrize(
+        ("name", "fn", "scale"),
+        [
+            ("StressDivergence2D", stress_divergence, 1.0),
+            ("BiharmonicStressDivergence2D", biharmonic_stress_divergence, 1e-3),
+        ],
+    )
+    @pytest.mark.parametrize("variant", ["unmasked", "masked", "all_ocean"])
+    def test_golden(self, name, fn, scale, variant):
+        nu = scale * (1.0 + make_h_field_2d() ** 2)
+        mask = {
+            "unmasked": None,
+            "masked": make_mask_2d(),
+            "all_ocean": make_mask_2d_all_ocean(),
+        }[variant]
+        out = fn(make_u_field_2d(), make_v_field_2d(), nu, make_grid_2d(), mask=mask)
+        golden = "unmasked" if variant == "all_ocean" else variant
+        assert_matches_golden(out, name, "__call__", golden)
+        if mask is not None:
+            assert np.all(np.asarray(out[0])[~np.asarray(mask.wet(at="U"))] == 0.0)
+            assert np.all(np.asarray(out[1])[~np.asarray(mask.wet(at="V"))] == 0.0)

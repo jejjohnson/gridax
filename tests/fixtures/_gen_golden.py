@@ -222,7 +222,53 @@ def _register_all() -> list[Entry]:
         _diffusion_entries(grid2d, grid3d, mask2d, mask3d, h2d, u2d, v2d, h3d, u3d, v3d)
     )
 
+    # ------------------------------------------------------------------
+    # stress_divergence / biharmonic_stress_divergence
+    # ------------------------------------------------------------------
+    entries.extend(_stress_entries(grid2d, mask2d, h2d, u2d, v2d))
+
     return entries
+
+
+def _stress_entries(grid2d, mask2d, h2d, u2d, v2d) -> list[Entry]:
+    """Register goldens for stress_divergence and biharmonic_stress_divergence.
+
+    The canonical functions have no binding class, so the golden names
+    ``StressDivergence2D`` and ``BiharmonicStressDivergence2D`` follow the
+    listing of the others. The viscosity is a field, so its mean over the four
+    cells of a corner is exercised: ``ν = 1 + h²`` at T.
+    """
+    import gridax
+
+    nu = 1.0 + h2d**2
+    return [
+        (
+            "StressDivergence2D",
+            "__call__",
+            "unmasked",
+            lambda: gridax.stress_divergence(u2d, v2d, nu, grid2d),
+        ),
+        (
+            "StressDivergence2D",
+            "__call__",
+            "masked",
+            lambda: gridax.stress_divergence(u2d, v2d, nu, grid2d, mask=mask2d),
+        ),
+        (
+            "BiharmonicStressDivergence2D",
+            "__call__",
+            "unmasked",
+            lambda: gridax.biharmonic_stress_divergence(u2d, v2d, 1e-3 * nu, grid2d),
+        ),
+        (
+            "BiharmonicStressDivergence2D",
+            "__call__",
+            "masked",
+            lambda: gridax.biharmonic_stress_divergence(
+                u2d, v2d, 1e-3 * nu, grid2d, mask=mask2d
+            ),
+        ),
+    ]
 
 
 def _difference_entries(
