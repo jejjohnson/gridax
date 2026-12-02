@@ -469,7 +469,10 @@ class TestStressDivergenceMasks:
         }[variant]
         out = fn(make_u_field_2d(), make_v_field_2d(), nu, make_grid_2d(), mask=mask)
         golden = "unmasked" if variant == "all_ocean" else variant
-        assert_matches_golden(out, name, "__call__", golden)
+        # The stress sums tension and shear terms that cancel near zero, and
+        # arm64 reorders them: one value of order 1e-3 moved by 1.2e-14 on the
+        # macOS runner, so the near-zero slack is ten times the default.
+        assert_matches_golden(out, name, "__call__", golden, atol=1e-13)
         if mask is not None:
             assert np.all(np.asarray(out[0])[~np.asarray(mask.wet(at="U"))] == 0.0)
             assert np.all(np.asarray(out[1])[~np.asarray(mask.wet(at="V"))] == 0.0)
