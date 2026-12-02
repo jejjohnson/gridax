@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.1...gridax-v0.4.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** geophysix v0.0.12 ([#619](https://github.com/jejjohnson/gridax/issues/619)) ([c821cad](https://github.com/jejjohnson/gridax/commit/c821cad22efa2784725d79345a71f3d470964857))
+* **stencils:** keep per-column coordinates on the input's device ([#617](https://github.com/jejjohnson/gridax/issues/617)) ([e7156c7](https://github.com/jejjohnson/gridax/commit/e7156c75b409271f0c38a18f3299dc68a0297b27))
+
 ## [0.4.1](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.0...gridax-v0.4.1) (2026-12-01)
 
 
