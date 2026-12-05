@@ -13,10 +13,10 @@ on masked Arakawa C-grids.
 
 ## Levels for gaussx
 
-The V-cycle runs in gaussx (`gaussx.MultigridPreconditioner`, `gaussx.MultigridSolver`); finitevolX builds the levels from the mask (#474).
+The V-cycle runs in gaussx (`gaussx_linalg.MultigridPreconditioner`, `gaussx_linalg.MultigridSolver`); finitevolX builds the levels from the mask (#474).
 
 ::: gridax.solvers.multigrid_levels
 
 ## Preconditioner
 
-`build_multigrid_solver(...).as_preconditioner()` is a `gaussx.MultigridPreconditioner`, for `gaussx.CGSolver(preconditioner=...)`.
+`build_multigrid_solver(...).as_preconditioner()` is a `gaussx_linalg.MultigridPreconditioner`, for `gaussx_linalg.CGSolver(preconditioner=...)`.

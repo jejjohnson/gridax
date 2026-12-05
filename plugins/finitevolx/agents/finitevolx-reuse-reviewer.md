@@ -68,7 +68,7 @@ list grouped by module, plus spectraldiffx and gaussx.
      `gridax.area_sum`, `gridax.area_mean`, `gridax.masked_mean`;
    - a DST / DCT / FFT Poisson or Helmholtz solver, a CG loop, a capacitance
      or multigrid solver → `gridax.solvers.solve_helmholtz_dst`,
-     `gaussx.linear_solve_with_info` with `gaussx.CGSolver`,
+     `gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`,
      `gridax.solvers.build_capacitance_solver`,
      `gridax.solvers.build_multigrid_solver`; the one-call inversions are
      `sesmax_core.gfd.streamfunction_from_vorticity` / `pv_inversion`,
@@ -77,7 +77,7 @@ list grouped by module, plus spectraldiffx and gaussx.
      its Cholesky, inverse or log-determinant → `gridax.solvers.helmholtz_operator`,
      `gridax.solvers.masked_helmholtz_operator` with gaussx's structured
      primitives;
-   - a Thomas algorithm → `gaussx.tridiagonal_solve`;
+   - a Thomas algorithm → `gaussx_linalg.tridiagonal_solve`;
    - an RK3 / RK4 / Adams–Bashforth / leapfrog loop →
      `integrix.march.rk3_ssp_step`, `integrix.march.rk4_step`,
      `integrix.march.ab2_step`, `integrix.march.leapfrog_raf_step`, or a diffrax

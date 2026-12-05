@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 from gridax import Mask2D
 from gridax._src.solvers.multigrid import (
     MultigridSolver,
@@ -606,7 +606,7 @@ class TestJacobiSmoother:
         r_before = jnp.linalg.norm(rhs - _apply_operator(u0, level))
         # gaussx's weighted Jacobi on the level's flattened operator (#474)
         operator = _level_operator(level, rhs.dtype)
-        smoother = gaussx.WeightedJacobi(
+        smoother = gaussx_linalg.WeightedJacobi(
             level.inv_diagonal.ravel(), omega=0.95, sweeps=10
         )
         u1 = smoother(operator, u0.ravel(), rhs.ravel()).reshape(ny, nx)
@@ -740,8 +740,8 @@ class TestMultigridPreconditioner:
         level0 = solver.levels[0]
         rhs = jnp.array(np.random.default_rng(13).standard_normal((ny, nx)))
         rhs = rhs * level0.mask
-        # gaussx.CGSolver acts on flat vectors: solve (-A) x = -b
-        neg_A = gaussx.as_linear_operator(
+        # gaussx_linalg.CGSolver acts on flat vectors: solve (-A) x = -b
+        neg_A = gaussx_linalg.as_linear_operator(
             lambda v: -_apply_operator(v.reshape(ny, nx), level0).ravel(),
             shape=(ny * nx, ny * nx),
             positive_semidefinite=True,
@@ -749,10 +749,10 @@ class TestMultigridPreconditioner:
         pc = solver.as_preconditioner()
 
         def solve(preconditioner):
-            return gaussx.linear_solve_with_info(
+            return gaussx_linalg.linear_solve_with_info(
                 neg_A,
                 -rhs.ravel(),
-                solver=gaussx.CGSolver(
+                solver=gaussx_linalg.CGSolver(
                     rtol=1e-10, atol=1e-10, max_steps=500, throw=False
                 ),
                 preconditioner=preconditioner,

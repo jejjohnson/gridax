@@ -57,7 +57,7 @@ the forward / backward asymmetry in contract 1 above all) and
 7. **Time stepping and solvers.** A stated order or SSP coefficient that the
    tableau does not have; a time step chosen without regard to the CFL /
    diffusive limit (`dt ≲ dx / |u|`, `dt ≲ dx² / (4κ)`; on the sphere
-   `min_cell_width`); a matvec for `gaussx.CGSolver` that is not the negative
+   `min_cell_width`); a matvec for `gaussx_linalg.CGSolver` that is not the negative
    (semi)definite `(∇² − λ)` with `λ ≥ 0`; a preconditioner with the wrong
    sign (gaussx wants `−M⁻¹`); an unconverged `info.converged` ignored; a Neumann / periodic Poisson
    right-hand side whose mean is not removed (the solvers return the

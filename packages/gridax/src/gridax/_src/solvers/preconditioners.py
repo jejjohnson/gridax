@@ -4,10 +4,10 @@
 approximates the action of ``A⁻¹`` on a residual: the rectangular spectral
 solve (DST/DCT/FFT) as an approximate inverse.  Nearly free (one FFT pair),
 and best when the domain is close to rectangular.  It is meant for
-``gaussx.CGSolver(preconditioner=...)``.
+``gaussx_linalg.CGSolver(preconditioner=...)``.
 
 For other preconditioners use ``MultigridSolver.as_preconditioner()`` or
-``gaussx.NystromPreconditioner``.
+``gaussx_linalg.NystromPreconditioner``.
 """
 
 from __future__ import annotations

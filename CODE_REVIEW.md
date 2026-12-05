@@ -91,7 +91,7 @@ order); review what they cannot see.
 - A BC atom knows neither its face nor its point, fills every ghost layer so the
   condition holds at the wall (and writes the wall node where the field has one), and joins the `Atom` union.
 - Elliptic solves: the Helmholtz sign convention (negative semidefinite);
-  convergence reported (`info.converged` from `gaussx.linear_solve_with_info`) and checked in tests;
+  convergence reported (`info.converged` from `gaussx_linalg.linear_solve_with_info`) and checked in tests;
   geometry-only precomputation built once; randomised construction takes a
   `key`.
 - Spectral solves and transforms come from spectraldiffx; nothing

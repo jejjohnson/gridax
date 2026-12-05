@@ -87,7 +87,7 @@ gridax needs Python 3.12 or 3.13. The base install brings in NumPy, SciPy, jaxty
 
 ```bash
 pip install gridax              # grids, masks, stencils, operators, analysis, advection
-pip install "gridax[jax]"       # + jax, equinox, lineax, gaussx, spectraldiffx: import gridax.solvers
+pip install "gridax[jax]"       # + jax, equinox, lineax, gaussx-linalg, spectraldiffx: import gridax.solvers
 pip install "gridax[pipekit]"   # + pipekit-ops, pipekit-jax, integrix: import gridax.pipekit
 ```
 
@@ -212,10 +212,10 @@ gridax owns the C-grid, its masks and the operators on it, and composes the rest
 | Physical constants, used as parameter defaults | [`geophysix`](https://github.com/jejjohnson/geophysix) |
 | Shape annotations | [`jaxtyping`](https://github.com/patrick-kidger/jaxtyping) |
 | Pytrees, `jit`, `vmap` and `grad`, when it is installed | [`jax`](https://github.com/jax-ml/jax) |
-| Spectral solves and structured linear algebra in `gridax.solvers` (the `jax` extra) | [`spectraldiffx`](https://github.com/jejjohnson/spectraldiffx), [`gaussx`](https://github.com/jejjohnson/gaussx), [`lineax`](https://github.com/patrick-kidger/lineax), [`equinox`](https://github.com/patrick-kidger/equinox) |
+| Spectral solves and structured linear algebra in `gridax.solvers` (the `jax` extra) | [`spectraldiffx`](https://github.com/jejjohnson/spectraldiffx), [`gaussx-linalg`](https://github.com/jejjohnson/gaussx/tree/main/packages/gaussx-linalg), [`lineax`](https://github.com/patrick-kidger/lineax), [`equinox`](https://github.com/patrick-kidger/equinox) |
 | Operators as pipekit `Operator`s in `gridax.pipekit` (the `pipekit` extra) | [`pipekit`](https://github.com/jejjohnson/pipekit), [`integrix`](https://github.com/jejjohnson/integrix) for `ExplicitStep` |
 
-Dependencies point one way: the base install imports geophysix, pipekit-array and pipekit-ops and no other [GeoStack](https://github.com/jejjohnson/geostack) library (`gridax.solvers` adds spectraldiffx and gaussx, and `gridax.pipekit` adds pipekit-jax and integrix), and the libraries built on it import gridax, never the reverse. diagnostix, xrtoolz-ops, sesmax and plumax import gridax; somax still imports `finitevolx`, the name before the rename, from a pinned commit. Time stepping belongs to integrix (`integrix.march`), which takes a gridax tendency as its right-hand side.
+Dependencies point one way: the base install imports geophysix, pipekit-array and pipekit-ops and no other [GeoStack](https://github.com/jejjohnson/geostack) library (`gridax.solvers` adds spectraldiffx and gaussx-linalg, and `gridax.pipekit` adds pipekit-jax and integrix), and the libraries built on it import gridax, never the reverse. diagnostix, xrtoolz-ops, sesmax and plumax import gridax; somax still imports `finitevolx`, the name before the rename, from a pinned commit. Time stepping belongs to integrix (`integrix.march`), which takes a gridax tendency as its right-hand side.
 
 ## 🌳 Repository layout
 

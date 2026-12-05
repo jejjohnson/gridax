@@ -13,7 +13,7 @@ Read contract 5 (solvers) in `AGENTS.md`, then `docs/elliptic_solvers.md`,
 | You need… | It lives in |
 |---|---|
 | A rectangular spectral solve, a new transform type, new eigenvalues, a capacitance-method change | **spectraldiffx** (finitevolX re-exports it from `solvers/spectral.py` / `spectral_transforms.py`): propose it upstream, then bump the pin (`bump-upstream-pins` skill) |
-| A tridiagonal / Kronecker / low-rank solve, a Nyström-style preconditioner | **gaussx** (the tridiagonal solve is `gaussx.tridiagonal_solve`; CG is `gaussx.linear_solve_with_info` with `gaussx.CGSolver`, and the Nyström preconditioner is `gaussx.NystromPreconditioner`) |
+| A tridiagonal / Kronecker / low-rank solve, a Nyström-style preconditioner | **gaussx** (the tridiagonal solve is `gaussx_linalg.tridiagonal_solve`; CG is `gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`, and the Nyström preconditioner is `gaussx_linalg.NystromPreconditioner`) |
 | A masked-domain solve on the C-grid, a preconditioner adapted to the finitevolX sign convention, multigrid | here, in `gridax/_src/solvers/` (public: `gridax.solvers`) |
 | A one-call inversion (`streamfunction_from_vorticity`, `pressure_from_divergence`, `pv_inversion`), a new `method=` option on them, known-value or `gridax.BC` handling for them | **sesmax-core** (`sesmax_core.gfd`, #475; gridax keeps no alias): propose it there, built from the public pieces here |
 
@@ -26,7 +26,7 @@ the lifting tools `boundary_ring` / `SolveDomain` / `KnownValueLifting`.
 ## 2. Write it (`gridax/_src/solvers/`)
 
 - **Sign convention.** The operator is `(∇² − λ)` with `λ ≥ 0`: negative
-  (semi)definite. A matvec for `gaussx.CGSolver` implements that operator; a
+  (semi)definite. A matvec for `gaussx_linalg.CGSolver` implements that operator; a
   preconditioner approximates its negative inverse, and gaussx solves
   `(−A) x = −b`, so the caller passes `lambda r: −M(r)`.
 - **A preconditioner** goes in `preconditioners.py` and returns
@@ -46,7 +46,7 @@ the lifting tools `boundary_ring` / `SolveDomain` / `KnownValueLifting`.
 - **Precompute** geometry once, with NumPy on concrete values
   (`build_*` functions); the returned object is an `eqx.Module` that runs
   under `jit` / `vmap` / `grad`.
-- **Convergence**: iterative paths return or check `info.converged` (`gaussx.linear_solve_with_info`);
+- **Convergence**: iterative paths return or check `info.converged` (`gaussx_linalg.linear_solve_with_info`);
   never a Python loop on a traced residual (gaussx's CG iterates in a
   `lax.while_loop`; `MultigridSolver` runs a fixed number of V-cycles in a
   `lax.fori_loop`).

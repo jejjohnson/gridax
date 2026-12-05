@@ -11,7 +11,7 @@ on two basins, a rectangle and a circular basin with an island, at
 
 * spectral DST (``solve_helmholtz_dst1`` on the wet X nodes, rectangle only),
 * capacitance (``build_capacitance_solver``, DST base),
-* CG (``gaussx.CGSolver`` on ``masked_laplacian``) with a DST, FFT or multigrid
+* CG (``gaussx_linalg.CGSolver`` on ``masked_laplacian``) with a DST, FFT or multigrid
   preconditioner or none, to ``max|f − Aψ| <= 2e-8 max|f|``,
 * standalone multigrid (5 V-cycles, the default, and 8 V-cycles),
 * SciPy sparse LU (SuperLU) as the reference and as the "sparse direct"
@@ -39,7 +39,7 @@ from pathlib import Path
 import time
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import matplotlib
@@ -284,15 +284,15 @@ def run_case(geometry: str, n: int, lam: float, repeats: int) -> tuple[list, dic
             pc = None
         rhs = r * w
         # gaussx solves (-A) x = -b, so its preconditioner approximates -A^-1
-        operator = gaussx.as_linear_operator(
+        operator = gaussx_linalg.as_linear_operator(
             matvec,
             in_structure=jax.ShapeDtypeStruct(rhs.shape, rhs.dtype),
             negative_definite=True,
         )
-        return gaussx.linear_solve_with_info(
+        return gaussx_linalg.linear_solve_with_info(
             operator,
             rhs,
-            solver=gaussx.CGSolver(
+            solver=gaussx_linalg.CGSolver(
                 rtol=RTOL, atol=atol, max_steps=MAX_STEPS, throw=False
             ),
             preconditioner=pc,

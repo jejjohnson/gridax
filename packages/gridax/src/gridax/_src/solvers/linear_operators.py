@@ -5,9 +5,9 @@ rectangular spectral solvers re-exported from spectraldiffx and, on masked
 basins, with the capacitance method or CG on :func:`masked_laplacian`. The
 same operator, written as a gaussx linear operator, also gives its
 log-determinant, square root, inverse and exact masked solves through
-gaussx's structured primitives (``gaussx.solve``, ``gaussx.logdet``,
-``gaussx.sqrt``, ``gaussx.inv``), without materialising it.  (Not
-``gaussx.diag_inv``: for a ``DiagonalizedOperator`` gaussx 0.6.5 builds the
+gaussx's structured primitives (``gaussx_linalg.solve``, ``gaussx_linalg.logdet``,
+``gaussx_linalg.sqrt``, ``gaussx_linalg.inv``), without materialising it.  (Not
+``gaussx_linalg.diag_inv``: for a ``DiagonalizedOperator`` gaussx 0.6.5 builds the
 dense ``(Ny·Nx)²`` basis; use the separable 1-D bases instead, as
 ``docs/notebooks/spde_prior.py`` does.) That is
 what a Gaussian-process or data-assimilation prior on the model grid needs:
@@ -15,15 +15,15 @@ an SPDE (Matérn-type) precision ``Q = τ² (κ² − ∇²)^α`` built from the
 own discrete Laplacian and land mask.
 
 ``helmholtz_operator``
-    The rectangular operator as a ``gaussx.DiagonalizedOperator``: the same
+    The rectangular operator as a ``gaussx_linalg.DiagonalizedOperator``: the same
     transform (FFT, orthonormal DST-I or DCT-II) and the same FD2 eigenvalues
-    as ``solve_helmholtz_fft`` / ``_dst`` / ``_dct``, so ``gaussx.solve`` on it
+    as ``solve_helmholtz_fft`` / ``_dst`` / ``_dct``, so ``gaussx_linalg.solve`` on it
     reproduces those solvers.
 
 ``masked_helmholtz_operator``
     The masked operator applied by :func:`masked_laplacian`, as a
-    ``gaussx.MaskedOperator`` over the Dirichlet (DST-I) rectangular
-    operator, with the coupling ring precomputed so ``gaussx.solve`` uses the
+    ``gaussx_linalg.MaskedOperator`` over the Dirichlet (DST-I) rectangular
+    operator, with the coupling ring precomputed so ``gaussx_linalg.solve`` uses the
     capacitance method (two DST solves per right-hand side).
 
 Both act on **flat** vectors (row-major), as every lineax operator does:
@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import numbers
 
-import gaussx
+import gaussx_linalg
 import jax.numpy as jnp
 from jaxtyping import Array, Bool, Float
 import lineax as lx
@@ -94,7 +94,7 @@ _EIGENVALUES = {
     "dct": dct2_eigenvalues,
 }
 # orthonormal (forward V, inverse V⁻¹) pairs; the FFT pair comes from
-# gaussx.circulant_from_symbol
+# gaussx_linalg.circulant_from_symbol
 _ORTHO_PAIRS = {
     "dst": (_dst1_forward, _dst1_inverse),
     "dct": (_dct2_forward, _dct2_inverse),
@@ -119,7 +119,7 @@ def helmholtz_operator(
     dy: float,
     lambda_: float = 0.0,
     bc: str = "fft",
-) -> gaussx.DiagonalizedOperator:
+) -> gaussx_linalg.DiagonalizedOperator:
     r"""The rectangular Helmholtz operator ``(∇² − λ)`` as a gaussx operator.
 
     The 5-point FD2 Laplacian on a rectangle with periodic (``"fft"``),
@@ -129,10 +129,10 @@ def helmholtz_operator(
     ``A = V⁻¹ Λ V``,  ``Λ[j, i] = Λʸ_j + Λˣ_i − λ``
 
     with the same eigenvalues (``fft_eigenvalues``, ``dst1_eigenvalues``,
-    ``dct2_eigenvalues``) as the spectral solvers, so ``gaussx.solve(A, f)``
-    equals ``solve_helmholtz_{bc}(f, dx, dy, λ)``. ``gaussx.logdet``,
-    ``gaussx.sqrt``, ``gaussx.inv`` and ``gaussx.trace`` are elementwise in
-    ``Λ`` (``gaussx.diag_inv`` is not: it densifies), and the algebra stays
+    ``dct2_eigenvalues``) as the spectral solvers, so ``gaussx_linalg.solve(A, f)``
+    equals ``solve_helmholtz_{bc}(f, dx, dy, λ)``. ``gaussx_linalg.logdet``,
+    ``gaussx_linalg.sqrt``, ``gaussx_linalg.inv`` and ``gaussx_linalg.trace`` are elementwise in
+    ``Λ`` (``gaussx_linalg.diag_inv`` is not: it densifies), and the algebra stays
     closed (``-A``, ``A - c I``, ``c A``), so a
     PSD ``κ² − ∇²`` is ``-helmholtz_operator(..., lambda_=κ²)``.
 
@@ -150,7 +150,7 @@ def helmholtz_operator(
             for the spectral solvers.
 
     Returns:
-        A symmetric ``gaussx.DiagonalizedOperator`` of size ``(Ny·Nx,
+        A symmetric ``gaussx_linalg.DiagonalizedOperator`` of size ``(Ny·Nx,
         Ny·Nx)``, never materialised.
 
     Raises:
@@ -160,9 +160,9 @@ def helmholtz_operator(
         **The Poisson null mode.** With λ = 0 and ``bc="fft"`` or ``"dct"``
         the constant is in the null space: ``Λ[0, 0] = 0``. gaussx treats an
         exactly-zero eigenvalue as the pseudo-inverse (a zero coefficient), so
-        ``gaussx.solve`` and ``gaussx.inv`` return the zero-mean solution (the
+        ``gaussx_linalg.solve`` and ``gaussx_linalg.inv`` return the zero-mean solution (the
         same gauge as ``solve_helmholtz_fft`` / ``_dct``) and stay finite,
-        while ``gaussx.logdet`` is ``-inf`` (the ``slogdet`` convention for a
+        while ``gaussx_linalg.logdet`` is ``-inf`` (the ``slogdet`` convention for a
         singular operator). Use λ > 0 (or ``bc="dst"``) for a log-determinant.
         A right-hand side with a non-zero mean has no solution; the
         pseudo-inverse silently drops that mean, exactly as the spectral
@@ -172,22 +172,22 @@ def helmholtz_operator(
         The Dirichlet operator with λ = 1 solves a right-hand side with zero
         residual and has a positive log-determinant of ``-A``:
 
-        >>> import gaussx
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import numpy as np
         >>> A = helmholtz_operator((4, 5), 1.0, 1.0, lambda_=1.0, bc="dst")
         >>> f = (np.arange(20.0) - 9.5).reshape(4, 5).astype(np.float32)
-        >>> psi = np.asarray(gaussx.solve(A, f.ravel())).reshape(4, 5)
+        >>> psi = np.asarray(gaussx_linalg.solve(A, f.ravel())).reshape(4, 5)
         >>> bool(np.allclose(np.asarray(A.mv(jnp.asarray(psi.ravel()))), f.ravel()))
         True
-        >>> bool(gaussx.logdet(-A) > 0)
+        >>> bool(gaussx_linalg.logdet(-A) > 0)
         True
 
         The periodic Poisson operator has the constant in its null space, so
         the solve returns the zero-mean solution:
 
         >>> B = helmholtz_operator((4, 5), 1.0, 1.0, lambda_=0.0, bc="fft")
-        >>> phi = np.asarray(gaussx.solve(B, f.ravel())).reshape(4, 5)
+        >>> phi = np.asarray(gaussx_linalg.solve(B, f.ravel())).reshape(4, 5)
         >>> bool(np.isclose(phi.mean(), 0.0))
         True
     """
@@ -199,9 +199,9 @@ def helmholtz_operator(
     eigenvalues = eig_1d(ny, dy)[:, None] + eig_1d(nx, dx)[None, :] - lambda_
     if bc == "fft":
         # A x = ifft2(Λ ⊙ fft2(x)); gaussx checks Λ is conjugate-even (real here)
-        return gaussx.circulant_from_symbol(eigenvalues, tags=_sign_tags(lambda_))
+        return gaussx_linalg.circulant_from_symbol(eigenvalues, tags=_sign_tags(lambda_))
     forward, inverse = _ORTHO_PAIRS[bc]
-    return gaussx.DiagonalizedOperator(
+    return gaussx_linalg.DiagonalizedOperator(
         eigenvalues,
         forward,
         inverse,
@@ -217,7 +217,7 @@ def masked_helmholtz_operator(
     dy: float,
     lambda_: float = 0.0,
     bc: str = "dst",
-) -> gaussx.MaskedOperator:
+) -> gaussx_linalg.MaskedOperator:
     r"""The masked Helmholtz operator of :func:`masked_laplacian` as a gaussx operator.
 
     ``masked_laplacian`` applies the 5-point ``(∇² − λ)`` to ``ψ`` zeroed
@@ -225,9 +225,9 @@ def masked_helmholtz_operator(
     coast and one node beyond the array edge) and keeps the wet rows. As a
     matrix that is the wet sub-block ``A[m][:, m]`` of the Dirichlet
     rectangular operator ``A`` (:func:`helmholtz_operator` with
-    ``bc="dst"``). This returns that sub-block as a ``gaussx.MaskedOperator``
+    ``bc="dst"``). This returns that sub-block as a ``gaussx_linalg.MaskedOperator``
     acting on the wet values only, with the coupling ring (the dry cells the
-    stencil reaches) precomputed, so ``gaussx.solve`` is the capacitance
+    stencil reaches) precomputed, so ``gaussx_linalg.solve`` is the capacitance
     method: exact, two DST solves per right-hand side.
 
     The mask is concrete and the construction runs on the host (it builds
@@ -252,14 +252,14 @@ def masked_helmholtz_operator(
             borders the capacitance system with the base's null vector).
 
     Returns:
-        A ``gaussx.MaskedOperator`` of size ``(n_wet, n_wet)`` with
+        A ``gaussx_linalg.MaskedOperator`` of size ``(n_wet, n_wet)`` with
         ``n_wet = mask.sum()``. Its vectors are ``psi.ravel()[mask.ravel()]``.
 
     Examples:
         Solve a masked Helmholtz problem on a 4 by 4 wet basin inside a dry
         ring. The solution is zero on the dry cells:
 
-        >>> import gaussx
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import numpy as np
         >>> mask = np.zeros((6, 6), dtype=bool)
@@ -268,7 +268,7 @@ def masked_helmholtz_operator(
         >>> M.in_size()
         16
         >>> wet = mask.ravel()
-        >>> psi_wet = gaussx.solve(M, np.ones((6, 6)).ravel()[wet])
+        >>> psi_wet = gaussx_linalg.solve(M, np.ones((6, 6)).ravel()[wet])
         >>> psi = jnp.zeros(mask.size).at[wet].set(psi_wet).reshape(mask.shape)
         >>> bool(np.allclose(np.asarray(psi)[~mask], 0.0))
         True
@@ -281,8 +281,8 @@ def masked_helmholtz_operator(
     flat = jnp.asarray(wet.ravel())  # [Ny*Nx], the unknowns
     # Coupling set: the dry cells the stencil of a wet cell reaches (the coast
     # ring), wrapping around the array only for the periodic base.
-    coupling = gaussx.grid_coupling_indices(jnp.asarray(wet), periodic=bc == "fft")
-    return gaussx.MaskedOperator(
+    coupling = gaussx_linalg.grid_coupling_indices(jnp.asarray(wet), periodic=bc == "fft")
+    return gaussx_linalg.MaskedOperator(
         base,
         flat,
         flat,

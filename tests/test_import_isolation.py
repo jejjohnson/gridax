@@ -33,7 +33,7 @@ def test_import_gridax_imports_neither_extra():
 
         heavy = {
             "gridax.solvers", "gridax.pipekit", "gridax._src.solvers",
-            "gridax._src.pipekit", "equinox", "lineax", "gaussx",
+            "gridax._src.pipekit", "equinox", "lineax", "gaussx_linalg",
             "spectraldiffx", "integrix", "pipekit_jax", "jax", "jaxlib",
         }
         loaded = sorted(m for m in sys.modules if m in heavy or m.split(".")[0] in heavy)

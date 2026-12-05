@@ -54,7 +54,9 @@ FORBIDDEN: dict[str, str] = {
 #: stack libraries finitevolX may use: import name -> distribution
 ALLOWED: dict[str, str] = {
     "gridax": "gridax",
-    "gaussx": "gaussx",
+    "gaussx_infer": "gaussx-infer",
+    "gaussx_linalg": "gaussx-linalg",
+    "gaussx_sketch": "gaussx-sketch",
     "geocatalog": "geotoolz-catalog",
     "geocloud": "geotoolz-cloud",
     "geoops": "geotoolz-ops",

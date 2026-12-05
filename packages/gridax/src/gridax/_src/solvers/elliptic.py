@@ -142,7 +142,7 @@ def build_capacitance_solver(
     The masked operator is the wet sub-block ``B[W][:, W]`` of the
     rectangular five-point operator ``B = (∇² − λ)``
     (:func:`~gridax.solvers.masked_helmholtz_operator` with ``bc=base_bc``), a
-    ``gaussx.MaskedOperator`` whose coupling set is the coast ring.  This is
+    ``gaussx_linalg.MaskedOperator`` whose coupling set is the coast ring.  This is
     an **offline** function: it factorises the ``N_c × N_c`` capacitance
     matrix (``N_c`` = number of coast cells) with ``N_c`` rectangular solves.
     The returned :class:`CapacitanceSolver` is then two rectangular solves

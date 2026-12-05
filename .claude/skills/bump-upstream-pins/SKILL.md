@@ -13,7 +13,7 @@ several places that must agree.
 | Upstream | Where | Tag format |
 |---|---|---|
 | spectraldiffx | `pyproject.toml`: the `spectraldiffx>=X.Y.Z` floor in `[project] dependencies` **and** `tag = "X.Y.Z"` in `[tool.uv.sources]` | no `v` prefix since 0.0.12 (`0.0.13`, `0.1.1`) |
-| gaussx | `pyproject.toml`: the `gaussx>=X.Y.Z` floor **and** `tag = "vX.Y.Z"` in `[tool.uv.sources]` | `v` prefix (`v0.0.17`) |
+| gaussx-linalg | `packages/gridax/pyproject.toml`: the `gaussx-linalg>=X.Y.Z` floor **and** `tag = "gaussx-vX.Y.Z"` with `subdirectory = "packages/gaussx-linalg"` in `[tool.uv.sources]`; the root `override-dependencies` names the same tag for the thin `gaussx` package that spectraldiffx declares | `gaussx-v` prefix (`gaussx-v0.10.0`), one tag for all gaussx packages |
 | both | `uv.lock`; `docs/capabilities.md` (records the versions it was generated against) | |
 
 List the available tags with
@@ -29,7 +29,7 @@ new tag), or the lock fails to resolve.
    re-exports 78 spectraldiffx names unchanged (`solvers/spectral.py`,
    `solvers/spectral_transforms.py`, `CapacitanceSolver`) and wraps
    `build_capacitance_solver`; from gaussx it builds the
-   multigrid levels for `gaussx.MultigridPreconditioner`.
+   multigrid levels for `gaussx_linalg.MultigridPreconditioner`.
 2. Update the floor and the tag together.
 3. `uv lock`, then `uv sync --all-extras`.
 4. `make capabilities`: the upstream sections and their recorded versions

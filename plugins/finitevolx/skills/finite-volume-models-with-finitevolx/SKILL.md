@@ -46,8 +46,8 @@ Poisson solver or an RK loop, look it up:
 | Ghost cells | `fvx.fill_ghosts(u, grid, fvx.BC(x=fvx.Dirichlet(0.0), y=fvx.Neumann()), stagger="U")`, with the presets `fvx.BC.periodic()`, `fvx.BC.no_flux()`, `fvx.BC.zero()`, `fvx.BC.wall_normal()`, `fvx.BC.wall_tangential(slip="no")` (joined with `\|`) |
 | Diagnostics | `fvx.kinetic_energy`, `fvx.bernoulli_potential`, `fvx.shear_strain`, `fvx.okubo_weiss_parameter`, `fvx.sw_potential_vorticity`, `fvx.qg_potential_vorticity`, `fvx.arakawa_jacobian`, … |
 | Integrals and means | `fvx.area_sum`, `fvx.area_mean`, `fvx.volume_mean`, `fvx.masked_mean` |
-| Poisson / Helmholtz | `gs.solve_helmholtz_dst` / `_dct` / `_fft` on a rectangle (slice the unknowns, embed the result in zeros); the one-call wrappers `streamfunction_from_vorticity`, `pressure_from_divergence` and `pv_inversion` moved to `sesmax_core.gfd`; `gaussx.linear_solve_with_info` with `gaussx.CGSolver` (CG is gaussx's, with `gaussx.NystromPreconditioner` for a low-rank preconditioner and `gs.make_spectral_preconditioner` for a spectral one), `gs.build_capacitance_solver`, `gs.build_multigrid_solver(...).as_preconditioner()` or `gs.multigrid_levels` for gaussx's multigrid |
-| The Laplacian as a linear operator (GP / DA priors, log-determinants, sampling) | `gs.helmholtz_operator(shape, dx, dy, lambda_, bc)` (a `gaussx.DiagonalizedOperator`: `gaussx.solve` / `logdet` / `sqrt` / `inv`), `gs.masked_helmholtz_operator(mask, dx, dy, lambda_)` (a `gaussx.MaskedOperator`, capacitance solve); an SPDE / Matérn precision `τ²(κ² − ∇²)^α` from its eigenvalues; `gs.build_multigrid_solver(...).as_preconditioner()` for `gaussx.CGSolver` |
+| Poisson / Helmholtz | `gs.solve_helmholtz_dst` / `_dct` / `_fft` on a rectangle (slice the unknowns, embed the result in zeros); the one-call wrappers `streamfunction_from_vorticity`, `pressure_from_divergence` and `pv_inversion` moved to `sesmax_core.gfd`; `gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver` (CG is gaussx's, with `gaussx_linalg.NystromPreconditioner` for a low-rank preconditioner and `gs.make_spectral_preconditioner` for a spectral one), `gs.build_capacitance_solver`, `gs.build_multigrid_solver(...).as_preconditioner()` or `gs.multigrid_levels` for gaussx's multigrid |
+| The Laplacian as a linear operator (GP / DA priors, log-determinants, sampling) | `gs.helmholtz_operator(shape, dx, dy, lambda_, bc)` (a `gaussx_linalg.DiagonalizedOperator`: `gaussx_linalg.solve` / `logdet` / `sqrt` / `inv`), `gs.masked_helmholtz_operator(mask, dx, dy, lambda_)` (a `gaussx_linalg.MaskedOperator`, capacitance solve); an SPDE / Matérn precision `τ²(κ² − ∇²)^α` from its eigenvalues; `gs.build_multigrid_solver(...).as_preconditioner()` for `gaussx_linalg.CGSolver` |
 | Forcing | moved to `sesmax_core.forcing` (#422): `WindStress2D`, `LinearDrag2D`, `QuadraticDrag2D`, `RayleighDamping2D`, combined with `ForcingSum` / `ForcingProduct` / `TimeVaryingForcing` |
 | Time stepping | `integrix.march.rk3_ssp_step(state, rhs_fn, dt)`, `integrix.march.rk4_step`, `integrix.march.ab2_step`, `integrix.march.leapfrog_raf_step`, `integrix.march.imex_ssp2_step`; diffrax solvers `integrix.march.RK3SSP`, `integrix.march.SSP_RK104`, `integrix.march.IMEX_SSP2` with `sesmax_core.solve_pde` (the former `solve_ocean_pde`, moved from finitevolX) |
 | Several layers | `sesmax_core.vertical.multilayer(op.method)` over `[nl, Ny, Nx]`; vertical modes `sesmax_core.vertical.decompose_vertical_modes`, `layer_to_mode` (moved from finitevolX, #422) |
@@ -162,9 +162,9 @@ tendency is exactly zero on every land cell.
 | `q[:, 0] = q[:, -2]` (periodic ghosts) and friends | `fvx.fill_ghosts(q, grid, fvx.BC.periodic())` |
 | A wet-face mask `wet[:, :-1] & wet[:, 1:]` | `fvx.Mask2D.from_mask(wet).wet(at="U")` |
 | `scipy.fft.dstn` Poisson solver | `gs.solve_helmholtz_dst` (or `sesmax_core.gfd.streamfunction_from_vorticity` for the full-array one-call form) |
-| A conjugate-gradient loop on a masked basin | `gaussx.linear_solve_with_info(gaussx.as_linear_operator(matvec, shape=(n, n), negative_definite=True), rhs.ravel(), solver=gaussx.CGSolver(), preconditioner=gs.build_multigrid_solver(...).as_preconditioner())` |
-| A dense `(N, N)` Laplacian matrix for a prior covariance, its Cholesky or log-determinant | `gs.helmholtz_operator` / `gs.masked_helmholtz_operator` with `gaussx.solve`, `gaussx.logdet`, `gaussx.sqrt` |
-| A Thomas algorithm for vertical diffusion | `gaussx.tridiagonal_solve` |
+| A conjugate-gradient loop on a masked basin | `gaussx_linalg.linear_solve_with_info(gaussx_linalg.as_linear_operator(matvec, shape=(n, n), negative_definite=True), rhs.ravel(), solver=gaussx_linalg.CGSolver(), preconditioner=gs.build_multigrid_solver(...).as_preconditioner())` |
+| A dense `(N, N)` Laplacian matrix for a prior covariance, its Cholesky or log-determinant | `gs.helmholtz_operator` / `gs.masked_helmholtz_operator` with `gaussx_linalg.solve`, `gaussx_linalg.logdet`, `gaussx_linalg.sqrt` |
+| A Thomas algorithm for vertical diffusion | `gaussx_linalg.tridiagonal_solve` |
 | A hand-written RK3 / AB2 / leapfrog loop | `integrix.march.rk3_ssp_step`, `integrix.march.ab2_step`, `integrix.march.leapfrog_raf_step`, or `integrix.march.RK3SSP` with `sesmax_core.solve_pde.solve_ocean_pde` |
 | `jnp.sum(q * dx * dy)` | `fvx.area_sum(q, grid)` (excludes the ghost ring; `mask=` drops land) |
 | Kinetic energy / PV / Okubo–Weiss by hand | `fvx.kinetic_energy`, `fvx.sw_potential_vorticity`, `fvx.okubo_weiss_parameter` |
@@ -200,9 +200,9 @@ Load a skill only when its card's last line applies.
 #### Structures and primitives · ⓪ ① · skill `gaussx:structured-gaussian-linalg`
 
 - **Provides.** Covariance and precision operators that keep their structure, and the verbs that use it.
-- **Nouns.** `gaussx.Kronecker`, `gaussx.SumOfKroneckers`, `gaussx.BlockDiag`, `gaussx.BlockTriDiag`, `gaussx.Toeplitz`, `gaussx.SparseOperator`, `gaussx.low_rank_plus_diag`; any `lineax.AbstractLinearOperator`, tagged.
-- **Verbs.** `gaussx.solve`, `gaussx.logdet`, `gaussx.cholesky`, `gaussx.sqrt`, `gaussx.inv`, `gaussx.diag`, `gaussx.trace`; `gaussx.solve_matrix`, `gaussx.woodbury_solve`, `gaussx.safe_cholesky`.
-- **Adverbs.** `solver=` on `gaussx.solve`; left out, the verb dispatches on the structure.
+- **Nouns.** `gaussx_linalg.Kronecker`, `gaussx_linalg.SumOfKroneckers`, `gaussx_linalg.BlockDiag`, `gaussx_linalg.BlockTriDiag`, `gaussx_linalg.Toeplitz`, `gaussx_linalg.SparseOperator`, `gaussx_linalg.low_rank_plus_diag`; any `lineax.AbstractLinearOperator`, tagged.
+- **Verbs.** `gaussx_linalg.solve`, `gaussx_linalg.logdet`, `gaussx_linalg.cholesky`, `gaussx_linalg.sqrt`, `gaussx_linalg.inv`, `gaussx_linalg.diag`, `gaussx_linalg.trace`; `gaussx_linalg.solve_matrix`, `gaussx_linalg.woodbury_solve`, `gaussx_linalg.safe_cholesky`.
+- **Adverbs.** `solver=` on `gaussx_linalg.solve`; left out, the verb dispatches on the structure.
 - **Keep.** A dense matrix enters as `lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)`; factors are operators, not arrays.
 - **Never.** Call `as_matrix()` and then a dense `jnp.linalg` solve, or build `jnp.kron(A, B)`.
 - **One rung down.** Open `gaussx:structured-gaussian-linalg` to build a new structure or to see which verb has a fast path for which noun.
@@ -210,10 +210,10 @@ Load a skill only when its card's last line applies.
 #### Strategies · ②, setup · skill `gaussx:solvers-and-preconditioners`
 
 - **Provides.** The ways a solve or a log-determinant is computed, as objects a caller passes in.
-- **Nouns.** `gaussx.AutoSolver`, `gaussx.DenseSolver`, `gaussx.CGSolver`, `gaussx.PreconditionedCGSolver`, `gaussx.BBMMSolver`, `gaussx.MINRESSolver`, `gaussx.LSMRSolver`, `gaussx.SparseCholeskySolver`; `gaussx.SLQLogdet`, `gaussx.DenseLogdet`; `gaussx.NystromPreconditioner`, `gaussx.PartialCholeskyPreconditioner`.
-- **Verbs.** `strategy.solve(operator, vector)` and `strategy.logdet(operator, key=key)`; `gaussx.linear_solve(operator, vector, solver=...)` for an operator or a `(matvec, shape)` pair.
-- **Adverbs.** `preconditioner=` on the CG family; `key=` for a stochastic log-determinant, or `gaussx.KeyedSolver`; `gaussx.ComposedSolver` to take the solve from one strategy and the log-determinant from another.
-- **Keep.** A function above gaussx takes `solver: gaussx.AbstractSolverStrategy | None = None` and hands it down unchanged; `None` means structural dispatch.
+- **Nouns.** `gaussx_linalg.AutoSolver`, `gaussx_linalg.DenseSolver`, `gaussx_linalg.CGSolver`, `gaussx_linalg.PreconditionedCGSolver`, `gaussx_linalg.BBMMSolver`, `gaussx_linalg.MINRESSolver`, `gaussx_linalg.LSMRSolver`, `gaussx_linalg.SparseCholeskySolver`; `gaussx_linalg.SLQLogdet`, `gaussx_linalg.DenseLogdet`; `gaussx_linalg.NystromPreconditioner`, `gaussx_linalg.PartialCholeskyPreconditioner`.
+- **Verbs.** `strategy.solve(operator, vector)` and `strategy.logdet(operator, key=key)`; `gaussx_linalg.linear_solve(operator, vector, solver=...)` for an operator or a `(matvec, shape)` pair.
+- **Adverbs.** `preconditioner=` on the CG family; `key=` for a stochastic log-determinant, or `gaussx_linalg.KeyedSolver`; `gaussx_linalg.ComposedSolver` to take the solve from one strategy and the log-determinant from another.
+- **Keep.** A function above gaussx takes `solver: gaussx_linalg.AbstractSolverStrategy | None = None` and hands it down unchanged; `None` means structural dispatch.
 - **Never.** Write a CG, Lanczos or Hutchinson loop, or fix a solver inside a function that could take one.
 - **One rung down.** Open `gaussx:solvers-and-preconditioners` to choose between strategies, tune a preconditioner or build a randomized factorisation.
 
