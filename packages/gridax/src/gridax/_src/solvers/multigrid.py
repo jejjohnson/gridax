@@ -652,7 +652,9 @@ def _gaussx_levels(
             )
         )
     out.append(
-        gaussx_linalg.MultigridLevel(_level_operator(levels[-1], dtype), None, None, None)
+        gaussx_linalg.MultigridLevel(
+            _level_operator(levels[-1], dtype), None, None, None
+        )
     )
     return tuple(out)
 
@@ -1260,7 +1262,10 @@ def multigrid_levels(
         >>> import gaussx_linalg
         >>> import numpy as np
         >>> levels = multigrid_levels(np.ones((10, 10)), 1.0, 1.0, lambda_=1.0)
-        >>> len(levels), all(isinstance(lev, gaussx_linalg.MultigridLevel) for lev in levels)
+        >>> (
+        ...     len(levels),
+        ...     all(isinstance(lev, gaussx_linalg.MultigridLevel) for lev in levels),
+        ... )
         (2, True)
     """
     solver = build_multigrid_solver(

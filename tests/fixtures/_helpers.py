@@ -148,7 +148,9 @@ def cg_solve(
     return gaussx_linalg.linear_solve_with_info(
         operator,
         rhs,
-        solver=gaussx_linalg.CGSolver(rtol=rtol, atol=atol, max_steps=max_steps, throw=False),
+        solver=gaussx_linalg.CGSolver(
+            rtol=rtol, atol=atol, max_steps=max_steps, throw=False
+        ),
         preconditioner=pc,
     )
 

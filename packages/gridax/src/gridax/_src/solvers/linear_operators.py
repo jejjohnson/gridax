@@ -199,7 +199,9 @@ def helmholtz_operator(
     eigenvalues = eig_1d(ny, dy)[:, None] + eig_1d(nx, dx)[None, :] - lambda_
     if bc == "fft":
         # A x = ifft2(Λ ⊙ fft2(x)); gaussx checks Λ is conjugate-even (real here)
-        return gaussx_linalg.circulant_from_symbol(eigenvalues, tags=_sign_tags(lambda_))
+        return gaussx_linalg.circulant_from_symbol(
+            eigenvalues, tags=_sign_tags(lambda_)
+        )
     forward, inverse = _ORTHO_PAIRS[bc]
     return gaussx_linalg.DiagonalizedOperator(
         eigenvalues,
@@ -281,7 +283,9 @@ def masked_helmholtz_operator(
     flat = jnp.asarray(wet.ravel())  # [Ny*Nx], the unknowns
     # Coupling set: the dry cells the stencil of a wet cell reaches (the coast
     # ring), wrapping around the array only for the periodic base.
-    coupling = gaussx_linalg.grid_coupling_indices(jnp.asarray(wet), periodic=bc == "fft")
+    coupling = gaussx_linalg.grid_coupling_indices(
+        jnp.asarray(wet), periodic=bc == "fft"
+    )
     return gaussx_linalg.MaskedOperator(
         base,
         flat,

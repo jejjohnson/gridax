@@ -78,7 +78,9 @@ class TestHelmholtzOperator:
         A = helmholtz_operator((NY, NX), DX, DY, lambda_=LAM, bc=bc)
         neg_A = -A  # κ² - ∇² with κ² = λ: positive definite
         _sign, ref = jnp.linalg.slogdet(neg_A.as_matrix())
-        np.testing.assert_allclose(float(gaussx_linalg.logdet(neg_A)), float(ref), rtol=1e-12)
+        np.testing.assert_allclose(
+            float(gaussx_linalg.logdet(neg_A)), float(ref), rtol=1e-12
+        )
 
     @pytest.mark.parametrize("bc", ["fft", "dct"])
     def test_poisson_null_mode_is_the_spectral_gauge(self, bc):
