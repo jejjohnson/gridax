@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.5](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.4...gridax-v0.4.5) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** declare gaussx-linalg in place of gaussx ([#632](https://github.com/jejjohnson/gridax/issues/632)) ([8140823](https://github.com/jejjohnson/gridax/commit/814082377c1f3ff0f926c38e4b7f2067e1a8da7a)), closes [#626](https://github.com/jejjohnson/gridax/issues/626)
+
 ## [0.4.4](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.3...gridax-v0.4.4) (2026-12-02)
 
 
