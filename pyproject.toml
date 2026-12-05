@@ -14,14 +14,15 @@ dependencies = [
 
 [tool.uv]
 package = false
-# spectraldiffx (v0.8.0 at spectraldiffx 0.1.2) and integrix (v0.6.12) pin
-# their own gaussx git tags, which uv treats as conflicting URLs for the same
-# package. Override them so gridax, spectraldiffx and integrix resolve
-# one gaussx: v0.8.1, the first release with the multigrid, known-value and
-# convergence-report solves (#474). spectraldiffx 0.1.2 is the first release
-# that runs on gaussx >= 0.7 (spectraldiffx#175).
+# spectraldiffx (0.1.2, v0.8.0) and integrix (v0.0.9, v0.6.12) pin their own
+# one-package gaussx git tags, which uv treats as conflicting URLs for the same
+# package. Override gaussx with the thin re-exporting `gaussx` package, which
+# the workspace packages gridax needs (`gaussx-linalg`, declared by gridax)
+# and spectraldiffx (`gaussx`, imported by its capacitance solver) both
+# resolve to. All gaussx packages come from the one tag gaussx-v0.10.0.
+# spectraldiffx has no release that declares the split packages yet.
 override-dependencies = [
-    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.8.1",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx",
     # spectraldiffx 0.1.2 pins functax v0.0.6 and integrix 0.0.9 pins
     # v0.0.11; resolve the newer one, on which spectraldiffx's suite passes.
     "functax[jax] @ git+https://github.com/jejjohnson/functax@v0.0.11",
@@ -35,7 +36,6 @@ gridax = { workspace = true }
 # geophysix owns the physical constants, Coriolis and the linear equation of state (#446).
 geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.12" }
 spectraldiffx = { git = "https://github.com/jejjohnson/spectraldiffx.git", tag = "0.1.2" }
-gaussx = { git = "https://github.com/jejjohnson/gaussx", tag = "v0.8.1" }
 # integrix owns the time steppers, semi-Lagrangian advection included (0.0.9).
 # Its own gaussx pin (v0.6.12) is replaced by the override above; integrix
 # does not import gaussx at run time.

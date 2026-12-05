@@ -33,7 +33,7 @@ The public names are:
     Stateless ``equinox.Module`` with three solve modes
     (implicit / one-step / unrolled differentiation).
 See also :meth:`MultigridSolver.as_preconditioner`, which wraps a single
-V-cycle as a ``gaussx.MultigridPreconditioner`` for ``gaussx.CGSolver``.
+V-cycle as a ``gaussx_linalg.MultigridPreconditioner`` for ``gaussx_linalg.CGSolver``.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ import itertools
 from typing import Literal
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float, Int
@@ -638,21 +638,23 @@ def _transfers(
 
 def _gaussx_levels(
     levels: tuple[MultigridLevel, ...], omega: float, dtype: jnp.dtype | type
-) -> tuple[gaussx.MultigridLevel, ...]:
-    """The stencil hierarchy as ``gaussx.MultigridLevel``s, finest first."""
+) -> tuple[gaussx_linalg.MultigridLevel, ...]:
+    """The stencil hierarchy as ``gaussx_linalg.MultigridLevel``s, finest first."""
     out = []
     for fine, coarse in itertools.pairwise(levels):
         prolongation, restriction = _transfers(fine, coarse, dtype)
-        smoother = gaussx.WeightedJacobi(
+        smoother = gaussx_linalg.WeightedJacobi(
             fine.inv_diagonal.ravel().astype(dtype), omega=omega
         )
         out.append(
-            gaussx.MultigridLevel(
+            gaussx_linalg.MultigridLevel(
                 _level_operator(fine, dtype), prolongation, restriction, smoother
             )
         )
     out.append(
-        gaussx.MultigridLevel(_level_operator(levels[-1], dtype), None, None, None)
+        gaussx_linalg.MultigridLevel(
+            _level_operator(levels[-1], dtype), None, None, None
+        )
     )
     return tuple(out)
 
@@ -890,7 +892,7 @@ class MultigridSolver(eqx.Module):
     ) -> Float[Array, "Ny Nx"]:
         """One V-cycle for ``A u = rhs`` from the iterate *u*, run by gaussx.
 
-        The cycle is :meth:`gaussx.MultigridPreconditioner.v_cycle` over the
+        The cycle is :meth:`gaussx_linalg.MultigridPreconditioner.v_cycle` over the
         hierarchy :meth:`as_preconditioner` builds::
 
             u = jacobi(u, rhs, n_pre)             # 1. pre-smooth
@@ -919,8 +921,8 @@ class MultigridSolver(eqx.Module):
 
     def as_preconditioner(
         self, dtype: jnp.dtype | type = jnp.float64
-    ) -> gaussx.MultigridPreconditioner:
-        """The hierarchy as a :class:`gaussx.MultigridPreconditioner`.
+    ) -> gaussx_linalg.MultigridPreconditioner:
+        """The hierarchy as a :class:`gaussx_linalg.MultigridPreconditioner`.
 
         Each level's operator is the stencil of :class:`MultigridLevel` on
         the flattened field, its transfers are the C-grid prolongation and
@@ -928,14 +930,14 @@ class MultigridSolver(eqx.Module):
         ``omega``, the bottom solve is the precomputed inverse on the
         coarsest wet points, and for Neumann at ``lambda_ = 0`` the null
         space is the constant on each wet component.  Pass it to
-        ``gaussx.CGSolver(preconditioner=...)`` or ``gaussx.linear_solve``
+        ``gaussx_linalg.CGSolver(preconditioner=...)`` or ``gaussx_linalg.linear_solve``
         with a negative-definite operator.
 
         Args:
             dtype: The dtype of the vectors the cycle will act on.
 
         Returns:
-            A ``gaussx.MultigridPreconditioner`` doing one V-cycle, with
+            A ``gaussx_linalg.MultigridPreconditioner`` doing one V-cycle, with
             ``n_pre`` and ``n_post`` smoothing sweeps per level.
         """
         null_space = None
@@ -946,7 +948,7 @@ class MultigridSolver(eqx.Module):
             null_space = (
                 self.null_labels.ravel()[:, None] == components[None, :]
             ).astype(dtype)
-        return gaussx.MultigridPreconditioner(
+        return gaussx_linalg.MultigridPreconditioner(
             _gaussx_levels(self.levels, self.omega, dtype),
             n_pre=self.n_pre,
             n_post=self.n_post,
@@ -1098,7 +1100,7 @@ def build_multigrid_solver(
         direct capacitance solve of :func:`masked_helmholtz_operator` and is
         zero on the dry cells:
 
-        >>> import gaussx
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import numpy as np
         >>> from gridax._src.solvers.linear_operators import masked_helmholtz_operator
@@ -1112,7 +1114,7 @@ def build_multigrid_solver(
         >>> wet = mask.astype(bool).ravel()
         >>> A = masked_helmholtz_operator(mask.astype(bool), 1.0, 1.0, lambda_=1.0)
         >>> direct = np.zeros(100)
-        >>> direct[wet] = np.asarray(gaussx.solve(A, rhs.ravel()[wet]))
+        >>> direct[wet] = np.asarray(gaussx_linalg.solve(A, rhs.ravel()[wet]))
         >>> bool(np.allclose(u.ravel(), direct, atol=1e-5))
         True
         >>> bool(np.all(u[mask == 0] == 0))
@@ -1220,8 +1222,8 @@ def multigrid_levels(
     n_levels: int | None = None,
     omega: float = 0.8,
     bc: Literal["dirichlet", "neumann"] = "dirichlet",
-) -> tuple[gaussx.MultigridLevel, ...]:
-    r"""The C-grid multigrid hierarchy of a mask, as ``gaussx.MultigridLevel``\ s.
+) -> tuple[gaussx_linalg.MultigridLevel, ...]:
+    r"""The C-grid multigrid hierarchy of a mask, as ``gaussx_linalg.MultigridLevel``\ s.
 
     The grid-built half of a multigrid solve: the coarsened masks, the
     5-point fine stencil of ``∇·(c ∇u) − λu``, the 9-point
@@ -1232,7 +1234,7 @@ def multigrid_levels(
     runs the V-cycle::
 
         levels = multigrid_levels(mask, dx, dy, lambda_=4.0)
-        pre = gaussx.MultigridPreconditioner(levels)
+        pre = gaussx_linalg.MultigridPreconditioner(levels)
 
     The coarsest level is solved by gaussx's default, a dense solve of its
     operator; for the exact bottom inverse (and the null space of the
@@ -1251,16 +1253,19 @@ def multigrid_levels(
         bc: As in :func:`build_multigrid_solver`.
 
     Returns:
-        The levels, finest first, as a tuple of ``gaussx.MultigridLevel`` in
+        The levels, finest first, as a tuple of ``gaussx_linalg.MultigridLevel`` in
         the hierarchy's dtype (float64 with x64 on).
 
     Examples:
-        A 10 by 10 mask gives two levels, each a ``gaussx.MultigridLevel``:
+        A 10 by 10 mask gives two levels, each a ``gaussx_linalg.MultigridLevel``:
 
-        >>> import gaussx
+        >>> import gaussx_linalg
         >>> import numpy as np
         >>> levels = multigrid_levels(np.ones((10, 10)), 1.0, 1.0, lambda_=1.0)
-        >>> len(levels), all(isinstance(lev, gaussx.MultigridLevel) for lev in levels)
+        >>> (
+        ...     len(levels),
+        ...     all(isinstance(lev, gaussx_linalg.MultigridLevel) for lev in levels),
+        ... )
         (2, True)
     """
     solver = build_multigrid_solver(

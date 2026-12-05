@@ -13,15 +13,15 @@ never imports it.
 - Known-value lifting for inhomogeneous Dirichlet values (``SolveDomain``,
   ``KnownValueLifting``) and the dtype rule ``check_dtype``.
 
-The tridiagonal solves are gaussx's: ``gaussx.tridiagonal_solve`` and
-``gaussx.tridiagonal_solve_batched``.
+The tridiagonal solves are gaussx's: ``gaussx_linalg.tridiagonal_solve`` and
+``gaussx_linalg.tridiagonal_solve_batched``.
 """
 
 from __future__ import annotations
 
 try:
     import equinox as _equinox  # noqa: F401
-    import gaussx as _gaussx  # noqa: F401
+    import gaussx_linalg as _gaussx_linalg  # noqa: F401
     import jax as _jax  # noqa: F401
     import lineax as _lineax  # noqa: F401
     import spectraldiffx as _spectraldiffx  # noqa: F401

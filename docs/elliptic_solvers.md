@@ -327,7 +327,7 @@ Is the operator close to the rectangular constant-coefficient one?
 #### Where the preconditioners live
 
 `make_spectral_preconditioner` is finitevolX's.
-The multigrid preconditioner is `build_multigrid_solver(...).as_preconditioner()` (a `gaussx.MultigridPreconditioner`) and the Nyström one is `gaussx.NystromPreconditioner`; both go to `gaussx.CGSolver(preconditioner=...)`.
+The multigrid preconditioner is `build_multigrid_solver(...).as_preconditioner()` (a `gaussx_linalg.MultigridPreconditioner`) and the Nyström one is `gaussx_linalg.NystromPreconditioner`; both go to `gaussx_linalg.CGSolver(preconditioner=...)`.
 
 ---
 

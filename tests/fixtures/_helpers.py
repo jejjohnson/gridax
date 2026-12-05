@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import gaussx
+import gaussx_linalg
 import jax
 import numpy as np
 
@@ -139,16 +139,18 @@ def cg_solve(
     ``(-A) x = -b``, so it is handed ``-M``. Returns ``(x, info)`` with
     ``info.iterations``, ``info.residual_norm`` and ``info.converged``.
     """
-    operator = gaussx.as_linear_operator(
+    operator = gaussx_linalg.as_linear_operator(
         matvec,
         in_structure=jax.ShapeDtypeStruct(rhs.shape, rhs.dtype),
         negative_definite=True,
     )
     pc = None if preconditioner is None else (lambda r: -preconditioner(r))
-    return gaussx.linear_solve_with_info(
+    return gaussx_linalg.linear_solve_with_info(
         operator,
         rhs,
-        solver=gaussx.CGSolver(rtol=rtol, atol=atol, max_steps=max_steps, throw=False),
+        solver=gaussx_linalg.CGSolver(
+            rtol=rtol, atol=atol, max_steps=max_steps, throw=False
+        ),
         preconditioner=pc,
     )
 

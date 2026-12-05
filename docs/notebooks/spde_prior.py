@@ -36,14 +36,14 @@
 # finitevolX exposes $\nabla^2_h - \lambda$ as a structured gaussx operator,
 # so $Q$ inherits gaussx's exact solve, log-determinant and square root
 # without ever forming a matrix. The marginal variance
-# $\operatorname{diag}(Q^{-1})$ is the exception: `gaussx.diag_inv` builds
+# $\operatorname{diag}(Q^{-1})$ is the exception: `gaussx_linalg.diag_inv` builds
 # the dense $(N_y N_x)^2$ basis for this operator (about 1.2 GB at
 # $96 \times 128$), so section 1 computes it from the two 1-D bases instead.
 #
 # - `helmholtz_operator(shape, dx, dy, lambda_, bc)` — the rectangle
-#   operator as a `gaussx.DiagonalizedOperator` (FFT / DST-I / DCT-II);
+#   operator as a `gaussx_linalg.DiagonalizedOperator` (FFT / DST-I / DCT-II);
 # - `masked_helmholtz_operator(mask, dx, dy, lambda_)` — the masked operator
-#   of `masked_laplacian` as a `gaussx.MaskedOperator` whose solve is the
+#   of `masked_laplacian` as a `gaussx_linalg.MaskedOperator` whose solve is the
 #   capacitance method.
 #
 # On a uniform grid the lumped mass matrix of the SPDE is $h^2 I$; it is
@@ -52,7 +52,7 @@
 # %%
 from pathlib import Path
 
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import matplotlib
@@ -88,12 +88,12 @@ tau = 1.0
 # K = κ² − ∇²_h = −(∇²_h − κ²), a DiagonalizedOperator, never materialised
 K = -gs.helmholtz_operator((ny, nx), dx, dy, lambda_=kappa**2, bc="dct")
 # Q = τ² K^α: same transform pair, eigenvalues τ² (κ² − Λ)^α
-Q = gaussx.DiagonalizedOperator(
+Q = gaussx_linalg.DiagonalizedOperator(
     tau**2 * K.eigenvalues**alpha, K.forward, K.inverse, K.in_shape, normal=True
 )
 
 
-def marginal_variance(Q: gaussx.DiagonalizedOperator) -> jnp.ndarray:
+def marginal_variance(Q: gaussx_linalg.DiagonalizedOperator) -> jnp.ndarray:
     """diag(Q⁻¹) for a separable orthonormal basis V = Vy ⊗ Vx.
 
     diag(Vᵀ Λ⁻¹ V)[j, i] = Σ_{k,l} Vy[k, j]² Vx[l, i]² / Λ[k, l], computed
@@ -110,18 +110,18 @@ def marginal_variance(Q: gaussx.DiagonalizedOperator) -> jnp.ndarray:
 # rescale τ so the interior marginal standard deviation is 1
 var = marginal_variance(Q)  # [Ny, Nx]
 tau = float(jnp.sqrt(var[ny // 2, nx // 2]))
-Q = gaussx.DiagonalizedOperator(
+Q = gaussx_linalg.DiagonalizedOperator(
     tau**2 * K.eigenvalues**alpha, K.forward, K.inverse, K.in_shape, normal=True
 )
 std = jnp.sqrt(marginal_variance(Q))  # [Ny, Nx]
 
 # exact samples x = Q^{-1/2} z, elementwise in the eigenvalues
-B_half = gaussx.sqrt(gaussx.inv(Q))
+B_half = gaussx_linalg.sqrt(gaussx_linalg.inv(Q))
 keys = jax.random.split(jax.random.PRNGKey(0), 2)
 samples = [
     B_half.mv(jax.random.normal(k, (ny * nx,))).reshape(ny, nx) for k in keys
 ]
-print(f"logdet Q = {float(gaussx.logdet(Q)):.1f}")
+print(f"logdet Q = {float(gaussx_linalg.logdet(Q)):.1f}")
 
 # %%
 fig, axes = plt.subplots(1, 3, figsize=(15, 4))
@@ -177,7 +177,7 @@ K_rect = -gs.helmholtz_operator((ny, nx), dx, dy, lambda_=kappa**2, bc="dct")
 def b_column_masked(j: int, i: int) -> np.ndarray:
     """Row (j, i) of B = K_m^{-2}, on the full grid with land set to NaN."""
     v = jnp.zeros(ny * nx).at[j * nx + i].set(1.0)[wet_flat]  # [n_wet]
-    col = gaussx.solve(K_m, gaussx.solve(K_m, v))  # [n_wet]
+    col = gaussx_linalg.solve(K_m, gaussx_linalg.solve(K_m, v))  # [n_wet]
     full = np.full(ny * nx, np.nan)
     full[wet_flat] = np.asarray(col)
     full = full.reshape(ny, nx)
@@ -187,7 +187,7 @@ def b_column_masked(j: int, i: int) -> np.ndarray:
 def b_column_rect(j: int, i: int) -> np.ndarray:
     """Row (j, i) of the rectangle prior, which ignores the land."""
     v = jnp.zeros(ny * nx).at[j * nx + i].set(1.0)
-    col = gaussx.solve(K_rect, gaussx.solve(K_rect, v)).reshape(ny, nx)
+    col = gaussx_linalg.solve(K_rect, gaussx_linalg.solve(K_rect, v)).reshape(ny, nx)
     col = np.asarray(col / col[j, i])
     return np.where(wet, col, np.nan)
 
@@ -224,7 +224,7 @@ plt.show()
 # The rectangle prior correlates the two sides of the peninsula through the
 # land; the masked prior has to go around it, so the correlation across is
 # much weaker. The same operator gives $\log\det Q$ (for hyperparameter
-# likelihoods) through `gaussx.logdet`, and is differentiable in $\kappa$
+# likelihoods) through `gaussx_linalg.logdet`, and is differentiable in $\kappa$
 # and $\tau$ for learning them.
 #
 # ## Where to go next
@@ -233,4 +233,4 @@ plt.show()
 #   gaussx's Kalman primitives.
 # - Swap $\nabla^2_h$ for an anisotropic or variable-coefficient operator
 #   (e.g. `MultigridSolver` with face coefficients) and solve with
-#   `gaussx.CGSolver(preconditioner=mg.as_preconditioner())`.
+#   `gaussx_linalg.CGSolver(preconditioner=mg.as_preconditioner())`.

@@ -55,7 +55,7 @@ The methods:
 |---|---|
 | spectral DST | `solve_helmholtz_dst1(f[1:-2, 1:-2], dx, dy, λ)` embedded in zeros at `[1:-2, 1:-2]` (rectangle only) |
 | capacitance | `build_capacitance_solver(mask, dx, dy, lambda_=λ)` (DST base), then `solver(f)` |
-| CG + DST / FFT | `gaussx.CGSolver` on `masked_laplacian`, with `preconditioner=make_spectral_preconditioner(dx, dy, λ, bc=...)` (negated for gaussx) |
+| CG + DST / FFT | `gaussx_linalg.CGSolver` on `masked_laplacian`, with `preconditioner=make_spectral_preconditioner(dx, dy, λ, bc=...)` (negated for gaussx) |
 | CG + multigrid | the same with the V-cycle of `build_multigrid_solver(mask, dx, dy, lambda_=λ)` as the preconditioner |
 | CG (none) | no preconditioner |
 | multigrid (5 V / 8 V) | the multigrid solver on its own, 5 V-cycles (the default) or 8 |
@@ -219,7 +219,7 @@ problem at these sizes:
   matrix: dense only on the $N_c$ coast nodes (1.5–9 MiB here), with the
   bulk handled by the fast rectangular solve.
 - **Tridiagonal** does not apply directly: the 2-D 5-point operator is
-  block tridiagonal, not tridiagonal.  `gaussx.tridiagonal_solve` is for
+  block tridiagonal, not tridiagonal.  `gaussx_linalg.tridiagonal_solve` is for
   1-D and vertical problems (implicit vertical diffusion, layer coupling);
   the fast rectangular 2-D solve is the spectral one.
 - **Sparse direct** (SciPy SuperLU, the reference rows): fast on a CPU —

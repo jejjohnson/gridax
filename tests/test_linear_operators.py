@@ -8,7 +8,7 @@ applies; gaussx's structured primitives then hold exactly.
 
 from __future__ import annotations
 
-import gaussx
+import gaussx_linalg
 from gridax import Mask2D
 from gridax.solvers import (
     dctn,
@@ -59,7 +59,7 @@ class TestHelmholtzOperator:
     def test_solve_matches_spectral_solver(self, bc):
         A = helmholtz_operator((NY, NX), DX, DY, lambda_=LAM, bc=bc)
         f = _field(0)
-        psi = gaussx.solve(A, f.ravel()).reshape(NY, NX)
+        psi = gaussx_linalg.solve(A, f.ravel()).reshape(NY, NX)
         ref = _SOLVERS[bc](f, DX, DY, LAM)
         np.testing.assert_allclose(np.asarray(psi), np.asarray(ref), atol=1e-12)
 
@@ -78,7 +78,9 @@ class TestHelmholtzOperator:
         A = helmholtz_operator((NY, NX), DX, DY, lambda_=LAM, bc=bc)
         neg_A = -A  # κ² - ∇² with κ² = λ: positive definite
         _sign, ref = jnp.linalg.slogdet(neg_A.as_matrix())
-        np.testing.assert_allclose(float(gaussx.logdet(neg_A)), float(ref), rtol=1e-12)
+        np.testing.assert_allclose(
+            float(gaussx_linalg.logdet(neg_A)), float(ref), rtol=1e-12
+        )
 
     @pytest.mark.parametrize("bc", ["fft", "dct"])
     def test_poisson_null_mode_is_the_spectral_gauge(self, bc):
@@ -88,12 +90,12 @@ class TestHelmholtzOperator:
         A = helmholtz_operator((NY, NX), DX, DY, lambda_=0.0, bc=bc)
         assert int((A.eigenvalues == 0).sum()) == 1
         f = _field(6)
-        psi = gaussx.solve(A, f.ravel()).reshape(NY, NX)
+        psi = gaussx_linalg.solve(A, f.ravel()).reshape(NY, NX)
         ref = _SOLVERS[bc](f, DX, DY, 0.0)
         assert bool(jnp.all(jnp.isfinite(psi)))
         np.testing.assert_allclose(np.asarray(psi), np.asarray(ref), atol=1e-12)
-        assert bool(jnp.all(jnp.isfinite(gaussx.inv(A).eigenvalues)))
-        assert float(gaussx.logdet(-A)) == -np.inf
+        assert bool(jnp.all(jnp.isfinite(gaussx_linalg.inv(A).eigenvalues)))
+        assert float(gaussx_linalg.logdet(-A)) == -np.inf
 
     def test_tags(self):
         A = helmholtz_operator((NY, NX), DX, DY, lambda_=LAM)
@@ -110,7 +112,7 @@ class TestHelmholtzOperator:
         A = helmholtz_operator((NY, NX), DX, DY, lambda_=LAM, bc=bc)
         f = _field(5).astype(jnp.float32).ravel()
         assert A.mv(f).dtype == jnp.float32
-        x = gaussx.solve(A, f)
+        x = gaussx_linalg.solve(A, f)
         assert x.dtype == jnp.float32
         ref = _SOLVERS[bc](f.reshape(NY, NX), DX, DY, LAM)
         np.testing.assert_allclose(
@@ -125,12 +127,12 @@ class TestHelmholtzOperator:
     def test_spde_precision_marginal_variance(self):
         """Q = (κ² − ∇²)² built from the operator's eigenvalues gives the
         exact prior marginal variance diag(Q⁻¹), and sqrt(Q)² = Q
-        (DCT/Neumann). gaussx.diag_inv densifies a DiagonalizedOperator, so
+        (DCT/Neumann). gaussx_linalg.diag_inv densifies a DiagonalizedOperator, so
         the variance is checked through the separable 1-D bases the SPDE
         notebook uses, against the dense inverse on a small grid."""
         kappa2 = 4.0
         K = -helmholtz_operator((NY, NX), DX, DY, lambda_=kappa2, bc="dct")
-        Q = gaussx.DiagonalizedOperator(
+        Q = gaussx_linalg.DiagonalizedOperator(
             K.eigenvalues**2, K.forward, K.inverse, K.in_shape, normal=True
         )
         Q_dense = Q.as_matrix()
@@ -143,7 +145,7 @@ class TestHelmholtzOperator:
             np.asarray(jnp.diag(jnp.linalg.inv(Q_dense))),
             rtol=1e-8,
         )
-        S = gaussx.sqrt(Q).as_matrix()
+        S = gaussx_linalg.sqrt(Q).as_matrix()
         np.testing.assert_allclose(
             np.asarray(S @ S), np.asarray(Q_dense), rtol=1e-8, atol=1e-6
         )
@@ -176,7 +178,7 @@ class TestMaskedHelmholtzOperator:
         A_m = masked_helmholtz_operator(m, DX, DY, lambda_=LAM)
         assert A_m.capacitance is not None  # the fast path, not the dense one
         x = _field(3).ravel()[m.ravel()]
-        y = gaussx.solve(A_m, A_m.mv(x))
+        y = gaussx_linalg.solve(A_m, A_m.mv(x))
         np.testing.assert_allclose(np.asarray(y), np.asarray(x), atol=1e-11)
 
     @pytest.mark.slow
@@ -193,7 +195,7 @@ class TestMaskedHelmholtzOperator:
         A_m = masked_helmholtz_operator(m, DX, DY, lambda_=0.0)
         x = _field(7).ravel()[m.ravel()]
         b = A_m.mv(x)
-        y = gaussx.solve(A_m, b)
+        y = gaussx_linalg.solve(A_m, b)
         np.testing.assert_allclose(np.asarray(y), np.asarray(x), atol=1e-11)
         ref = jnp.linalg.solve(A_m.as_matrix(), b)
         np.testing.assert_allclose(np.asarray(y), np.asarray(ref), atol=1e-11)
@@ -214,7 +216,7 @@ class TestMaskedHelmholtzOperator:
         )
         x = psi.ravel()[wet]
         np.testing.assert_allclose(
-            np.asarray(gaussx.solve(A_m, A_m.mv(x))), np.asarray(x), atol=1e-10
+            np.asarray(gaussx_linalg.solve(A_m, A_m.mv(x))), np.asarray(x), atol=1e-10
         )
 
     def test_mask2d_uses_psi_points(self):

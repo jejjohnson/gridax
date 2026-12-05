@@ -54,10 +54,10 @@ in `AGENTS.md`.
      (`dst`, `dct`, `solve_helmholtz_dst`, `dst1_eigenvalues`, …) or, in
      sesmax-core, the wrappers `streamfunction_from_vorticity` /
      `pv_inversion` (`sesmax_core.gfd`);
-   - a Thomas algorithm → `gaussx.tridiagonal_solve`; a CG loop →
-     `gaussx.linear_solve_with_info` with `gaussx.CGSolver`; a multigrid
+   - a Thomas algorithm → `gaussx_linalg.tridiagonal_solve`; a CG loop →
+     `gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`; a multigrid
      preconditioner → `MultigridSolver.as_preconditioner()`; a Nyström or
-     low-rank approximation → `gaussx.NystromPreconditioner`;
+     low-rank approximation → `gaussx_linalg.NystromPreconditioner`;
    - an RK / Adams–Bashforth / leapfrog loop → the step functions or the
      diffrax solvers, and `sesmax_core.solve_pde.solve_ocean_pde`;
    - a `vmap` over layers of a 2-D operator → `jax.vmap` (or `sesmax_core.vertical.multilayer`);

@@ -11,7 +11,7 @@ from __future__ import annotations
 import importlib
 import warnings
 
-import gaussx
+import gaussx_linalg
 import gridax
 import gridax.solvers as gs
 import jax.numpy as jnp
@@ -38,7 +38,7 @@ def test_as_preconditioner_is_a_gaussx_multigrid_preconditioner() -> None:
     mask[1:-1, 1:-1] = 1.0
     solver = gs.build_multigrid_solver(mask, 1.0 / n, 1.0 / n, lambda_=4.0)
     pre = solver.as_preconditioner()
-    assert isinstance(pre, gaussx.MultigridPreconditioner)
+    assert isinstance(pre, gaussx_linalg.MultigridPreconditioner)
     rhs = jnp.asarray(np.random.default_rng(0).standard_normal(mask.shape) * mask)
     # one gaussx V-cycle from zero is the solver's own V-cycle
     np.testing.assert_array_equal(

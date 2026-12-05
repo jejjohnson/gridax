@@ -12,7 +12,7 @@ defines.
 The fastest way to solve an elliptic problem on a rectangle: slice the unknowns of the field you solve for, call the spectral solver, and embed the result in zeros.
 
 ```python
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -102,15 +102,15 @@ domain = gs.SolveDomain(mask, known_mask=obs)
 lifter = gs.KnownValueLifting(domain, dx, dy, lambda_=lambda_)
 eff = domain.effective_mask.astype(float)
 A = lambda x: gs.masked_laplacian(x, eff, dx, dy, lambda_=lambda_)
-A_op = gaussx.as_linear_operator(
+A_op = gaussx_linalg.as_linear_operator(
     A, in_structure=jax.ShapeDtypeStruct(eff.shape, eff.dtype), negative_definite=True
 )
-cg = gaussx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=2000)
+cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=2000)
 
 # Per step (JIT-friendly): correct, solve, reconstruct
 known_values = jnp.where(obs, values, g)
 rhs_corrected, value_lift = lifter.preprocess(zeta, known_values)
-psi_hom, info = gaussx.linear_solve_with_info(A_op, rhs_corrected, solver=cg)
+psi_hom, info = gaussx_linalg.linear_solve_with_info(A_op, rhs_corrected, solver=cg)
 psi = lifter.postprocess(psi_hom * eff, value_lift)
 ```
 
@@ -124,7 +124,7 @@ mg = gs.build_multigrid_solver(
 )
 # gaussx solves (-A) x = -b, so its preconditioner is -M^-1 (one V-cycle from zero)
 pre = lambda r: -mg.v_cycle(jnp.zeros_like(r), r)
-psi_hom, info = gaussx.linear_solve_with_info(
+psi_hom, info = gaussx_linalg.linear_solve_with_info(
     A_op, rhs_corrected, solver=cg, preconditioner=pre
 )
 ```
@@ -245,7 +245,7 @@ rectangular solves plus an $O(N_c^2)$ back-substitution.
 ## Conjugate Gradient Solver
 
 For domains where the capacitance matrix is too large, use the
-preconditioned CG solver, which is gaussx's (`gaussx.linear_solve_with_info` with `gaussx.CGSolver`).
+preconditioned CG solver, which is gaussx's (`gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`).
 
 ### Basic Usage
 
@@ -258,14 +258,14 @@ def A(x):
     return gs.masked_laplacian(x, psi_mask, dx, dy, lambda_=lambda_)
 
 # gaussx solves (-A) x = -b, so a preconditioner approximating A^-1 is passed as -M^-1
-A_op = gaussx.as_linear_operator(
+A_op = gaussx_linalg.as_linear_operator(
     A, in_structure=jax.ShapeDtypeStruct(rhs.shape, rhs.dtype), negative_definite=True
 )
 spectral = gs.make_spectral_preconditioner(dx, dy, lambda_=lambda_, bc="fft")
-psi, info = gaussx.linear_solve_with_info(
+psi, info = gaussx_linalg.linear_solve_with_info(
     A_op,
     rhs,
-    solver=gaussx.CGSolver(
+    solver=gaussx_linalg.CGSolver(
         rtol=1e-8, atol=1e-8 * float(jnp.max(jnp.abs(rhs))), max_steps=500
     ),
     preconditioner=lambda r: -spectral(r),
@@ -280,16 +280,16 @@ zero, and the resulting `NaN` stops CG after one iteration.
 
 ### Convergence Info
 
-`gaussx.linear_solve_with_info` returns `(x, info)`:
+`gaussx_linalg.linear_solve_with_info` returns `(x, info)`:
 
 ```python
-psi, info = gaussx.linear_solve_with_info(A_op, rhs, solver=gaussx.CGSolver(throw=False))
+psi, info = gaussx_linalg.linear_solve_with_info(A_op, rhs, solver=gaussx_linalg.CGSolver(throw=False))
 print(f"Converged: {info.converged}")
 print(f"Iterations: {info.iterations}")
 print(f"Residual norm: {info.residual_norm:.2e}")
 ```
 
-`gaussx.CGSolver` raises when CG fails unless you pass `throw=False`:
+`gaussx_linalg.CGSolver` raises when CG fails unless you pass `throw=False`:
 hitting `max_steps`, an indefinite operator (`lambda_ < 0`) or a
 preconditioner of the wrong sign all give `converged=False`.
 The solve is differentiable with respect to `lambda_` and `dx`.
@@ -317,8 +317,8 @@ at 128²–256² (see the [Solver Comparison](solver_comparison.md)).
 
 ```python
 # gaussx owns it: a randomised Nyström approximation of the operator, then
-# gaussx.NystromPreconditioner on its basis, eigenvalues and shift
-lowrank = gaussx.randomized_nystrom(A_op, rank=100, key=jax.random.PRNGKey(0))
+# gaussx_linalg.NystromPreconditioner on its basis, eigenvalues and shift
+lowrank = gaussx_linalg.randomized_nystrom(A_op, rank=100, key=jax.random.PRNGKey(0))
 ```
 
 Builds a low-rank approximate inverse by probing the operator with
@@ -339,8 +339,8 @@ known only through `matvec`).
 
 ```python
 mg = gs.build_multigrid_solver(mask, dx, dy, lambda_=lambda_)  # coeff= for c(x, y)
-pre = mg.as_preconditioner()  # a gaussx.MultigridPreconditioner, on flat vectors
-# pass it to gaussx.linear_solve_with_info(..., solver=gaussx.CGSolver(...), preconditioner=pre)
+pre = mg.as_preconditioner()  # a gaussx_linalg.MultigridPreconditioner, on flat vectors
+# pass it to gaussx_linalg.linear_solve_with_info(..., solver=gaussx_linalg.CGSolver(...), preconditioner=pre)
 # on the flat finest operator pre.levels[0].operator
 ```
 
@@ -358,8 +358,8 @@ def my_preconditioner(r):
     """Any callable (Ny, Nx) -> (Ny, Nx) that approximates A^{-1}."""
     return -r / (2 / dx**2 + 2 / dy**2 + lambda_)  # Jacobi: 1 / diag(A)
 
-psi, info = gaussx.linear_solve_with_info(
-    A_op, rhs, solver=gaussx.CGSolver(throw=False),
+psi, info = gaussx_linalg.linear_solve_with_info(
+    A_op, rhs, solver=gaussx_linalg.CGSolver(throw=False),
     preconditioner=lambda r: -my_preconditioner(r),
 )
 ```

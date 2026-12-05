@@ -23,7 +23,7 @@ trick.  It sandwiches any solver with RHS correction and reconstruction.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax.numpy as jnp
 from jaxtyping import Array, Bool, Float
 
@@ -221,11 +221,11 @@ def lift_rhs(
     def _matvec(v: Float[Array, " n"]) -> Float[Array, " n"]:
         return masked_laplacian(v.reshape(shape), unmasked, dx, dy, lambda_).ravel()
 
-    operator = gaussx.as_linear_operator(
+    operator = gaussx_linalg.as_linear_operator(
         _matvec, shape=(rhs.size, rhs.size), dtype=rhs.dtype
     )
     # gaussx lifts: g~ = g on K, (b - A g~) off K (#474, gaussx#857)
-    lifted, value_lift = gaussx.lift_known_values(
+    lifted, value_lift = gaussx_linalg.lift_known_values(
         operator, rhs.ravel(), domain.all_known.ravel(), known_values.ravel()
     )
     # restrict the correction to the solve cells:
@@ -274,7 +274,7 @@ class KnownValueLifting(eqx.Module):
         homogeneous solve on the wet cells. The field is a random draw in the
         wet block and zero elsewhere:
 
-        >>> import gaussx
+        >>> import gaussx_linalg
         >>> import numpy as np
         >>> import jax.numpy as jnp
         >>> from gridax._src.solvers.iterative import masked_laplacian
@@ -290,7 +290,7 @@ class KnownValueLifting(eqx.Module):
         >>> rhs_corrected, value_lift = lifting.preprocess(rhs, known)
         >>> wet = mask.ravel()
         >>> A = masked_helmholtz_operator(mask, 1.0, 1.0, lambda_=1.0)
-        >>> psi_wet = gaussx.solve(A, np.asarray(rhs_corrected).ravel()[wet])
+        >>> psi_wet = gaussx_linalg.solve(A, np.asarray(rhs_corrected).ravel()[wet])
         >>> psi_hom = jnp.zeros(36).at[wet].set(psi_wet).reshape(6, 6)
         >>> psi = lifting.postprocess(psi_hom, value_lift)
         >>> bool(np.allclose(np.asarray(psi), truth, atol=1e-5))

@@ -56,7 +56,7 @@ PACKAGES: dict[str, list[str]] = {
 # GeoML-stack libraries gridax builds on.
 UPSTREAM: dict[str, list[str]] = {
     "spectraldiffx": ["spectraldiffx"],
-    "gaussx": ["gaussx"],
+    "gaussx-linalg": ["gaussx_linalg"],
     "integrix": ["integrix.march"],
 }
 UPSTREAM_BLURB = {
@@ -67,7 +67,7 @@ UPSTREAM_BLURB = {
         " (listed above); the rest — spectral derivatives, spherical-harmonic"
         " and Chebyshev machinery — is used from here, never re-implemented."
     ),
-    "gaussx": (
+    "gaussx-linalg": (
         "Structured linear algebra and solver strategies. gridax delegates"
         " the tridiagonal solve, CG and the Nyström and multigrid preconditioners to it; use it"
         " for any other structured solve, preconditioner or low-rank"
@@ -101,14 +101,14 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
     ),
     "sqrt": (
         "gridax.fields.sqrt is the element-wise square root of a CField;"
-        " gaussx.sqrt is the matrix square root"
+        " gaussx_linalg.sqrt is the matrix square root"
     ),
     "build_capacitance_solver": (
         "gridax's solves every wet cell with psi = 0 on the coast (the"
         " problem masked_laplacian / method='cg' define, and C-grid wall"
         " placement for a Mask2D), while spectraldiffx's solves the wet cells"
         " off the inner ring with psi = 0 on that ring; both return a"
-        " spectraldiffx CapacitanceSolver built on gaussx.MaskedOperator"
+        " spectraldiffx CapacitanceSolver built on gaussx_linalg.MaskedOperator"
     ),
     "CapacitanceSolver": (
         "gridax.solvers re-exports spectraldiffx's spectral capacitance solver for"

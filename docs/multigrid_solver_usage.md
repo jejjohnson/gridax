@@ -154,30 +154,30 @@ Differentiates through all V-cycle iterations.  O(n_cycles) memory cost.
 
 ## Multigrid as a CG Preconditioner
 
-A single multigrid V-cycle makes an excellent preconditioner for CG, especially for variable-coefficient problems. The V-cycle and CG are gaussx's (#474): `as_preconditioner()` hands the hierarchy to gaussx as a `gaussx.MultigridPreconditioner`, and its finest level carries the flattened operator. See the [Preconditioner Comparison](elliptic_solvers.md#preconditioners) in the elliptic solvers docs for a full ranking of all available preconditioners.
+A single multigrid V-cycle makes an excellent preconditioner for CG, especially for variable-coefficient problems. The V-cycle and CG are gaussx's (#474): `as_preconditioner()` hands the hierarchy to gaussx as a `gaussx_linalg.MultigridPreconditioner`, and its finest level carries the flattened operator. See the [Preconditioner Comparison](elliptic_solvers.md#preconditioners) in the elliptic solvers docs for a full ranking of all available preconditioners.
 
 ```python
-import gaussx
+import gaussx_linalg
 
 # Build the hierarchy (offline, once) and hand it to gaussx
 mg_solver = gs.build_multigrid_solver(
     mask, dx, dy, lambda_=10.0, coeff=coeff
 )
-pre = mg_solver.as_preconditioner()   # gaussx.MultigridPreconditioner
+pre = mg_solver.as_preconditioner()   # gaussx_linalg.MultigridPreconditioner
 A = pre.levels[0].operator            # the finest operator, [Ny*Nx], negative definite
 
 # CG preconditioned by one V-cycle
 mask_jnp = jnp.array(mask)
-x, info = gaussx.linear_solve_with_info(
+x, info = gaussx_linalg.linear_solve_with_info(
     A, (rhs * mask_jnp).ravel(),
-    solver=gaussx.CGSolver(rtol=1e-8, atol=1e-8),
+    solver=gaussx_linalg.CGSolver(rtol=1e-8, atol=1e-8),
     preconditioner=pre,
 )
 u = x.reshape(mask.shape) * mask_jnp
 print(f"Converged in {int(info.iterations)} iterations")  # 5 on a 34² basin, 124 without
 ```
 
-`gs.multigrid_levels(mask, dx, dy, ...)` returns the same levels as a tuple of `gaussx.MultigridLevel`, for `gaussx.MultigridSolver(levels)` or a hierarchy of your own; it leaves the coarsest solve to gaussx's dense default.
+`gs.multigrid_levels(mask, dx, dy, ...)` returns the same levels as a tuple of `gaussx_linalg.MultigridLevel`, for `gaussx_linalg.MultigridSolver(levels)` or a hierarchy of your own; it leaves the coarsest solve to gaussx's dense default.
 
 ---
 

@@ -30,7 +30,7 @@ The repository is a uv workspace with one package, `packages/gridax/` (`src/grid
 | Layer 2: canonical functions | `gridax/_src/operators/{moves,calculus,coriolis,jacobian,momentum,diagnostics,reductions}.py`, `gridax/_src/advection/{advect,reconstruct,vertical}.py`, `gridax/_src/diffusion/{diffuse,stress}.py`; `gridax/_src/api.py` | `op(fields…, grid, *, scheme=…, mask=None)`, one per operation (ADR 1, `docs/design/adr/0001-canonical-functions.md`): `difference`, `interpolate`, `divergence`, `curl`, `laplacian`, `advect`, `reconstruct`, `diffuse`, `biharmonic`, `coriolis`, `advect_momentum`, `pv_flux`, `arakawa_jacobian`, `kinetic_energy`, `shear_strain`, `tensor_strain`, `qg_potential_vorticity`, `area_sum`, …; the pointwise diagnostics and the array helpers beside them (`enstrophy`, `okubo_weiss`, `upwind_flux`, `gridax.advection.kernels`) take no grid |
 | Layer 3: the binding | `gridax/_src/gridops.py` | `GridOps(grid, mask)`, a method per canonical function, generated from `OPERATIONS`; it is the only one (#493), and the classes `Difference2D`, `Advection2D`, … the tests name are `tests/fixtures/bindings.py` |
 | Boundary conditions | `gridax/_src/boundary/` | One-face atoms `Dirichlet` … `Slip` (`atoms.py`), `BC` and `fill_ghosts` (`fill.py`), presets by physical role as its classmethods; the regions of a field, `interior`, `embed`, `select`, `apply_mask` (`regions.py`) |
-| Solvers | `solvers/` (public: `gridax.solvers`, the `jax` extra) | Spectral solvers re-exported from spectraldiffx (`spectral.py`, `spectral_transforms.py`); capacitance wrapper (`elliptic.py`; the `streamfunction_from_vorticity` / `pressure_from_divergence` / `pv_inversion` wrappers moved to `sesmax_core.gfd`, #475); the T-point `masked_laplacian`, `masked_neumann_laplacian`, `masked_face_dirichlet_laplacian`, `wet_components`, `project_zero_mean` (`iterative.py`); `make_spectral_preconditioner` (`preconditioners.py`); CG itself is gaussx's (`gaussx.linear_solve_with_info` with `gaussx.CGSolver`); `MultigridSolver` (`multigrid.py`); known-value lifting (`inhomogeneous.py`); tridiagonal solve re-exported from gaussx (`tridiagonal.py`); the dtype rule `check_dtype` (`dtype.py`) |
+| Solvers | `solvers/` (public: `gridax.solvers`, the `jax` extra) | Spectral solvers re-exported from spectraldiffx (`spectral.py`, `spectral_transforms.py`); capacitance wrapper (`elliptic.py`; the `streamfunction_from_vorticity` / `pressure_from_divergence` / `pv_inversion` wrappers moved to `sesmax_core.gfd`, #475); the T-point `masked_laplacian`, `masked_neumann_laplacian`, `masked_face_dirichlet_laplacian`, `wet_components`, `project_zero_mean` (`iterative.py`); `make_spectral_preconditioner` (`preconditioners.py`); CG itself is gaussx's (`gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`); `MultigridSolver` (`multigrid.py`); known-value lifting (`inhomogeneous.py`); tridiagonal solve re-exported from gaussx (`tridiagonal.py`); the dtype rule `check_dtype` (`dtype.py`) |
 | Time integration | not here | `solve_ocean_pde` moved to `sesmax_core.solve_pde` (#475); the time steppers live in `integrix.march`, the semi-Lagrangian scheme included (#476, with `gridax.t_point_coordinates` for its nodes), and gridax has no alias for them; `gridax/_src/pipekit/timestep.py` imports `integrix.march` directly |
 | Vertical, forcing | not here | forcing, vertical modes, `multilayer` and the barotropic filter are `sesmax_core.forcing` and `sesmax_core.vertical` (#422); new forcing goes to sesmax-core |
 | pipekit layer (Tier B) | `pipekit/` (public: `gridax.pipekit`) | `FVXOperator` / `GridOperator` on `pipekit_jax.JaxOperator` (each with a `halo`), `graph_halo`, `over_leading`, `check_operator` (`gridax.pipekit.testing`); behind the `pipekit` extra, never imported by `import gridax` |
@@ -48,13 +48,13 @@ builds the capability index.
 - **Backends.** Everything in `gridax` is written against the array API, so it runs on NumPy, JAX, CuPy or anything `array-api-compat` knows, and must import without JAX (the `gridax-numpy-only` CI job and `tests/test_numpy_parity.py` check it). A function takes `xp = namespace_of(<its array arguments>)` (`pipekit_array.arrays`, shared with geophysix and radiomax; NumPy values join the other library) and calls `xp.*`, never `jnp.*`. The few operations the standard lacks go through `pipekit_array.arrays`: `set_at` (for `.at[...].set`), `pad`, `vmap` (for `eqx.filter_vmap` over levels), `optimization_barrier` and `stop_gradient`. On JAX inputs each hook calls JAX's own primitive, so jitted code lowers as if written in `jax.numpy`. Code that needs JAX itself (the solvers, the integrix glue, the pipekit layer) belongs in `gridax.solvers` or `gridax.pipekit`, behind their extras, and nothing outside them imports it. gridax never imports sesmax.
 - **Upstream: spectraldiffx and gaussx**, both pinned to a release tag in
   `[tool.uv.sources]` plus a `>=` floor in `dependencies` (neither is on
-  PyPI). spectraldiffx owns the spectral transforms, the rectangular
+  PyPI; from gaussx gridax declares `gaussx-linalg` only). spectraldiffx owns the spectral transforms, the rectangular
   Poisson / Helmholtz solvers, their eigenvalues and the capacitance solver;
   finitevolX re-exports 78 of its names unchanged. gaussx owns structured
-  linear algebra, CG included (`gaussx.linear_solve_with_info` with
-  `gaussx.CGSolver`, `gaussx.NystromPreconditioner`); finitevolX re-exports
+  linear algebra, CG included (`gaussx_linalg.linear_solve_with_info` with
+  `gaussx_linalg.CGSolver`, `gaussx_linalg.NystromPreconditioner`); finitevolX re-exports
   its tridiagonal solves, and `MultigridSolver.as_preconditioner()` hands its
-  levels to `gaussx.MultigridPreconditioner`. Use their public APIs only;
+  levels to `gaussx_linalg.MultigridPreconditioner`. Use their public APIs only;
   neither imports finitevolX.
 - **Downstream**: ocean models (e.g. somax) build on the operators and
   rebuild them in nondimensional units, which is why operators must stay
@@ -118,10 +118,10 @@ whether it exists:
 | Filling ghost cells, and the dry points behind a coast | `gridax.fill_ghosts(f, grid, gridax.BC(x=gridax.Dirichlet(0.0), …), mask=mask)` with `Dirichlet` / `Neumann` / `Periodic` / …, or a preset: `BC.no_flux()`, `BC.zero()`, `BC.periodic("x")`, `BC.wall_normal()`, `BC.wall_tangential(slip=)`, joined with `\|` |
 | Land / ocean masks, coastal stencil fallback | `Mask2D.from_mask` (or `from_center`, `from_u_face`, …), `mask.tiers(axis)` (the widest stencil per point), `mask.coast_ghosts(axis, side)` (the dry points behind a coast), `StencilCapability2D` |
 | Area / volume integrals and masked means | `area_sum`, `area_mean`, `volume_mean`, `masked_mean`, `masked_moments`: the sums and means dispatch on the grid type (`mask=` is a keyword) |
-| A Poisson / Helmholtz solve | `solve_helmholtz_dst` / `_dct` / `_fft` (spectraldiffx) on a rectangle; `build_capacitance_solver`, gaussx's CG (`gaussx.linear_solve_with_info` with `gaussx.CGSolver`) with `make_spectral_preconditioner` or `build_multigrid_solver(...).as_preconditioner()`, or `build_multigrid_solver` on its own on a masked domain; the one-call wrappers `streamfunction_from_vorticity`, `pressure_from_divergence`, `pv_inversion` live in sesmax-core (`sesmax_core.gfd`) |
+| A Poisson / Helmholtz solve | `solve_helmholtz_dst` / `_dct` / `_fft` (spectraldiffx) on a rectangle; `build_capacitance_solver`, gaussx's CG (`gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`) with `make_spectral_preconditioner` or `build_multigrid_solver(...).as_preconditioner()`, or `build_multigrid_solver` on its own on a masked domain; the one-call wrappers `streamfunction_from_vorticity`, `pressure_from_divergence`, `pv_inversion` live in sesmax-core (`sesmax_core.gfd`) |
 | A DCT / DST | `dct`, `dst`, `dctn`, … (spectraldiffx, scipy's unnormalised convention) |
-| A tridiagonal (Thomas) solve | `gaussx.tridiagonal_solve`, `gaussx.tridiagonal_solve_batched` |
-| A CG loop or a Nyström preconditioner | `gaussx.linear_solve_with_info` with `gaussx.CGSolver`, `gaussx.NystromPreconditioner`, `make_spectral_preconditioner`, `MultigridSolver.as_preconditioner()` |
+| A tridiagonal (Thomas) solve | `gaussx_linalg.tridiagonal_solve`, `gaussx_linalg.tridiagonal_solve_batched` |
+| A CG loop or a Nyström preconditioner | `gaussx_linalg.linear_solve_with_info` with `gaussx_linalg.CGSolver`, `gaussx_linalg.NystromPreconditioner`, `make_spectral_preconditioner`, `MultigridSolver.as_preconditioner()` |
 | An RK / multistep / IMEX time loop | `integrix.march`: `rk3_ssp_step`, `ab2_step`, `imex_ssp2_step`, …, the diffrax solvers (with `sesmax_core.solve_pde.solve_ocean_pde` for a tendency BC), or `AB2Solver` / `LeapfrogRAFSolver` / `SplitExplicitRKSolver` with `integrix.march.run` |
 | Applying a 2-D operator to every layer | `jax.vmap(fn)` (or `sesmax_core.vertical.multilayer`); vertical modes with `sesmax_core.vertical.decompose_vertical_modes`, `layer_to_mode` |
 | Wind stress, bottom drag, sponge damping | `sesmax_core.forcing`: `WindStress2D`, `LinearDrag2D`, `QuadraticDrag2D`, `RayleighDamping2D` (and `3D`), composed with `ForcingSum` / `ForcingProduct` |
@@ -284,14 +284,14 @@ apply BCs to intermediate fields before chaining operators.
 - Sign convention: the Helmholtz operator `(∇² − λ)` with `λ ≥ 0` is
   negative (semi)definite. A matvec passed to gaussx's CG must be that
   operator; a preconditioner approximates its (negative) inverse.
-- Report convergence, don't assume it: `gaussx.linear_solve_with_info`
+- Report convergence, don't assume it: `gaussx_linalg.linear_solve_with_info`
   returns `(x, info)` with `info.iterations`, `info.residual_norm` and
   `info.converged`; check `converged` in tests. gaussx solves `(−A) x = −b`,
-  so build the operator with `gaussx.as_linear_operator(matvec,
+  so build the operator with `gaussx_linalg.as_linear_operator(matvec,
   in_structure=jax.ShapeDtypeStruct(b.shape, b.dtype), negative_definite=True)`
-  and pass the preconditioner as `lambda r: −M(r)`. `gaussx.CGSolver` raises
+  and pass the preconditioner as `lambda r: −M(r)`. `gaussx_linalg.CGSolver` raises
   when CG does not converge unless it is built with `throw=False`.
-- Randomised construction takes a `key` (`gaussx.randomized_nystrom`).
+- Randomised construction takes a `key` (`gaussx_linalg.randomized_nystrom`).
 - Pre-build what depends only on the geometry (`build_capacitance_solver`,
   `build_multigrid_solver`) and reuse it across right-hand sides.
 
