@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.6](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.5...gridax-v0.4.6) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** geophysix v0.0.13 and pipekit at pipekit-ops-v0.4.2 ([#636](https://github.com/jejjohnson/gridax/issues/636)) ([d77a383](https://github.com/jejjohnson/gridax/commit/d77a3830e2111ab05892ee032a25ed8b64c36c21))
+
 ## [0.4.5](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.4...gridax-v0.4.5) (2026-12-05)
 
 
