@@ -37,7 +37,7 @@ jax = [
     "jaxlib>=0.4.38",
     "equinox>=0.11.0",
     "lineax>=0.1.0",
-    "gaussx>=0.8.1",
+    "gaussx-linalg>=0.10.0",
     "spectraldiffx>=0.1.2",
 ]
 # `gridax.pipekit`: the Tier-B pipekit Operators over the C-grid primitives;
@@ -67,7 +67,8 @@ addopts = "--strict-markers"
 # None of these is on PyPI yet (#426); the workspace root pins the same tags.
 geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.12" }
 spectraldiffx = { git = "https://github.com/jejjohnson/spectraldiffx.git", tag = "0.1.2" }
-gaussx = { git = "https://github.com/jejjohnson/gaussx", tag = "v0.8.1" }
+# Every gaussx package comes from the one tag gaussx-v0.10.0.
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 integrix = { git = "https://github.com/jejjohnson/integrix", tag = "v0.0.9" }
 pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-evaluate-v0.4.1" }
 pipekit-array = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-array", tag = "pipekit-evaluate-v0.4.1" }
