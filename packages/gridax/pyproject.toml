@@ -65,12 +65,12 @@ addopts = "--strict-markers"
 
 [tool.uv.sources]
 # None of these is on PyPI yet (#426); the workspace root pins the same tags.
-geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.12" }
+geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.13" }
 spectraldiffx = { git = "https://github.com/jejjohnson/spectraldiffx.git", tag = "0.1.2" }
 # Every gaussx package comes from the one tag gaussx-v0.10.0.
 gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
 integrix = { git = "https://github.com/jejjohnson/integrix", tag = "v0.0.9" }
-pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-evaluate-v0.4.1" }
-pipekit-array = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-array", tag = "pipekit-evaluate-v0.4.1" }
-pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-evaluate-v0.4.1" }
-pipekit-jax = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-jax", tag = "pipekit-evaluate-v0.4.1" }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-ops-v0.4.2" }
+pipekit-array = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-array", tag = "pipekit-ops-v0.4.2" }
+pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-ops-v0.4.2" }
+pipekit-jax = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-jax", tag = "pipekit-ops-v0.4.2" }
