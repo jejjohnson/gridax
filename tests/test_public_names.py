@@ -52,6 +52,7 @@ def documented() -> tuple[set[int], set[str]]:
     return objects, modules
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("module", MODULES)
 def test_every_name_has_an_api_page(module: str) -> None:
     objects, modules = documented()
@@ -68,6 +69,7 @@ def test_the_annotations_resolve(module: str) -> None:
             assert typing.get_type_hints(obj) is not None, name
 
 
+@pytest.mark.docs
 def test_the_pages_are_in_the_navigation() -> None:
     nav = (PAGES[0].parents[2] / "mkdocs.yml").read_text()
     assert not [page.name for page in PAGES if f" {page.name}\n" not in nav]
