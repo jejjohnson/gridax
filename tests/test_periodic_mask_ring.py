@@ -55,15 +55,17 @@ def test_wrapped_is_the_mask_of_the_wrapped_cells(cls) -> None:
     grid = GRIDS[cls]
     axes = cls._axes
     horizontal = [a for a in axes if a != "z"]
+    # compiled once per set of axes, not once per mask
+    compiled = [
+        (periodic, jax.jit(lambda m, p=periodic: _wrapped(m, grid, p)))
+        for periodic in ([axes[-1]], horizontal)
+    ]
     for _ in range(10):
         h = rng.random(grid.shape) > 0.4
         mask = cls.from_mask(h)
-        for periodic in ([axes[-1]], horizontal):
+        for periodic, jitted in compiled:
             expected = cls.from_mask(_wrap(h, [axes.index(a) for a in periodic]))
-            for got in (
-                _wrapped(mask, grid, periodic),
-                jax.jit(lambda m, p=periodic: _wrapped(m, grid, p))(mask),
-            ):
+            for got in (_wrapped(mask, grid, periodic), jitted(mask)):
                 pairs = zip(
                     jax.tree_util.tree_leaves(got),
                     jax.tree_util.tree_leaves(expected),
