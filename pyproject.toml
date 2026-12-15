@@ -113,8 +113,10 @@ xfail_strict = true
 addopts = "--strict-markers"
 # Tiers (see tests/conftest.py).  Unmarked tests are the fast tier.
 markers = [
-    "slow: correct but expensive (> ~1 s): convergence sweeps, large grids, high-order gradients, solver builds",
-    "integration: end-to-end runs (example scripts, plugin worked example, full time integrations)",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
 
 [tool.ruff]
@@ -122,6 +124,7 @@ fix = false
 line-length = 88
 target-version = "py312"
 exclude = ["docs/", "notebooks/"]
+extend-exclude = [".github/scripts"] # synced from pypackage_template
 
 [tool.ruff.lint]
 select = [
@@ -174,6 +177,19 @@ force-sort-within-sections = true
 
 [tool.ruff.format]
 docstring-code-format = true
+
+# What this repository's CI does differently from the rest of the stack; the
+# options are listed in .github/scripts/ci.py.
+[tool.geostack.ci]
+sync = ["--extra", "test"]
+# Each xdist worker peaks at about 2 GB, so two fit a hosted runner (#327).
+pytest = ["-n", "2"]
+macos = true
+
+# The unit tier is split over 2 runners, to keep a pull request under ten minutes.
+[[tool.geostack.ci.lanes]]
+name = "tests"
+shards = 2
 
 [tool.coverage.report]
 precision = 1

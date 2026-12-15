@@ -159,3 +159,5 @@ datasets/*
 \jbook/_build/
 \_build/
 \.idea/
+ci-reports/
+.jax-cache/

@@ -12,11 +12,10 @@ float64
 Tiers
     Every test is in exactly one tier, selected with ``-m``:
 
-    * *fast* (unmarked): unit tests, well under a second each.  The default
-      lane: ``make test`` / ``pytest -m "not slow and not integration"``.
-    * ``slow``: correct but expensive — convergence sweeps, large grids,
-      gradients of high-order schemes, solver construction.  Measured
-      > ~1 s on a quiet 2-core machine.
+    * *unit* (unmarked): at most 5 s each.  The default lane: ``make test``.
+    * ``docs``: reads a README, a docs page, a notebook or a skill card.
+    * ``slow``: correct but over the 5 s budget — convergence sweeps, large
+      grids, gradients of high-order schemes, solver construction.
     * ``integration``: end-to-end runs — the example models in
       ``scripts/``, the plugin's worked example, full time integrations.
 

@@ -241,7 +241,7 @@ scripts/           ← example models, the capability index and the docs build
 git clone https://github.com/jejjohnson/gridax.git
 cd gridax
 make install     # uv sync --all-extras and the pre-commit hooks
-make test        # the fast tier, on two workers
+make test        # the unit tier, on two workers
 make uv-lint     # ruff check, ruff format --check and ty, as CI runs them
 make docs        # the MyST site and the API reference, with every link checked
 ```
