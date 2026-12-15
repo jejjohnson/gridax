@@ -5,11 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 import gridax as g
-from gridax.schemes import TVD, WENO, Adaptive, Centred, Scheme, Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax.schemes import TVD, WENO, Adaptive, Centred, Scheme, Upwind
+
 
 RNG = np.random.default_rng(403)
 SCHEMES = [Upwind(1), Centred(4), TVD("van_leer"), WENO(5)]

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from dataclasses import dataclass
-import functools
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -12,6 +12,7 @@ import numpy as np
 from gridax._src.advection import linear
 from gridax._src.schemes.base import Scheme, Side, Tier, check_data, weighted
 from gridax._src.stencils.coefficients import Data, difference_coeffs
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
@@ -175,7 +176,10 @@ class Biased(Scheme):
 
     Examples:
         >>> from gridax.schemes import Biased
-        >>> [str(c) for c in Biased(2, "right").weights(derivative=1, staggered=False)]
+        >>> [
+        ...     str(c)
+        ...     for c in Biased(2, "right").weights(derivative=1, staggered=False)
+        ... ]
         ['-3/2', '2', '-1/2']
         >>> Biased(3, side="left", data="cell")
         Biased(order=3, side='left', data='cell') # (-1, 5, 2)/6

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid2D, CartesianCGrid3D
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, CartesianCGrid3D
 
 from tests.fixtures.bindings import MomentumAdvection2D, MomentumAdvection3D
 

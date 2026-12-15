@@ -103,14 +103,18 @@ jax.config.update("jax_enable_x64", True)
 
 # 1. A doubly periodic 64 × 64 C-grid on [0, 1]²: arrays are [Ny, Nx] = [66, 66]
 grid = fvx.CartesianCGrid2D.from_interior(64, 64, 1.0, 1.0)
-xc = (jnp.arange(grid.Nx) - 0.5) * grid.spacing("x")  # T-point x, ghost columns included
+xc = (jnp.arange(grid.Nx) - 0.5) * grid.spacing(
+    "x"
+)  # T-point x, ghost columns included
 yc = (jnp.arange(grid.Ny) - 0.5) * grid.spacing("y")
 X, Y = jnp.meshgrid(xc, yc)  # [Ny, Nx] T-point coordinates
 
 # 2. Streamfunction at T-points → non-divergent velocities on the faces
 psi = jnp.sin(2 * jnp.pi * X) * jnp.sin(2 * jnp.pi * Y)  # [Ny, Nx]
 ops = fvx.GridOps(grid)
-u, v = ops.grad_perp(psi, at="T")  # u at U-points (east faces), v at V-points (north faces)
+u, v = ops.grad_perp(
+    psi, at="T"
+)  # u at U-points (east faces), v at V-points (north faces)
 around = fvx.BC.periodic()  # the caller owns the ghosts
 u = fvx.fill_ghosts(u, grid, around, stagger="U")
 v = fvx.fill_ghosts(v, grid, around, stagger="V")
@@ -118,10 +122,13 @@ div = ops.divergence(u, v)  # [Ny, Nx] at T-points
 
 # 3. Invert the discrete Laplacian back to ψ with the periodic (FFT) solver
 lap = ops.laplacian(psi)  # ∇²ψ at T-points, zero ghost ring
-psi_rec = jnp.zeros_like(lap).at[1:-1, 1:-1].set(
-    gs.solve_helmholtz_fft(lap[1:-1, 1:-1], grid.spacing("x"), grid.spacing("y"))
+psi_rec = (
+    jnp.zeros_like(lap)
+    .at[1:-1, 1:-1]
+    .set(gs.solve_helmholtz_fft(lap[1:-1, 1:-1], grid.spacing("x"), grid.spacing("y")))
 )  # slice the T interior, solve (zero-mean), embed in zeros
 inv_err = jnp.max(jnp.abs(psi_rec[1:-1, 1:-1] - psi[1:-1, 1:-1]))
+
 
 # 4. Advect a tracer with WENO5 fluxes and SSP-RK3, periodic and conservative
 def rhs(q):

@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import gridax.solvers as gs
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax._src.solvers.inhomogeneous import (
     KnownValueLifting,
     SolveDomain,
     boundary_ring,
     coast_ring,
 )
-import gridax.solvers as gs
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures._helpers import cg_solve
+
 
 # ---------------------------------------------------------------------------
 # Fixtures

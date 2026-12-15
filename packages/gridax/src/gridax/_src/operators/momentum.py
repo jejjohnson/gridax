@@ -20,8 +20,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of, set_at
 
 from gridax._src.api import grid_dispatch
@@ -42,6 +42,7 @@ from gridax._src.operators._utils import (
 from gridax._src.operators.calculus import _levels, curl
 from gridax._src.operators.diagnostics import kinetic_energy
 from gridax._src.operators.moves import difference, interpolate
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

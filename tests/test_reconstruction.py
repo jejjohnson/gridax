@@ -1,14 +1,14 @@
 """Tests for Reconstruction1D, Reconstruction2D, Reconstruction3D."""
 
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
     CartesianCGrid3D,
     Mask2D,
 )
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import Reconstruction1D, Reconstruction2D, Reconstruction3D
 

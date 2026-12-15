@@ -29,6 +29,10 @@ the wet tendencies do not depend on the land values (``1e10``, ``0`` or
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -40,10 +44,6 @@ from gridax import (
 )
 from gridax._src.operators.reductions import area_weights
 from gridax.schemes import WENO
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests._schemes import SCHEMES
 from tests.fixtures._helpers import assert_matches_golden
@@ -72,6 +72,7 @@ from tests.fixtures.inputs import (
     make_v_field_2d,
     make_v_field_3d,
 )
+
 
 # ---------------------------------------------------------------------------
 # Advection1D

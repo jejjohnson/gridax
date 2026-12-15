@@ -1,5 +1,8 @@
 """Tests for Mask1D / Mask2D / Mask3D and StencilCapability1D / 2D / 3D."""
 
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     Mask1D,
     Mask2D,
@@ -12,9 +15,7 @@ from gridax import (
     make_sponge,
     pool_bool,
 )
-import jax.numpy as jnp
-import numpy as np
-import pytest
+
 
 # ── fixtures ──────────────────────────────────────────────────────────────────
 

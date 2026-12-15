@@ -20,9 +20,9 @@ API on ``Mask2D`` / ``Mask3D`` class fields:
 from __future__ import annotations
 
 import equinox as eqx
-from gridax import biharmonic_stress_divergence, stress_divergence
 import numpy as np
 import pytest
+from gridax import biharmonic_stress_divergence, stress_divergence
 
 from tests.fixtures._helpers import assert_matches_golden
 from tests.fixtures.bindings import (
@@ -47,6 +47,7 @@ from tests.fixtures.inputs import (
     make_v_field_2d,
     make_v_field_3d,
 )
+
 
 # ---------------------------------------------------------------------------
 # Diffusion2D
@@ -413,8 +414,8 @@ class TestMaskedBiharmonicNoFlux:
 
 def test_masked_biharmonic_3d_constant_and_conservation():
     """The 3-D operators apply the same masked ``Dm(Dm(h))`` per level."""
-    from gridax import CartesianCGrid3D, Mask3D, SphericalCGrid3D
     import jax.numpy as jnp
+    from gridax import CartesianCGrid3D, Mask3D, SphericalCGrid3D
 
     from tests.fixtures.bindings import SphericalBiharmonicDiffusion3D
 

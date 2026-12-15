@@ -23,8 +23,8 @@ leading axes themselves (finitevolX #386), so Tier B calls them directly.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import functools
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import equinox as eqx

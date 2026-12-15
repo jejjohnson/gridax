@@ -12,6 +12,7 @@ are C-grid arrays ``[*batch, Ny, Nx]``; the grid is a
 
 from __future__ import annotations
 
+
 try:
     import pipekit_jax as _pipekit_jax  # noqa: F401
 except ImportError as err:  # pragma: no cover - exercised without the extra
@@ -57,6 +58,7 @@ from gridax._src.pipekit.stencils import (
     Pick,
 )
 from gridax._src.pipekit.timestep import SCHEMES, ExplicitStep
+
 
 __all__ = [
     # base

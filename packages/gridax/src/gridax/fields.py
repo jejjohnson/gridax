@@ -9,6 +9,7 @@ array namespace's function of the same name.
 from gridax._src.fields.cfield import CField, StaggerMismatchError
 from gridax._src.fields.combine import FUNCTIONS, combine
 
+
 abs = FUNCTIONS["abs"]
 clip = FUNCTIONS["clip"]
 cos = FUNCTIONS["cos"]

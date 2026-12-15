@@ -41,12 +41,13 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.grid.points import point_axes
 from gridax._src.pytree import pytree_dataclass, static_field
+
 
 # ``jaxtyping.Array`` imports JAX, so it names the type for the type checker
 # only.
@@ -419,7 +420,9 @@ class CurvilinearGrid3D(_UniformMetric, ArakawaCGrid3D):
 
     Examples:
         >>> import gridax
-        >>> grid = gridax.CurvilinearGrid3D(Nx=4, Ny=4, Nz=4, Lx=1.0, Ly=1.0, Lz=1.0)
+        >>> grid = gridax.CurvilinearGrid3D(
+        ...     Nx=4, Ny=4, Nz=4, Lx=1.0, Ly=1.0, Lz=1.0
+        ... )
         >>> grid.shape, float(grid.spacing("z"))
         ((4, 4, 4), 0.5)
     """

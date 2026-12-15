@@ -9,13 +9,14 @@ JAX is not installed (the ``gridax-numpy-only`` CI job).
 from __future__ import annotations
 
 import gridax
+import numpy as np
+import pytest
 from gridax._src.operators._ghost import zero_z_ghosts
 from gridax._src.operators._utils import _metric_like, _safe_div_cos
 from gridax._src.operators.stencils import _materialize, _neighbours
 from gridax.stencils import interior
-import numpy as np
 from pipekit_array import arrays
-import pytest
+
 
 try:
     import jax

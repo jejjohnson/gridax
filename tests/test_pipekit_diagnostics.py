@@ -4,22 +4,24 @@ from __future__ import annotations
 
 import pytest
 
+
 pytest.importorskip("pipekit_jax")
 
 import equinox as eqx
 import gridax as fvx
-from gridax import pipekit as fp
-from gridax.pipekit.testing import check_operator
-from integrix.march import rk4_step
 import jax
 import jax.numpy as jnp
 import numpy as np
+from gridax import pipekit as fp
+from gridax.pipekit.testing import check_operator
+from integrix.march import rk4_step
 from pipekit_jax import Rollout
 from pipekit_ops import Graph, Input
 
 from tests.fixtures import bindings
 from tests.fixtures._helpers import periodic
 from tests.fixtures.inputs import make_grid_2d
+
 
 GRID = make_grid_2d()
 V2 = bindings.Vorticity2D(grid=GRID)

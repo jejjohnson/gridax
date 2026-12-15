@@ -11,8 +11,8 @@ import functools
 import operator
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.analysis.differences import (
@@ -55,6 +55,7 @@ from gridax._src.operators.stencils import (
     diff_y_fwd_2d,
 )
 from gridax._src.operators.triples import point_name
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

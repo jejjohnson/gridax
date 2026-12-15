@@ -1,15 +1,15 @@
 """Tests for SphericalCGrid2D and SphericalCGrid3D."""
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CurvilinearGrid2D,
     CurvilinearGrid3D,
     SphericalCGrid2D,
     SphericalCGrid3D,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 
 @pytest.fixture

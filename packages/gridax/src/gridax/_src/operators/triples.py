@@ -14,6 +14,7 @@ from typing import Any
 from gridax._src.grid.points import POINT_AXES, Stagger, as_stagger, stagger_point
 from gridax._src.operators import stencils
 
+
 type Stencil = Callable[[Any], Any]
 
 #: The axes of each rank, in array order.

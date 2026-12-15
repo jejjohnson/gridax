@@ -14,9 +14,10 @@ in step.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import functools
+from collections.abc import Callable
 from typing import Any, Protocol, cast
+
 
 #: Every canonical function, by name.
 OPERATIONS: dict[str, Any] = {}

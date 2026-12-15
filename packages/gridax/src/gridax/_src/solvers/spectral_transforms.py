@@ -17,4 +17,5 @@ from spectraldiffx import (
     idstn,
 )
 
+
 __all__ = ["dct", "dctn", "dst", "dstn", "idct", "idctn", "idst", "idstn"]

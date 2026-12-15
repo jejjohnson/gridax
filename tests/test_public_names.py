@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import importlib
 import inspect
-from pathlib import Path
 import re
 import typing
+from pathlib import Path
 from typing import Any
 
 import pytest
+
 
 MODULES = (
     "gridax",

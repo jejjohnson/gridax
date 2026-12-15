@@ -58,7 +58,7 @@ the lifting tools `boundary_ring` / `SolveDomain` / `KnownValueLifting`.
 `packages/gridax/src/gridax/solvers/__init__.py` (import + the name in the sorted `__all__`), the
 `docs/api/` page (`elliptic.md`, `iterative.md`, `capacitance.md`,
 `multigrid.md`, `spectral_solvers.md`), the usage guide and, for a new
-solver type, a row in `docs/solver_comparison.md`; `make capabilities`.
+solver type, a row in `docs/solver_comparison.md`; `uv run poe capabilities`.
 
 ## 4. Tests
 

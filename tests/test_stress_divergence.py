@@ -16,6 +16,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+
 GRID = g.CartesianCGrid2D.from_interior(16, 12, 3.0, 2.0)
 PERIODIC = g.BC(x=g.Periodic(), y=g.Periodic())
 INNER = (slice(1, -1), slice(1, -1))

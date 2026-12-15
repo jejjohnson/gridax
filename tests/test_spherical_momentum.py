@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid2D, Mask2D, Mask3D, SphericalCGrid2D, SphericalCGrid3D
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, Mask2D, Mask3D, SphericalCGrid2D, SphericalCGrid3D
 
 from tests.fixtures.bindings import (
     MomentumAdvection2D,
     SphericalMomentumAdvection2D,
     SphericalMomentumAdvection3D,
 )
+
 
 R = 6.371e6
 NX_INT, NY_INT = 14, 10

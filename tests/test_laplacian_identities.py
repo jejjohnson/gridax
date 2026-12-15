@@ -22,6 +22,7 @@ import pytest
 
 from tests.fixtures import bindings
 
+
 AWAY_FROM_WALLS = (slice(2, -2), slice(2, -2))
 INTERIOR = (slice(1, -1), slice(1, -1))
 # float64 rounding of a few-term sum, relative to the field's largest Laplacian

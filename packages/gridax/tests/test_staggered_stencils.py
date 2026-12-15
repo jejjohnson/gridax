@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import itertools
 
-from gridax.schemes import WENO, Centred, Upwind
 import gridax.stencils as gs
 import numpy as np
 import pytest
+from gridax.schemes import WENO, Centred, Upwind
+
 
 try:
     import jax

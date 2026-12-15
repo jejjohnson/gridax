@@ -18,7 +18,9 @@ both the numerator and the denominator of ``*_mean``.
 Examples:
     >>> import numpy as np
     >>> from gridax import area_sum, SphericalCGrid2D
-    >>> grid = SphericalCGrid2D.from_interior(64, 32, (0.0, 360.0), (-80.0, 80.0))
+    >>> grid = SphericalCGrid2D.from_interior(
+    ...     64, 32, (0.0, 360.0), (-80.0, 80.0)
+    ... )
     >>> h = np.ones(grid.shape)
     >>> total = area_sum(h, grid)  # integrated tracer over the basin
 """
@@ -27,8 +29,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
-from jaxtyping import Bool, Float
 import numpy as np
+from jaxtyping import Bool, Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.api import grid_dispatch
@@ -51,6 +53,7 @@ from gridax._src.grid import (
 from gridax._src.grid.points import Stagger
 from gridax._src.mask import Mask2D, Mask3D
 from gridax._src.operators._utils import _metric_like
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

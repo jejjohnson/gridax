@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import functools
 import inspect
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
 from gridax._src.advection import advect, reconstruct, vertical
@@ -20,6 +20,7 @@ from gridax._src.operators import (
     reductions,
 )
 from gridax._src.pytree import pytree_dataclass
+
 
 #: The modules that declare the canonical functions: importing them fills
 #: ``OPERATIONS``.
@@ -96,7 +97,8 @@ class GridOps:
         >>> ops.curl(-y, x)[2].tolist()  # solid-body rotation
         [0.0, 2.0, 2.0, 2.0, 2.0, 0.0]
         >>> hasattr(
-        ...     gridax.GridOps(gridax.CartesianCGrid1D.from_interior(4, 4.0)), "curl"
+        ...     gridax.GridOps(gridax.CartesianCGrid1D.from_interior(4, 4.0)),
+        ...     "curl",
         ... )
         False
     """

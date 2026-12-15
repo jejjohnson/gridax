@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid2D
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D
 
 from tests.fixtures.bindings import Difference2D, Divergence2D
 

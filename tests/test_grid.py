@@ -1,5 +1,6 @@
 """Tests for CartesianCGrid1D, CartesianCGrid2D, CartesianCGrid3D."""
 
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -7,7 +8,6 @@ from gridax import (
     SphericalCGrid2D,
     SphericalCGrid3D,
 )
-import pytest
 
 
 class TestArakawaCGrid1D:

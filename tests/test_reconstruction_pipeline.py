@@ -8,6 +8,10 @@ Covers:
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid2D,
     Mask2D,
@@ -24,12 +28,9 @@ from gridax.advection.kernels import (
     linear_6pts,
 )
 from gridax.schemes import TVD, WENO, Upwind
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import Advection2D, Reconstruction2D
+
 
 # ---------------------------------------------------------------------------
 # Helpers

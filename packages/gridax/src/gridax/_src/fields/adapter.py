@@ -24,6 +24,7 @@ from gridax._src.fields.combine import combine
 from gridax._src.fields.convert import to_dimarray
 from gridax._src.grid.points import GRID_AXES
 
+
 _REFERENCE = DimArrayAdapter()
 
 

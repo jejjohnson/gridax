@@ -23,13 +23,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
-from jaxtyping import Bool, Int
 import numpy as np
+from jaxtyping import Bool, Int
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.grid.points import Stagger, point_axes
 from gridax._src.mask.utils import count_contiguous, dilate_mask, shifted
 from gridax._src.pytree import pytree_dataclass, static_field
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

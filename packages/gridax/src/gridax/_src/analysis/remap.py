@@ -20,9 +20,10 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from jaxtyping import Float, Inexact
 import numpy as np
+from jaxtyping import Float, Inexact
 from pipekit_array.arrays import as_inexact, namespace_of
+
 
 Extrapolate = Literal["nan", "nearest"]
 _EXTRAPOLATE_MODES = ("nan", "nearest")

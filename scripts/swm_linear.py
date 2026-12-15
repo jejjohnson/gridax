@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 """Linear shallow-water double-gyre example.
 
 This example uses the current :mod:`gridax` Arakawa C-grid API to integrate a
@@ -36,6 +37,10 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import xarray as xr
 from _common import (
     make_preprocessing_dataset,
     save_animation_gif,
@@ -49,11 +54,8 @@ from gridax import (
     interior,
 )
 from integrix.march import heun_step
-import jax
-import jax.numpy as jnp
 from jaxtyping import Array, Float
-import numpy as np
-import xarray as xr
+
 
 jax.config.update("jax_enable_x64", True)
 
@@ -152,7 +154,9 @@ def run_simulation(config: LinearShallowWaterConfig | None = None) -> xr.Dataset
 
     Run a compact experiment for testing or CI smoke checks::
 
-        dataset = run_simulation(LinearShallowWaterConfig(nx=24, ny=24, steps=120))
+        dataset = run_simulation(
+            LinearShallowWaterConfig(nx=24, ny=24, steps=120)
+        )
     """
     config = config or LinearShallowWaterConfig()
     grid = CartesianCGrid2D.from_interior(config.nx, config.ny, config.Lx, config.Ly)

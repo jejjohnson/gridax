@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from gridax import rusanov_flux
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import rusanov_flux
 
 
 class TestRusanovFlux:

@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.advection.advect import Wall, check_wall
@@ -27,6 +27,7 @@ from gridax._src.operators._ghost import interior
 from gridax._src.operators._utils import _metric_like, _safe_div_cos, _spacing
 from gridax._src.operators.calculus import _levels
 from gridax._src.operators.stencils import _materialize, avg_x_fwd_2d, avg_y_fwd_2d
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
@@ -108,7 +109,9 @@ def biharmonic(
     Examples:
         >>> import gridax, numpy as np
         >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 4.0, 4.0)
-        >>> float(abs(gridax.biharmonic(np.ones(grid.shape), grid, kappa4=1.0)).max())
+        >>> float(
+        ...     abs(gridax.biharmonic(np.ones(grid.shape), grid, kappa4=1.0)).max()
+        ... )
         0.0
     """
     return biharmonic._impl(grid, f, kappa4=kappa4, mask=mask)

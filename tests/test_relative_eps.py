@@ -12,15 +12,16 @@ tiny downwind slope, and ``van_leer(inf)``.
 from __future__ import annotations
 
 import gridax as fvx
-from gridax._src.advection import limiters, weno
-from gridax._src.schemes import nonlinear
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.advection import limiters, weno
+from gridax._src.schemes import nonlinear
 
 from tests._schemes import SCHEMES
 from tests.fixtures import bindings
+
 
 N = 8  # interior cells
 WENO = ("weno3", "weno5", "wenoz5", "weno7", "weno9")

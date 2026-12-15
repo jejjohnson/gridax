@@ -12,8 +12,8 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 
 from gridax._src.grid.base import (
     CurvilinearGrid1D,
@@ -22,6 +22,7 @@ from gridax._src.grid.base import (
     _as_leaf,
 )
 from gridax._src.pytree import pytree_dataclass
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

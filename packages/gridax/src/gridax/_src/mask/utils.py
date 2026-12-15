@@ -290,10 +290,7 @@ def h_from_pooled(
             front = shifted[tuple(sl)]
             shifted = np.pad(front, pad_width, constant_values=identity)
 
-        if mode == "permissive":
-            result = result | shifted
-        else:
-            result = result & shifted
+        result = result | shifted if mode == "permissive" else result & shifted
 
     return result
 

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import jax
 import jax.numpy as jnp
-from jaxtyping import Array, Float, Int
 import numpy as np
+from jaxtyping import Array, Float, Int
 from scipy import ndimage
 
 from gridax import Mask2D
+
 
 # ---------------------------------------------------------------------------
 # Masked Laplacian operator

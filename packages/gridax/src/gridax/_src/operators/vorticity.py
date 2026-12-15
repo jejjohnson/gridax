@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.operators._ghost import interior
 from gridax._src.operators.stencils import avg_xbwd_yfwd_2d, avg_xfwd_ybwd_2d
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

@@ -14,13 +14,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.grid.base import ArakawaCGrid1D, ArakawaCGrid2D, ArakawaCGrid3D
 from gridax._src.grid.points import point_axes
 from gridax._src.pytree import pytree_dataclass
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
@@ -174,7 +175,9 @@ class StretchedCGrid1D(_Stretched, ArakawaCGrid1D):
 
     Examples:
         >>> import gridax
-        >>> grid = gridax.CartesianAGrid1D.from_coords(x=[0.0, 1.0, 3.0]).staggered()
+        >>> grid = gridax.CartesianAGrid1D.from_coords(
+        ...     x=[0.0, 1.0, 3.0]
+        ... ).staggered()
         >>> type(grid).__name__
         'StretchedCGrid1D'
         >>> grid.coords("x").tolist()

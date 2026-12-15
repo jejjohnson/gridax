@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
+
 #: The axis names of the grids, in array order.
 GRID_AXES: tuple[str, ...] = ("z", "y", "x")
 

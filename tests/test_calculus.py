@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import gridax as g
-from gridax import CField, StaggerMismatchError, analysis
-from gridax._src.analysis.differences import adaptive_difference
-from gridax._src.grid.points import POINT_AXES
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CField, StaggerMismatchError, analysis
+from gridax._src.analysis.differences import adaptive_difference
+from gridax._src.grid.points import POINT_AXES
+
 
 RNG = np.random.default_rng(447)
 

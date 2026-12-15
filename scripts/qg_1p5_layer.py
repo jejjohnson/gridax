@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 """Wind-driven 1.5-layer quasi-geostrophic closed-basin double-gyre example.
 
 This example shows how to combine the current :mod:`gridax` advection,
@@ -70,6 +71,10 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import xarray as xr
 from _common import (
     FieldBuilder,
     make_preprocessing_dataset,
@@ -85,11 +90,8 @@ from gridax import (
 from gridax.schemes import Upwind
 from gridax.solvers import solve_helmholtz_dst
 from integrix.march import heun_step
-import jax
 from jax import Array
-import jax.numpy as jnp
-import numpy as np
-import xarray as xr
+
 
 jax.config.update("jax_enable_x64", True)
 
@@ -250,7 +252,9 @@ def run_simulation(config: QuasiGeostrophicConfig | None = None) -> xr.Dataset:
 
     Run a compact test-sized integration::
 
-        dataset = run_simulation(QuasiGeostrophicConfig(nx=24, ny=24, steps=300))
+        dataset = run_simulation(
+            QuasiGeostrophicConfig(nx=24, ny=24, steps=300)
+        )
     """
     config = config or QuasiGeostrophicConfig()
     grid = CartesianCGrid2D.from_interior(config.nx, config.ny, config.Lx, config.Ly)

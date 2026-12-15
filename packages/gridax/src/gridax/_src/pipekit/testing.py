@@ -10,6 +10,7 @@ import jax.numpy as jnp
 import numpy as np
 from pipekit_jax.testing import check_jax_operator
 
+
 #: HLO ops a C-grid stencil must not lower to (stencil-lowering rule:
 #: static slices fuse into one pass; gathers, scatters and convolutions
 #: do not).

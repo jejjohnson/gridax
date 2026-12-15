@@ -6,15 +6,16 @@ import inspect
 from typing import Any
 
 import gridax
-from gridax import GridOps
-from gridax._src.api import OPERATIONS, SUPPORT
-from gridax.schemes import Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import GridOps
+from gridax._src.api import OPERATIONS, SUPPORT
+from gridax.schemes import Upwind
 
 from tests.test_registry_parity import GRIDS
+
 
 RNG = np.random.default_rng(492)
 

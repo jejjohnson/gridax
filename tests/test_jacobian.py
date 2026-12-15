@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from gridax._src.operators.jacobian import _jacobian
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.operators.jacobian import _jacobian
+
 
 # ---------------------------------------------------------------------------
 # Helper

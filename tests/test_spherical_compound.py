@@ -1,15 +1,15 @@
 """Tests for spherical compound operators."""
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     Mask2D,
     SphericalCGrid2D,
     SphericalCGrid3D,
 )
 from gridax._src.operators.reductions import area_weights
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import (
     SphericalDifference2D,
@@ -22,6 +22,7 @@ from tests.fixtures.bindings import (
     Vorticity2D,
     geostrophic_velocity_sphere,
 )
+
 
 R = 1.0
 NX_INT, NY_INT = 10, 8
@@ -311,7 +312,7 @@ class TestJitGradCompound:
         k1, k2 = jax.random.split(rng)
         u = jax.random.normal(k1, (grid.Ny, grid.Nx))
         v = jax.random.normal(k2, (grid.Ny, grid.Nx))
-        result = jax.jit(lambda a, b: div_op(a, b))(u, v)  # noqa: PLW0108
+        result = jax.jit(lambda a, b: div_op(a, b))(u, v)
         assert result.shape == (grid.Ny, grid.Nx)
 
     def test_grad_laplacian(self, grid, rng):

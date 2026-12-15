@@ -24,6 +24,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+
 NY, NX = 34, 40
 DX, DY = 1.0 / (NX - 2), 1.0 / (NY - 2)
 

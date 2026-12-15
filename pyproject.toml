@@ -70,7 +70,7 @@ test = [
     "zarr>=3.1.5",
 ]
 dev = [
-    "ruff>=0.15.0",
+    "ruff>=0.15.22",
     "pre-commit>=4.0.0",
     "nbstripout>=0.7.1",
     "ty>=0.0.23",
@@ -104,6 +104,9 @@ docs = [
 [dependency-groups]
 dev = [
     "gridax-workspace[dev,test]",
+    "poethepoet>=0.49.0",
+    "cyclopts>=5.3.3",
+    "loguru>=0.7.3",
 ]
 
 [tool.pytest.ini_options]
@@ -120,63 +123,33 @@ markers = [
 ]
 
 [tool.ruff]
-fix = false
 line-length = 88
 target-version = "py312"
 exclude = ["docs/", "notebooks/"]
 extend-exclude = [".github/scripts"] # synced from pypackage_template
 
 [tool.ruff.lint]
-select = [
-    "F",      # pyflakes
-    "E",      # pycodestyle errors
-    "W",      # pycodestyle warnings
-    "I",      # isort
-    "UP",     # pyupgrade
-    "YTT",    # flake8-2020
-    "B",      # flake8-bugbear
-    "Q",      # flake8-quotes
-    "PLE",    # pylint errors
-    "PLR",    # pylint refactor
-    "PLW",    # pylint warnings
-    "PIE",    # misc lints
-    "PYI",    # flake8-pyi
-    "TID",    # tidy imports
-    "ISC",    # implicit string concatenation
-    "RUF",    # ruff-specific rules
-]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 ignore = [
     "E402",     # module level import not at top of file
     "E731",     # do not assign a lambda expression, use a def
     "E501",     # line too long (handled by formatter)
-    "S101",     # use of assert
     "F722",     # syntax error in forward annotation
     "E741",     # ambiguous variable name
-    "E743",     # ambiguous function name
     "F821",     # undefined name (false positives with jaxtyping)
-    "PLR0911",  # too many return statements
-    "PLR0912",  # too many branches
-    "PLR0915",  # too many statements
-    "PLR2004",  # magic value comparison
-    "PLR0911",  # too many return statements
-    "PLR0912",  # too many branches
-    "PLR0913",  # too many arguments
-    "PLR0915",  # too many statements
-    "ISC001",   # conflicts with formatter
     "UP037",    # jaxtyping shape strings must remain quoted
     "RUF002",   # ambiguous unicode characters in docstrings
     "RUF022",   # __all__ is not sorted (we use logical grouping)
-    "RUF046",   # int(round(...)) is intentional
-    "PYI061",   # Literal style preference
+    "RUF046",   # int(round(...)) states the type
 ]
-unfixable = ["ERA001", "F841", "T201", "T203"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
-force-sort-within-sections = true
+lines-after-imports = 2
 
 [tool.ruff.format]
 docstring-code-format = true
+docstring-code-line-length = 72
 
 # What this repository's CI does differently from the rest of the stack; the
 # options are listed in .github/scripts/ci.py.
@@ -204,3 +177,155 @@ source = ["gridax"]
 
 [tool.coverage.xml]
 output = "reports/coverage.xml"
+
+# ---------------------------------------------------------------------------
+# Task runner (Poe the Poet) — replaces the old Makefile.
+#   uv run poe            # list every task with its help text
+#   uv run poe install    # first run: `uv run` syncs the dev group, so poe exists
+# Extra arguments are passed through to the underlying command, e.g.
+#   uv run poe test -k <name>
+# ---------------------------------------------------------------------------
+[tool.poe]
+# Tasks call `uv run --group …` themselves, exactly as CI does, so poe must not
+# wrap them in a second `uv run`.
+executor = { type = "simple" }
+# Load .env when present (see .env.example); a missing file is fine.
+envfile = { optional = ".env" }
+
+# --- Meta -------------------------------------------------------------------
+
+[tool.poe.tasks.version]
+verbosity = -1  # don't echo the inline script
+help = "Display each package's version and the git hash"
+interpreter = "python"
+shell = """
+import pathlib, subprocess, tomllib
+for pyproject in sorted(pathlib.Path("packages").glob("*/pyproject.toml")):
+    project = tomllib.loads(pyproject.read_text())["project"]
+    print(f"{project['name']:<6}: {project['version']}")
+git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+print(f"Git hash : {git.stdout.strip() or 'unknown'}")
+"""
+
+# --- Setup ------------------------------------------------------------------
+
+[tool.poe.tasks.install]
+help = "Install all project dependencies"
+sequence = [
+    { cmd = "uv sync --all-extras" },
+    { cmd = "uv run pre-commit install" },
+]
+
+[tool.poe.tasks.init]
+verbosity = -1  # don't echo the inline script
+help = "Bootstrap .env from .env.example (skip if .env already exists)"
+interpreter = "python"
+shell = """
+import pathlib, shutil
+if pathlib.Path(".env").exists():
+    print(".env already exists — skipping.")
+else:
+    shutil.copy(".env.example", ".env")
+    print(".env created from .env.example")
+"""
+
+# --- Quality ----------------------------------------------------------------
+
+[tool.poe.tasks.lint]
+help = "Run ruff check, format check, and ty (mirrors CI)"
+cmd = "uv run ruff check ."
+
+[tool.poe.tasks.format]
+help = "Run ruff formatter on entire repo"
+sequence = [
+    { cmd = "uv run ruff format ." },
+    { cmd = "uv run ruff check --fix ." },
+]
+
+[tool.poe.tasks.format-check]
+help = "Check formatting without changing files (what CI runs)"
+cmd = "uv run ruff format --check ."
+
+[tool.poe.tasks.typecheck]
+help = "Type check code with ty"
+cmd = "uv run ty check packages/gridax/src"
+
+[tool.poe.tasks.check]
+help = "The quick checks of CI: lint, format-check, typecheck, test and test-docs"
+sequence = ["lint", "format-check", "typecheck", "test", "test-docs"]
+
+# --- Testing ----------------------------------------------------------------
+
+[tool.poe.tasks.test]
+help = "Run the unit tier: unmarked tests, no coverage"
+cmd = "uv run --script .github/scripts/ci.py run unit"
+
+[tool.poe.tasks.test-docs]
+help = "Run the tests that read a README, a page or a notebook"
+cmd = "uv run --script .github/scripts/ci.py run docs"
+
+[tool.poe.tasks.test-extended]
+help = "Run the slow and integration tests (CI runs them after the merge)"
+cmd = "uv run --script .github/scripts/ci.py run extended"
+
+[tool.poe.tasks.test-all]
+help = "Run every tier, validation included"
+cmd = "uv run --script .github/scripts/ci.py run all"
+
+# --- Pre-commit -------------------------------------------------------------
+
+[tool.poe.tasks.precommit]
+help = "Run pre-commit hooks on all files"
+cmd = "uv run pre-commit run --all-files"
+
+# --- Build ------------------------------------------------------------------
+
+[tool.poe.tasks.build]
+help = "Build wheel and sdist into dist/"
+cmd = "uv build --all-packages"
+
+[tool.poe.tasks.clean]
+verbosity = -1  # don't echo the inline script
+help = "Remove build artefacts and cache directories"
+interpreter = "python"
+shell = """
+import pathlib, shutil
+root = pathlib.Path(".")
+targets = [
+    "dist", "build", ".eggs", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+    "site", "public", "docs/_build", ".coverage", "coverage.xml",
+]
+paths = [root / t for t in targets] + list(root.glob("*.egg-info"))
+paths += [p for p in root.rglob("__pycache__") if ".venv" not in p.parts]
+for p in paths:
+    if p.is_dir():
+        shutil.rmtree(p, ignore_errors=True)
+    elif p.exists():
+        p.unlink()
+print("Clean complete.")
+"""
+
+# --- Docs -------------------------------------------------------------------
+
+[tool.poe.tasks.docs]
+help = "Build the site (MyST prose + Zensical API) into public/ and check its links"
+cmd = "uv run --extra docs python scripts/build_docs.py"
+
+[tool.poe.tasks.docs-check]
+help = "Validate the docs sources without rendering the MyST theme"
+cmd = "uv run --extra docs python scripts/build_docs.py --check"
+
+[tool.poe.tasks.docs-api]
+help = "Build only the Zensical API reference into site/"
+cmd = "uv run --extra docs zensical build --strict"
+
+[tool.poe.tasks.docs-serve]
+help = "Build, then serve the assembled site at http://127.0.0.1:8000"
+sequence = [
+    "docs",
+    { cmd = "uv run python -m http.server 8000 --directory public" },
+]
+
+[tool.poe.tasks.capabilities]
+help = "Regenerate docs/capabilities.md (every public name, for reuse)"
+cmd = "uv run python scripts/capabilities.py"

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid2D, CartesianCGrid3D, diffuse
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, CartesianCGrid3D, diffuse
 
 from tests.fixtures.bindings import Diffusion2D, Diffusion3D
 
@@ -671,8 +671,8 @@ class TestVariableKappa:
     @pytest.mark.parametrize("masked", [False, True])
     def test_symmetric_and_conservative(self, masked):
         """The variable-κ operator stays symmetric with zero column sums."""
-        from gridax import Mask2D
         import jax
+        from gridax import Mask2D
 
         g = CartesianCGrid2D.from_interior(6, 6, 1.0, 1.0)
         m = np.ones((g.Ny, g.Nx), dtype=bool)

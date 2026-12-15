@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
 import warnings
+from typing import TYPE_CHECKING, Any, cast
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import pad
 
 from gridax._src.boundary.fill import BC, FACES, _fill
@@ -19,6 +19,7 @@ from gridax._src.operators.triples import PAIRS, choose, moved_along, point_name
 from gridax._src.schemes.adaptive import Adaptive
 from gridax._src.schemes.base import Scheme
 from gridax._src.stencils.staggered import CENTRED2, along, check_linear, reads
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

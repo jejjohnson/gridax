@@ -12,6 +12,10 @@ import dataclasses
 from pathlib import Path
 
 import equinox as eqx
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -19,10 +23,6 @@ from gridax import (
     SphericalCGrid2D,
     SphericalCGrid3D,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import (
     Difference1D,
@@ -31,6 +31,7 @@ from tests.fixtures.bindings import (
     SphericalDifference2D,
     SphericalDifference3D,
 )
+
 
 ROOT = Path(__file__).resolve().parents[1]
 

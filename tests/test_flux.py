@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid2D, CartesianCGrid3D, Mask2D, Mask3D
-from gridax._src.advection.flux import upwind_flux
-from gridax.schemes import TVD, WENO
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, CartesianCGrid3D, Mask2D, Mask3D
+from gridax._src.advection.flux import upwind_flux
+from gridax.schemes import TVD, WENO
 
 from tests.fixtures.bindings import Advection2D, Advection3D, Reconstruction2D
+
 
 # ── fixtures ──────────────────────────────────────────────────────────────────
 

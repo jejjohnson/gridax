@@ -31,6 +31,7 @@ from gridax._src.grid.stretched import (
     StretchedCGrid3D,
 )
 
+
 __all__ = [
     # Abstract topology
     "ArakawaCGrid1D",

@@ -16,6 +16,7 @@ import pkgutil
 import gridax
 import pytest
 
+
 OPTIONS = doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE
 
 

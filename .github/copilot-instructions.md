@@ -26,9 +26,9 @@ The essentials, in case you only read this file:
 - Google-style docstrings, including a one-line docstring on every private helper
   (`packages/gridax/tests/test_private_docstrings.py`); every stencil commented above it with its
   half-index formula (`δₓh[j, i+½] = ...`) and array shapes (`[Ny, Nx]`).
-- Before committing, from the repo root: `make test`, `uv run ruff check .`,
+- Before committing, from the repo root: `uv run poe test`, `uv run ruff check .`,
   `uv run ruff format --check .`, `uv run ty check packages/gridax/src`;
-  `make capabilities` after a public API change; regenerate the golden
+  `uv run poe capabilities` after a public API change; regenerate the golden
   fixtures (`uv run python tests/fixtures/_gen_golden.py`) only when an
   operator's output changes on purpose.
 - Step-by-step recipes (add a stencil operator, advection scheme, boundary

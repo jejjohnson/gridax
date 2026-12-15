@@ -9,6 +9,10 @@ applies; gaussx's structured primitives then hold exactly.
 from __future__ import annotations
 
 import gaussx_linalg
+import jax.numpy as jnp
+import lineax as lx
+import numpy as np
+import pytest
 from gridax import Mask2D
 from gridax.solvers import (
     dctn,
@@ -19,10 +23,7 @@ from gridax.solvers import (
     solve_helmholtz_dst,
     solve_helmholtz_fft,
 )
-import jax.numpy as jnp
-import lineax as lx
-import numpy as np
-import pytest
+
 
 NY, NX = 12, 16
 DX, DY = 0.1, 0.25  # anisotropic on purpose

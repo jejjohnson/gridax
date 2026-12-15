@@ -8,13 +8,14 @@ use by ``gridax.stencils`` and must equal the hand-typed values, frozen in
 
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
-from gridax._src.advection import weno
 import numpy as np
 import pytest
+from gridax._src.advection import weno
+
 
 HAND_TYPED = np.load(Path(__file__).parent / "data" / "weno_tables_hand_typed.npz")
 

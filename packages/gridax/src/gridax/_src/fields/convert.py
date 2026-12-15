@@ -12,6 +12,7 @@ from gridax._src.boundary.fill import BC, fill_ghosts
 from gridax._src.fields.cfield import CField
 from gridax._src.grid.points import GRID_AXES, POINT_AXES
 
+
 #: A point staggered along each axis, whose coordinate is the right faces'.
 _FACE = {along[0]: point for point, along in POINT_AXES.items() if len(along) == 1}
 

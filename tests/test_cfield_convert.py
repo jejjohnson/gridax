@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import gridax as g
-from gridax import CField, to_dimarray, to_right
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CField, to_dimarray, to_right
 
 from tests.fixtures import bindings
+
 
 xr = pytest.importorskip("xarray")
 

@@ -17,7 +17,7 @@ uv run ty check packages/gridax/src  # what CI's typecheck workflow runs
 uv run pytest tests -n 2            # every tier; -n 2, not auto (~2 GB per worker)
 ```
 
-`make uv-lint` runs the first three; `make ci` runs all four. The tiers (unit, `docs`, `slow`, `integration`, see `tests/conftest.py`) only matter while iterating (`make test` is the unit tier); before a PR run every tier. A pull request runs the unit and docs tiers on Ubuntu with Python 3.12; the slow and integration tiers run after the merge, or on a pull request with the `ci:full` label. A new test over 5 s needs `@pytest.mark.slow`.
+`uv run poe check` runs the first three, then the unit and docs tests. The tiers (unit, `docs`, `slow`, `integration`, see `tests/conftest.py`) only matter while iterating (`uv run poe test` is the unit tier); before a PR run every tier. A pull request runs the unit and docs tiers on Ubuntu with Python 3.12; the slow and integration tiers run after the merge, or on a pull request with the `ci:full` label. A new test over 5 s needs `@pytest.mark.slow`.
 
 ## When an operator's output changed
 
@@ -33,7 +33,7 @@ uv run pytest tests -n 2            # every tier; -n 2, not auto (~2 GB per work
 ## When the public API changed
 
 ```bash
-make capabilities
+uv run poe capabilities
 uv run pytest tests/test_capabilities.py
 ```
 
@@ -48,7 +48,7 @@ name in `gridax.__all__`, in its logical group (or in the sorted `gridax.solvers
 ## When docs or docstrings changed
 
 ```bash
-make docs        # needs mystmd: npm install -g mystmd
+uv run poe docs        # needs mystmd: npm install -g mystmd
 ```
 
 It builds the prose with mystmd and the API reference with Zensical, and fails on MyST errors and any broken link; it lists MyST warnings without failing, so read its log for new ones. The `Docs` workflow runs the same build on every pull request. Doctests are not collected:

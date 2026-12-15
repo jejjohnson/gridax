@@ -12,10 +12,11 @@ from __future__ import annotations
 from typing import Any
 
 import gridax as g
+import numpy as np
 from gridax._src.operators._utils import _sanitize, _where
 from gridax._src.pytree import pytree_dataclass
 from gridax.schemes import TVD, WENO, Centred, Upwind
-import numpy as np
+
 
 UPWIND = Upwind(1)
 

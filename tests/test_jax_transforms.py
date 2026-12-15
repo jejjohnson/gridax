@@ -6,16 +6,16 @@ eager mode or under jax.jit / jax.vmap.
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
     CartesianCGrid3D,
 )
 from gridax._src.diffusion.diffuse import diffuse
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import (
     Difference1D,
@@ -29,6 +29,7 @@ from tests.fixtures.bindings import (
     Reconstruction2D,
     Vorticity2D,
 )
+
 
 # ---------------------------------------------------------------------------
 # Fixtures

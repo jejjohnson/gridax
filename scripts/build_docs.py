@@ -27,22 +27,23 @@ rendering the MyST theme, which needs network access to fetch the template.
 
 from __future__ import annotations
 
-from functools import partial
-from html.parser import HTMLParser
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import threading
 import zlib
+from functools import partial
+from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import cyclopts
 import jupytext
 from loguru import logger
+
 
 REPO = Path(__file__).resolve().parent.parent
 MKDOCS_OUT = REPO / "site"

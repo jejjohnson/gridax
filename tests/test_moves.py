@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import gridax as g
-from gridax._src.grid.points import point_stagger
-from gridax._src.operators.triples import PAIRS, TRIPLES
 import gridax.analysis as ga
-from gridax.schemes import TVD, WENO, Biased, Centred, Upwind
 import gridax.stencils as gs
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.grid.points import point_stagger
+from gridax._src.operators.triples import PAIRS, TRIPLES
+from gridax.schemes import TVD, WENO, Biased, Centred, Upwind
 
 from tests.fixtures import bindings
+
 
 GRIDS = {
     "c1": g.CartesianCGrid1D.from_interior(8, 4.0),

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import itertools
+from collections.abc import Sequence
 from typing import Any, Literal
 
 import numpy as np
@@ -19,6 +19,7 @@ from gridax._src.grid.points import (
     point_stagger,
 )
 from gridax._src.pytree import pytree_dataclass, static_field
+
 
 #: Face names, as the axis and the side (0 low, 1 high).
 FACES: dict[str, tuple[str, int]] = {
@@ -96,7 +97,7 @@ class BC:
                 raise TypeError(f"{atom!r} is not a boundary condition of gridax")
             pair = sides.setdefault(axis, [None, None])
             if pair[side] is not None:
-                raise ValueError(f"the {'low high'.split()[side]} {axis} face twice")
+                raise ValueError(f"the {['low', 'high'][side]} {axis} face twice")
             pair[side] = atom
 
         for name, given in faces.items():

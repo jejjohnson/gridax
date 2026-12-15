@@ -6,16 +6,17 @@ land sentinels never leak, and the returned ``(loc, scale)`` pair is
 always safe to divide by.
 """
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import Mask2D, Mask3D
 from gridax._src.operators.reductions import (
     masked_mean,
     masked_moments,
     masked_std,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
+
 
 NY, NX = 6, 7
 NSAMPLE = 9

@@ -31,8 +31,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Literal
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.mask.utils import shifted
@@ -41,6 +41,7 @@ from gridax._src.schemes.adaptive import Adaptive, policies
 from gridax._src.schemes.base import Scheme
 from gridax._src.schemes.linear import Centred
 from gridax._src.stencils.coefficients import difference_coeffs, nonuniform_coeffs
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

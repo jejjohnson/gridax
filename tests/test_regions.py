@@ -12,6 +12,7 @@ import pytest
 
 from tests.test_registry_parity import GRIDS
 
+
 RNG = np.random.default_rng(508)
 CGRIDS = {name: grid for name, grid in GRIDS.items() if grid.ghost}
 GRID = g.CartesianCGrid2D.from_interior(5, 4, 5.0, 4.0)

@@ -31,7 +31,9 @@ Typical 2-D usage::
         for size, scheme in {2: Upwind(1), 4: WENO(3), 6: WENO(5)}.items()
     }
 
-    fe = upwind_flux(q, u, dim=1, rec_funcs=rec_funcs, mask_hierarchy=mask_hier)
+    fe = upwind_flux(
+        q, u, dim=1, rec_funcs=rec_funcs, mask_hierarchy=mask_hier
+    )
 """
 
 from __future__ import annotations
@@ -39,9 +41,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from jaxtyping import Bool, Float
 import numpy as np
+from jaxtyping import Bool, Float
 from pipekit_array.arrays import namespace_of, set_at
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
@@ -132,7 +135,9 @@ def upwind_flux(
         ... }
         >>> q = jnp.ones((Ny, Nx))
         >>> u = jnp.ones((Ny, Nx))
-        >>> fe = upwind_flux(q, u, dim=1, rec_funcs=rec_funcs, mask_hierarchy=mask_hier)
+        >>> fe = upwind_flux(
+        ...     q, u, dim=1, rec_funcs=rec_funcs, mask_hierarchy=mask_hier
+        ... )
         >>> fe.shape
         (10, 10)
     """

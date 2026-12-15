@@ -26,6 +26,9 @@ gradient or flux divergence, 2 for a Laplacian, 4 for a biharmonic, and
 import ast
 import pathlib
 
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -45,9 +48,6 @@ from gridax._src.solvers.spectral import (
     solve_poisson_fft,
 )
 from gridax.schemes import Upwind
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests._schemes import SCHEMES
 from tests.fixtures.bindings import (
@@ -84,6 +84,7 @@ from tests.fixtures.bindings import (
     Vorticity3D,
     potential_vorticity_multilayer,
 )
+
 
 NX = NY = 16
 NZ = 4
@@ -816,11 +817,10 @@ def _constant_aliases(tree):
                     modules.add(imported.asname or imported.name)
         elif isinstance(node, ast.Import):
             for imported in node.names:
-                if imported.name in CONSTANTS_MODULES:
-                    # ``import a.b.constants`` binds ``a``; only the
-                    # aliased form binds a name we can follow.
-                    if imported.asname:
-                        modules.add(imported.asname)
+                # ``import a.b.constants`` binds ``a``; only the
+                # aliased form binds a name we can follow.
+                if imported.name in CONSTANTS_MODULES and imported.asname:
+                    modules.add(imported.asname)
     return constants, modules
 
 

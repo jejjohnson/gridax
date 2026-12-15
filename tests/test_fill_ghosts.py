@@ -7,14 +7,15 @@ from typing import NamedTuple
 
 import equinox as eqx
 import gridax as g
-from gridax import BC, CField, StaggerMismatchError, fill_ghosts
-from gridax._src.boundary.fill import FACES
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import BC, CField, StaggerMismatchError, fill_ghosts
+from gridax._src.boundary.fill import FACES
 
 from tests.fixtures import bindings
+
 
 GOLDEN = np.load(Path(__file__).parent / "fixtures" / "golden" / "boundary_atoms.npz")
 DX, DY = (float(d) for d in GOLDEN["spacing"])

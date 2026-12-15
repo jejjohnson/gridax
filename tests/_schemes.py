@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from gridax.schemes import TVD, WENO, Centred, Scheme, Upwind
 
+
 SCHEMES: dict[str, Scheme] = {
     "naive": Centred(),
     "upwind1": Upwind(1),

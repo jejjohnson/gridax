@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import equinox as eqx
 import gridax
-from gridax import CField, StaggerMismatchError, combine, fields
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CField, StaggerMismatchError, combine, fields
+
 
 NL, NY, NX = 3, 6, 8
 DIMS = ("layer", "y", "x")

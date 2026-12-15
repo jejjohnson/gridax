@@ -11,16 +11,17 @@ Covers:
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid2D, Mask2D
-from gridax._src.operators._ghost import interior
-from gridax.schemes import WENO, Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, Mask2D
+from gridax._src.operators._ghost import interior
+from gridax.schemes import WENO, Upwind
 
 from tests._schemes import SCHEMES
 from tests.fixtures.bindings import Advection2D, uv_center_flux, uv_node_flux
+
 
 # ---------------------------------------------------------------------------
 # Fixtures

@@ -40,6 +40,7 @@ from gridax._src.advection.weno import (
     weno_9pts_right,
 )
 
+
 __all__ = [
     "linear_2pts",
     "linear_3pts_left",

@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 import gridax as g
-from gridax._src.boundary.fill import _fill_coasts
-from gridax._src.grid.points import point_stagger
-from gridax.schemes import Centred, Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.boundary.fill import _fill_coasts
+from gridax._src.grid.points import point_stagger
+from gridax.schemes import Centred, Upwind
+
 
 RNG = np.random.default_rng(511)
 NX, NY, LAND = 8, 6, 3

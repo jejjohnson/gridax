@@ -12,14 +12,16 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import jax.numpy as jnp
-from jaxtyping import Array, Float
 import matplotlib
+from jaxtyping import Array, Float
+
 
 matplotlib.use("Agg")
-from gridax import CartesianCGrid2D
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
+from gridax import CartesianCGrid2D
+
 
 __all__ = [
     "FieldBuilder",

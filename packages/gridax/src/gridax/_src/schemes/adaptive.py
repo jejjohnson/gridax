@@ -11,6 +11,7 @@ import numpy as np
 from gridax._src.schemes.base import Scheme, Tier
 from gridax._src.stencils.coefficients import Data
 
+
 __all__ = ["Adaptive", "policies"]
 
 #: What happens at the edges of the array.

@@ -19,9 +19,9 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import equinox as eqx
-from geophysix.rotation import beta_plane
 import jax
 import jax.numpy as jnp
+from geophysix.rotation import beta_plane
 from jaxtyping import Array, Float
 
 from gridax import CartesianCGrid2D, Mask2D
@@ -33,6 +33,7 @@ from gridax._src.operators.triples import PAIRS, TRIPLES, choose, moved_along
 from gridax._src.pipekit.base import FVXOperator, GridOperator, _as_scheme
 from gridax._src.stencils.staggered import CENTRED2, check_linear, reads
 from gridax.schemes import Adaptive, Scheme
+
 
 Field = Float[Array, "*batch Ny Nx"]
 

@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import gridax as g
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import CField, StaggerMismatchError, combine
 from gridax._src.api import OPERATIONS, SUPPORT
 from gridax._src.grid.points import POINT_AXES, point_stagger
 from gridax._src.operators.triples import PAIRS, TRIPLES
 from gridax.schemes import WENO, Centred, Upwind
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
+
 
 GRIDS = {
     "CartesianCGrid1D": g.CartesianCGrid1D.from_interior(8, 4.0),

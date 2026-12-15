@@ -4,6 +4,10 @@ Covers: streamfn_to_ssh, ssh_to_streamfn,
         potential_vorticity_multilayer.
 """
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from geophysix.constants import STANDARD
 from gridax import CartesianCGrid2D
 from gridax._src.operators.diagnostics import (
@@ -11,10 +15,6 @@ from gridax._src.operators.diagnostics import (
     streamfn_to_ssh,
     stretching_term,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import (
     Difference2D,

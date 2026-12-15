@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import importlib.util
-from pathlib import Path
 import sys
+from pathlib import Path
 
-from gridax import CartesianCGrid2D, GridOps
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, GridOps
+
 
 xr = pytest.importorskip("xarray")
 pytest.importorskip("zarr")

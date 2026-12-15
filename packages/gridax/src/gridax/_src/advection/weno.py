@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 import functools
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import numpy as np
@@ -13,6 +13,7 @@ from gridax._src.stencils.coefficients import (
     smoothness_matrix,
     weno_stencils,
 )
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
