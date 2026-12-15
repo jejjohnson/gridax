@@ -340,8 +340,7 @@ apply BCs to intermediate fields before chaining operators.
 
 ## What enforces them
 
-There are no test-tier markers: CI runs the whole of `tests/`. Read a test's
-docstring before changing what it checks.
+Read a test's docstring before changing what it checks.
 
 | Test | Enforces |
 |---|---|
@@ -404,9 +403,10 @@ Always run Python tools through `uv run` (never the system Python); `git`,
 
 ```bash
 make install              # uv sync --all-extras + pre-commit hooks
-make test                 # fast tier: pytest -m "not slow and not integration" -n 2
-make test-all             # every tier (what make ci and the weekly CI run do)
-make test-slow            # slow tier only;  make test-integration: integration tier only
+make test                 # the unit tier, on two workers (no coverage)
+make test-docs            # the tests that read a README, a page or a notebook
+make test-extended        # the slow and integration tests (CI runs them after the merge)
+make test-all             # every tier
 make uv-lint              # ruff check . + ruff format --check . + ty (mirrors CI)
 make uv-format            # ruff format . && ruff check --fix .
 make typecheck            # uv run ty check packages/gridax/src
@@ -425,22 +425,23 @@ the hosted runners (they show up as "worker 'gwN' crashed").
 
 ### Test tiers
 
-- Every test is in one tier (markers registered in `pyproject.toml`,
-  `--strict-markers`, rules in `tests/conftest.py`):
-  - **fast** (unmarked): unit tests, well under a second each — the default
-    lane (`make test`);
-  - **`@pytest.mark.slow`**: anything over ~1 s on a quiet 2-core machine
-    (convergence sweeps, large grids, gradients of high-order schemes,
-    solver builds);
-  - **`@pytest.mark.integration`**: end-to-end runs (the `scripts/` models,
-    the plugin's worked example, full time integrations).
-  A test is never both. Keep each new test small (grids of 8–32 interior
-  cells) so it lands in the fast tier; mark it `slow` only when the size is
-  the point, and check with `--durations=20`.
-- CI (`ci.yml`) runs fast + integration on Ubuntu and macOS, Python 3.12 and
-  3.13 (`-m "not slow" -n 2`), the slow tier once on Ubuntu / 3.13, and
-  every tier on the whole matrix weekly and on demand. PRs are tested
-  whatever their base branch, so stacked PRs get CI too.
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md). Markers are registered in `pyproject.toml` with `--strict-markers`, and `tests/conftest.py` rejects a test marked both `slow` and `integration`.
+
+- **Unmarked (unit):** offline, deterministic, at most 5 s. CI fails an unmarked test that takes longer when the pull request changes its file, and lists the others in the job summary, because the first test to need a compiled JAX function pays for it. Keep each new test small (grids of 8–32 interior cells).
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (convergence sweeps, large grids, gradients of high-order schemes, solver builds). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
+- **`@pytest.mark.integration`:** an end-to-end workflow (the `scripts/` models, the plugin's worked example, full time integrations), or several stack libraries together.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository. None here yet.
+
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on Python 3.12 and 3.13, on Ubuntu and macOS |
+
+`environments.yml` runs gridax's tests without JAX installed. PRs are tested whatever their base branch, so stacked PRs get CI too. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here.
+
 - One test class per operator and dimension, with pytest fixtures for the
   grids; analytic checks (constant → 0, linear → constant, convergence
   order, conservation) plus golden outputs for mask-aware operators.
@@ -465,7 +466,7 @@ the hosted runners (they show up as "worker 'gwN' crashed").
 All of these must pass, from the repo root:
 
 1. `make test-all` (or `uv run pytest tests -n 2`): zero failures. While
-   iterating, `make test` (fast tier) plus the slow tests of the files you
+   iterating, `make test` (the unit tier) plus the slow tests of the files you
    touched is enough; run every tier before pushing.
 2. `uv run ruff check .`: the **entire** repo, including `tests/` and
    `scripts/` (CI runs `ruff check .`; a subdirectory misses their import

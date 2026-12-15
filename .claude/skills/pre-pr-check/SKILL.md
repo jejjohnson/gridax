@@ -1,6 +1,6 @@
 ---
 name: pre-pr-check
-description: Run finitevolX's full pre-PR verification — ruff lint and format on the whole repo, ty on the package, the whole test suite (CI has no tiers), the golden fixtures, the capability index, the lockfile and a strict docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, operator outputs, docstrings or docs.
+description: Run finitevolX's full pre-PR verification — ruff lint and format on the whole repo, ty on the package, the whole test suite (every tier), the golden fixtures, the capability index, the lockfile and a strict docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, operator outputs, docstrings or docs.
 ---
 
 # Pre-PR check
@@ -17,11 +17,7 @@ uv run ty check packages/gridax/src  # what CI's typecheck workflow runs
 uv run pytest tests -n 2            # every tier; -n 2, not auto (~2 GB per worker)
 ```
 
-`make uv-lint` runs the first three; `make ci` runs all four. The tiers
-(fast / `slow` / `integration`, see `tests/conftest.py`) only matter while
-iterating (`make test` is the fast tier); before a PR run every tier. CI runs
-fast + integration on Ubuntu and macOS with Python 3.12 and 3.13 and the
-slow tier on Ubuntu / 3.13. A new test over ~1 s needs `@pytest.mark.slow`.
+`make uv-lint` runs the first three; `make ci` runs all four. The tiers (unit, `docs`, `slow`, `integration`, see `tests/conftest.py`) only matter while iterating (`make test` is the unit tier); before a PR run every tier. A pull request runs the unit and docs tiers on Ubuntu with Python 3.12; the slow and integration tiers run after the merge, or on a pull request with the `ci:full` label. A new test over 5 s needs `@pytest.mark.slow`.
 
 ## When an operator's output changed
 

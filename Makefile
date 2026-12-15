@@ -1,4 +1,4 @@
-.PHONY: help install uv-format uv-lint uv-pre-commit test test-all test-slow test-integration typecheck ci docs docs-check docs-api docs-serve capabilities clean version
+.PHONY: test test-docs test-extended test-all help install uv-format uv-lint uv-pre-commit typecheck ci docs docs-check docs-api docs-serve capabilities clean version
 .DEFAULT_GOAL = help
 
 # ANSI Color Codes for pretty terminal output
@@ -51,24 +51,25 @@ uv-pre-commit: ## Run all pre-commit hooks
 
 ##@ Testing
 .PHONY: test
-test: ## Fast tier: unit tests (not slow, not integration), 2 workers
-	@printf "$(YELLOW)>>> Launching the fast tier...$(RESET)\n"
-	@uv run pytest tests -m "not slow and not integration" -n 2
-	@printf "$(GREEN)>>> Fast tier passed.$(RESET)\n"
+test: ## 🧪 Run the unit tier: unmarked tests, no coverage
+	@printf "$(YELLOW)>>> Running the unit tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run unit
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-.PHONY: test-slow
-test-slow: ## Slow tier only (convergence sweeps, large grids, solver builds)
-	@uv run pytest tests -m slow -n 2
+test-docs: ## 📚 Run the tests that read a README, a page or a notebook
+	@printf "$(YELLOW)>>> Running the docs tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run docs
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-.PHONY: test-integration
-test-integration: ## Integration tier only (example scripts, end-to-end runs)
-	@uv run pytest tests -m integration
+test-extended: ## 🐢 Run the slow and integration tests (CI runs them after the merge)
+	@printf "$(YELLOW)>>> Running the extended tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run extended
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-.PHONY: test-all
-test-all: ## Every tier (what CI runs on main); ~2 GB per xdist worker, keep -n small
-	@printf "$(YELLOW)>>> Launching the whole suite...$(RESET)\n"
-	@uv run pytest tests -n 2
-	@printf "$(GREEN)>>> All tests passed.$(RESET)\n"
+test-all: ## 🧪 Run every tier, validation included
+	@printf "$(YELLOW)>>> Running every test...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run all
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
 ##@ Type Checking
 .PHONY: typecheck

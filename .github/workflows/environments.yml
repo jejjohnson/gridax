@@ -1,0 +1,50 @@
+name: Environments
+
+# What gridax does without the packages above it. ci.yml tests the whole workspace.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
+  gridax-numpy-only:
+    # gridax must install and run with NumPy alone: this environment has
+    # gridax, its declared dependencies and pytest, and no JAX or Equinox.
+    name: gridax without JAX
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/gridax
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check that JAX is absent
+        run: >-
+          uv run --isolated --no-project --python 3.12
+          --with . python -c "import importlib.util as u;
+          assert u.find_spec('jax') is None and u.find_spec('equinox') is None"
+
+      - name: Run the gridax tests
+        run: >-
+          uv run --isolated --no-project --python 3.12
+          --with . --with pytest python -m pytest tests -p no:cacheprovider
+          -m "not docs and not slow and not integration and not validation"
