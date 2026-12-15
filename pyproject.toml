@@ -186,6 +186,11 @@ sync = ["--extra", "test"]
 pytest = ["-n", "2"]
 macos = true
 
+# The unit tier is split over 2 runners, to keep a pull request under ten minutes.
+[[tool.geostack.ci.lanes]]
+name = "tests"
+shards = 2
+
 [tool.coverage.report]
 precision = 1
 show_missing = true
