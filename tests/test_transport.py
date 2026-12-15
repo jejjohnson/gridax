@@ -117,19 +117,21 @@ class TestAdvect:
 
     @pytest.mark.parametrize("name", GRIDS)
     @pytest.mark.parametrize("masked", [False, True])
-    def test_the_classes_are_the_function(self, name, masked):
+    # Upwind(11) is wider than the cached masks
+    @pytest.mark.parametrize(
+        "scheme", [*ALL.values(), Upwind(11)], ids=[*ALL, "upwind11"]
+    )
+    def test_the_classes_are_the_function(self, name, masked, scheme):
         grid = GRIDS[name]
         mask = island(grid) if masked else None
         prefix = "Spherical" if name[0] == "s" else ""
         op = getattr(bindings, f"{prefix}Advection{len(grid.axes)}D")(grid, mask)
         q, u, v = fields(grid, 3)
         args = (q, u) if len(grid.axes) == 1 else (q, u, v)
-        # Upwind(11) is wider than the cached masks
-        for scheme in (*ALL.values(), Upwind(11)):
-            want = g.advect(
-                *args, *(None,) * (3 - len(args)), grid, scheme=scheme, mask=mask
-            )
-            np.testing.assert_array_equal(op(*args, scheme=scheme), want)
+        want = g.advect(
+            *args, *(None,) * (3 - len(args)), grid, scheme=scheme, mask=mask
+        )
+        np.testing.assert_array_equal(op(*args, scheme=scheme), want)
 
     def test_is_minus_the_divergence_of_the_fluxes(self):
         q, u, v = fields(C2, 3)
