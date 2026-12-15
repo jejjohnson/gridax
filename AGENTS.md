@@ -427,7 +427,7 @@ the hosted runners (they show up as "worker 'gwN' crashed").
 
 The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md). Markers are registered in `pyproject.toml` with `--strict-markers`, and `tests/conftest.py` rejects a test marked both `slow` and `integration`.
 
-- **Unmarked (unit):** offline, deterministic, at most 5 s. CI fails an unmarked test that takes longer when the pull request changes its file, and lists the others in the job summary, because the first test to need a compiled JAX function pays for it. Keep each new test small (grids of 8–32 interior cells).
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
 - **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
 - **`@pytest.mark.slow`:** correct but over 5 s (convergence sweeps, large grids, gradients of high-order schemes, solver builds). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
 - **`@pytest.mark.integration`:** an end-to-end workflow (the `scripts/` models, the plugin's worked example, full time integrations), or several stack libraries together.

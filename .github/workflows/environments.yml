@@ -47,4 +47,3 @@ jobs:
         run: >-
           uv run --isolated --no-project --python 3.12
           --with . --with pytest python -m pytest tests -p no:cacheprovider
-          -m "not docs and not slow and not integration and not validation"
