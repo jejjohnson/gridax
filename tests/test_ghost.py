@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from gridax._src.operators._ghost import interior, zero_z_ghosts
 import jax
 import jax.numpy as jnp
+from gridax._src.operators._ghost import interior, zero_z_ghosts
+
 
 # ---------------------------------------------------------------------------
 # interior

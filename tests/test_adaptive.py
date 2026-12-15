@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 import gridax as g
-from gridax._src.analysis.differences import adaptive_difference
-from gridax._src.schemes.adaptive import policies
-from gridax.schemes import TVD, WENO, Adaptive, Biased, Centred, Upwind
 import gridax.stencils as gs
 import jax
 import numpy as np
 import pytest
+from gridax._src.analysis.differences import adaptive_difference
+from gridax._src.schemes.adaptive import policies
+from gridax.schemes import TVD, WENO, Adaptive, Biased, Centred, Upwind
+
 
 RNG = np.random.default_rng(498)
 NX, NY = 16, 13

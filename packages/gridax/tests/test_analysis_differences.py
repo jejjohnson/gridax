@@ -17,11 +17,12 @@ from pathlib import Path
 from typing import Any
 
 import gridax
+import numpy as np
+import pytest
 from gridax._src.analysis.differences import adaptive_difference
 from gridax.analysis import difference
 from gridax.stencils import difference_coeffs, difference_offsets, nonuniform_coeffs
-import numpy as np
-import pytest
+
 
 try:
     import jax

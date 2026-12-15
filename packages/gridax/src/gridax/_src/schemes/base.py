@@ -15,15 +15,16 @@ tier's offsets with the exact solver of Layer 0 (``gridax.stencils``).
 from __future__ import annotations
 
 import abc
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
-import math
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
 from gridax._src.stencils.coefficients import Data, _exact_coeffs
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

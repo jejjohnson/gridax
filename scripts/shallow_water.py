@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 """Nonlinear shallow-water double-gyre example.
 
 This script modernises the old nonlinear shallow-water example so that it uses the
@@ -38,6 +39,10 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import xarray as xr
 from _common import (
     make_preprocessing_dataset,
     save_animation_gif,
@@ -52,11 +57,8 @@ from gridax import (
 )
 from gridax.schemes import Upwind
 from integrix.march import heun_step
-import jax
 from jax import Array
-import jax.numpy as jnp
-import numpy as np
-import xarray as xr
+
 
 jax.config.update("jax_enable_x64", True)
 

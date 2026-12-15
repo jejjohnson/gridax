@@ -11,6 +11,10 @@ functional form (or documented composition) when ``mask=None``.
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     Mask2D,
     available_potential_energy,
@@ -21,10 +25,6 @@ from gridax import (
     stretching_term,
     tensor_strain,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures._helpers import assert_matches_golden
 from tests.fixtures.bindings import (
@@ -50,6 +50,7 @@ from tests.fixtures.inputs import (
     make_v_field_2d,
     make_y_coord_2d,
 )
+
 
 G_PRIME = 0.02
 F0, BETA, Y0 = 1.0, 0.5, 0.5

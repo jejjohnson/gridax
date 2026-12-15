@@ -9,13 +9,14 @@ script only to re-freeze on purpose:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 import itertools
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import gridax
-from gridax.schemes import TVD, WENO, Centred, Scheme, Upwind
 import numpy as np
+from gridax.schemes import TVD, WENO, Centred, Scheme, Upwind
+
 
 FROZEN = Path(__file__).parent / "data" / "reconstruction_frozen.npz"
 LIMITERS = ("minmod", "van_leer", "superbee", "mc")

@@ -26,7 +26,7 @@ Search `docs/capabilities.md` (the `boundary` groups): `Dirichlet`, `Neumann`, `
 
 ## 3. Export and document
 
-`packages/gridax/src/gridax/__init__.py` (import + `__all__`, next to `Dirichlet`), `::: gridax.NewBC` on `docs/api/boundary_conditions.md`, the formula on `docs/boundary_conditions.md`, `make capabilities`.
+`packages/gridax/src/gridax/__init__.py` (import + `__all__`, next to `Dirichlet`), `::: gridax.NewBC` on `docs/api/boundary_conditions.md`, the formula on `docs/boundary_conditions.md`, `uv run poe capabilities`.
 
 ## 4. Tests
 

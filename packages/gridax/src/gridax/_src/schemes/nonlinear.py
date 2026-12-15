@@ -7,10 +7,10 @@ Layer 0 (``gridax.stencils``).
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
-import functools
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
@@ -20,6 +20,7 @@ from gridax._src.advection import weno
 from gridax._src.advection.limiters import mc, minmod, superbee, van_leer
 from gridax._src.schemes.base import Scheme, Tier
 from gridax._src.schemes.linear import UPWIND1
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

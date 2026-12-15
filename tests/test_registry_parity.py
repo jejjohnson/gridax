@@ -12,11 +12,12 @@ import inspect
 import re
 
 import gridax
-from gridax._src.api import OPERATIONS, SUPPORT, grid_dispatch
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.api import OPERATIONS, SUPPORT, grid_dispatch
+
 
 GRIDS = {
     "CartesianCGrid1D": gridax.CartesianCGrid1D.from_interior(6, 1.0),
@@ -152,9 +153,10 @@ def test_one_public_name_per_operation():
     for name in gridax.__all__:
         obj = getattr(gridax, name)
         if inspect.isclass(obj):
-            if dataclasses.is_dataclass(obj):
-                if any(field.name == "grid" for field in dataclasses.fields(obj)):
-                    holders.add(name)
+            if dataclasses.is_dataclass(obj) and any(
+                field.name == "grid" for field in dataclasses.fields(obj)
+            ):
+                holders.add(name)
         elif callable(obj):
             parameters = set(inspect.signature(obj).parameters)
             assert not parameters & {"dx", "dy", "dz"}, name

@@ -9,9 +9,9 @@ numbers, run under ``jax.jit``, and that the output keeps the input's dtype.
 
 from __future__ import annotations
 
-from gridax.analysis import remap_axis, remap_axis_columns
 import numpy as np
 import pytest
+from gridax.analysis import remap_axis, remap_axis_columns
 
 
 class _Kernels:

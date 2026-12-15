@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from fractions import Fraction
 import itertools
+from fractions import Fraction
 
 import _reconstruction_cases as cases
 import gridax
-from gridax.schemes import TVD, WENO, Biased, Centred, Scheme, Upwind
 import gridax.stencils as gs
 import numpy as np
 import pytest
+from gridax.schemes import TVD, WENO, Biased, Centred, Scheme, Upwind
+
 
 F = Fraction
 

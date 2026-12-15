@@ -5,14 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 import gridax
-from gridax import Mask1D, Mask2D, Mask3D, count_contiguous
-from gridax.schemes import TVD, WENO, Centred, Upwind
 import jax
 import numpy as np
 import pytest
+from gridax import Mask1D, Mask2D, Mask3D, count_contiguous
+from gridax.schemes import TVD, WENO, Centred, Upwind
 from scipy.ndimage import binary_dilation
 
 from tests.fixtures import bindings
+
 
 SIZES = (2, 4, 6, 8, 10)
 RNG = np.random.default_rng(506)

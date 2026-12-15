@@ -38,12 +38,13 @@ Examples:
 
 from __future__ import annotations
 
-from fractions import Fraction
 import functools
 import math
+from fractions import Fraction
 from typing import Any, Literal
 
 from pipekit_array.arrays import namespace_of
+
 
 __all__ = [
     "METHODS",
@@ -190,7 +191,10 @@ def difference_coeffs(
         [1.0, -27.0, 27.0, -1.0]
         >>> [c * 16 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0)]
         [-1.0, 9.0, 9.0, -1.0]
-        >>> [c * 12 for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0, data="cell")]
+        >>> [
+        ...     c * 12
+        ...     for c in difference_coeffs((-1.5, -0.5, 0.5, 1.5), 0, data="cell")
+        ... ]
         [-1.0, 7.0, 7.0, -1.0]
     """
     return tuple(float(c) for c in _exact_coeffs(tuple(offsets), derivative, data))

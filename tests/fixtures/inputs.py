@@ -25,6 +25,8 @@ row ``j = NY // 2``.
 
 from __future__ import annotations
 
+import jax.numpy as jnp
+import numpy as np
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -35,9 +37,8 @@ from gridax import (
     SphericalCGrid2D,
     SphericalCGrid3D,
 )
-import jax.numpy as jnp
 from jaxtyping import Array, Bool, Float
-import numpy as np
+
 
 # ----------------------------------------------------------------------
 # Domain dimensions — total array shape (interior + 2 ghost cells per axis)

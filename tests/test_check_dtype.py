@@ -10,10 +10,10 @@ import subprocess
 import sys
 import textwrap
 
-from gridax.solvers import check_dtype
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax.solvers import check_dtype
 
 
 @pytest.mark.parametrize(

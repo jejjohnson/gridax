@@ -7,13 +7,14 @@ from fractions import Fraction
 from typing import Any
 
 import gridax as g
-from gridax._src.advection import linear, weno
-from gridax.schemes import TVD, WENO, Upwind
 import gridax.stencils as gs
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.advection import linear, weno
+from gridax.schemes import TVD, WENO, Upwind
+
 
 RNG = np.random.default_rng(497)
 

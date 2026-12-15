@@ -9,9 +9,9 @@ straight through.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import functools
 import inspect
+from collections.abc import Callable
 from typing import Any, cast
 
 from pipekit_array import DimArray
@@ -24,6 +24,7 @@ from gridax._src.grid.points import (
     as_stagger,
     point_stagger,
 )
+
 
 #: What a point of the declaration may be: a point name, or the name of the
 #: keyword argument that gives it (``"src"``, ``"dst"``, ``"at"``), or that

@@ -1,5 +1,9 @@
 """Tests for Advection1D, Advection2D, Advection3D."""
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -8,10 +12,6 @@ from gridax import (
     Mask3D,
 )
 from gridax.schemes import WENO, Centred, Upwind
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests._schemes import SCHEMES
 from tests.fixtures.bindings import Advection1D, Advection2D, Advection3D

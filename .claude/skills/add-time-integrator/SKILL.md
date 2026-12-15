@@ -52,7 +52,7 @@ belongs there, not here. finitevolX adds the schemes ocean models need
 pure functional` or `# Time integration — diffrax solvers`),
 `::: gridax.NewScheme` on `docs/api/time_integration.md`, the scheme on
 `docs/time_integration.md` and a usage snippet on
-`docs/time_integration_usage.md`; `make capabilities`.
+`docs/time_integration_usage.md`; `uv run poe capabilities`.
 
 ## 4. Tests
 

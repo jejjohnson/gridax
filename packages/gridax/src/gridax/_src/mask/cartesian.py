@@ -31,8 +31,8 @@ import dataclasses
 import functools
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
-from jaxtyping import Bool, Float
 import numpy as np
+from jaxtyping import Bool, Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.grid.points import POINT_AXES, Stagger, point_axes
@@ -45,6 +45,7 @@ from gridax._src.mask.base import (
 )
 from gridax._src.mask.utils import h_from_pooled, pool_bool, shifted
 from gridax._src.pytree import pytree_dataclass
+
 
 # The mask arrays are NumPy when a mask is built and JAX arrays (or tracers)
 # once a transform has flattened it. ``jaxtyping.Array`` imports JAX, so it

@@ -28,9 +28,10 @@ mask-aware variant not yet wired up) does not break the script.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 from pathlib import Path
-import sys
+
 
 # Make this script runnable directly via `python tests/fixtures/_gen_golden.py`
 # (and via `uv run python ...`).  Python prepends the script's *own* directory
@@ -54,6 +55,7 @@ import jax
 
 from tests._schemes import SCHEMES
 
+
 jax.config.update("jax_enable_x64", True)
 
 from tests.fixtures._helpers import save_golden
@@ -76,6 +78,7 @@ from tests.fixtures.inputs import (
     make_v_field_2d,
     make_v_field_3d,
 )
+
 
 # A registered entry: (operator_name, method_name, variant, callable).
 Entry = tuple[str, str, str, Callable[[], object]]

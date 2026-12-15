@@ -19,8 +19,8 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from jaxtyping import Bool, Float
 import numpy as np
+from jaxtyping import Bool, Float
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.stencils.coefficients import (

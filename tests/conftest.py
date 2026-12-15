@@ -12,7 +12,7 @@ float64
 Tiers
     Every test is in exactly one tier, selected with ``-m``:
 
-    * *unit* (unmarked): at most 5 s each.  The default lane: ``make test``.
+    * *unit* (unmarked): at most 5 s each.  The default lane: ``uv run poe test``.
     * ``docs``: reads a README, a docs page, a notebook or a skill card.
     * ``slow``: correct but over the 5 s budget — convergence sweeps, large
       grids, gradients of high-order schemes, solver construction.
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import jax
 import pytest
+
 
 jax.config.update("jax_enable_x64", True)
 

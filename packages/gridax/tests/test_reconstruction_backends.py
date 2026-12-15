@@ -11,9 +11,10 @@ import inspect
 
 import _reconstruction_cases as cases
 import gridax
-from gridax.advection import kernels
 import numpy as np
 import pytest
+from gridax.advection import kernels
+
 
 try:
     import jax

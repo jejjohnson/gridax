@@ -21,6 +21,7 @@ from typing import Any, dataclass_transform
 import numpy as np
 from pipekit_ops import on_import
 
+
 _STATIC = "static"
 
 

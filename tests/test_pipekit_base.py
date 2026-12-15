@@ -8,21 +8,23 @@ import sys
 
 import pytest
 
+
 pytest.importorskip("pipekit_jax")
 
 import equinox as eqx
 import gridax as fvx
+import jax
+import jax.numpy as jnp
+import numpy as np
 from gridax.pipekit import (
     GridOperator,
     over_leading,
 )
 from gridax.pipekit.testing import check_operator, compiled_hlo
-import jax
-import jax.numpy as jnp
-import numpy as np
 from pipekit_ops import Operator
 
 from tests.fixtures import bindings
+
 
 SPEC = (8, 6, 2.0, 1.5)
 GRID = fvx.CartesianCGrid2D.from_interior(*SPEC)

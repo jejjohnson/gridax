@@ -32,20 +32,21 @@ It is a developer tool: nothing in the test suite imports it.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
-from dataclasses import dataclass
 import json
 import re
 import statistics
 import sys
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
 
 import gridax as fvx
-from gridax.schemes import TVD, WENO, Upwind
-from gridax.solvers import masked_laplacian
 import jax
 import jax.numpy as jnp
 import numpy as np
+from gridax.schemes import TVD, WENO, Upwind
+from gridax.solvers import masked_laplacian
 
 
 @dataclass
@@ -325,8 +326,10 @@ def profile(n: int, nz: int, pattern: str, reps: int = 10, top: int = 8):
 
 
 def compare(a_path: str, b_path: str):
-    A = {r["name"]: r for r in json.load(open(a_path))["rows"]}
-    B = {r["name"]: r for r in json.load(open(b_path))["rows"]}
+    A, B = (
+        {r["name"]: r for r in json.loads(Path(path).read_text())["rows"]}
+        for path in (a_path, b_path)
+    )
     print(
         "| operator | fwd before → after (ms) | speedup "
         "| vjp before → after (ms) | speedup "

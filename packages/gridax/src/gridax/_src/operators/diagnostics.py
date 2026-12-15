@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 from geophysix.constants import STANDARD
 from jaxtyping import Float
-import numpy as np
 from pipekit_array.arrays import namespace_of, set_at
 
 from gridax._src.api import grid_dispatch
@@ -48,6 +48,7 @@ from gridax._src.operators.stencils import (
     diff_y_bwd_3d,
     diff_y_fwd_2d,
 )
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
@@ -180,7 +181,9 @@ def bernoulli_potential(
         >>> import gridax, numpy as np
         >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
         >>> one = np.ones(grid.shape)
-        >>> gridax.bernoulli_potential(one, one, one, grid, gravity=10.0)[2].tolist()
+        >>> gridax.bernoulli_potential(one, one, one, grid, gravity=10.0)[
+        ...     2
+        ... ].tolist()
         [0.0, 11.0, 11.0, 11.0, 0.0]
     """
     return bernoulli_potential._impl(grid, h, u, v, gravity=gravity, mask=mask)
@@ -286,7 +289,9 @@ def sw_potential_vorticity(
         >>> import gridax, numpy as np
         >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 3.0, 3.0)
         >>> one = np.ones(grid.shape)
-        >>> gridax.sw_potential_vorticity(one, one, 2 * one, 3 * one, grid)[2].tolist()
+        >>> gridax.sw_potential_vorticity(one, one, 2 * one, 3 * one, grid)[
+        ...     2
+        ... ].tolist()
         [0.0, 1.5, 1.5, 1.5, 0.0]
     """
     return sw_potential_vorticity._impl(grid, u, v, h, f, mask=mask)
@@ -370,9 +375,13 @@ def geostrophic_velocity(
 
     Examples:
         >>> import gridax, numpy as np
-        >>> grid = gridax.SphericalCGrid2D.from_interior(4, 3, (0, 8), (40, 46), R=1.0)
+        >>> grid = gridax.SphericalCGrid2D.from_interior(
+        ...     4, 3, (0, 8), (40, 46), R=1.0
+        ... )
         >>> h = np.broadcast_to(grid.coords("y")[:, None], grid.shape)
-        >>> u, v = gridax.geostrophic_velocity(h, grid, f=1.0 + 0.0 * h, gravity=2.0)
+        >>> u, v = gridax.geostrophic_velocity(
+        ...     h, grid, f=1.0 + 0.0 * h, gravity=2.0
+        ... )
         >>> u[2].round(6).tolist()
         [0.0, -2.0, -2.0, -2.0, -2.0, 0.0]
     """
@@ -916,7 +925,9 @@ def strain_magnitude_squared(
 
     Examples:
         >>> import gridax, numpy as np
-        >>> gridax.strain_magnitude_squared(np.array([3.0]), np.array([4.0])).tolist()
+        >>> gridax.strain_magnitude_squared(
+        ...     np.array([3.0]), np.array([4.0])
+        ... ).tolist()
         [25.0]
     """
     return sn**2 + ss**2

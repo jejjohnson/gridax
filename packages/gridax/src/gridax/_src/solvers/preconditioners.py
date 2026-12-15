@@ -16,6 +16,7 @@ from collections.abc import Callable
 
 from jaxtyping import Array, Float
 
+
 # ---------------------------------------------------------------------------
 # Spectral preconditioner
 # ---------------------------------------------------------------------------

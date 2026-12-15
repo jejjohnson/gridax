@@ -12,6 +12,7 @@ from gridax._src.boundary.fill import FACES
 from gridax._src.fields.cfield import CField, StaggerMismatchError
 from gridax._src.grid.points import Stagger, as_stagger, point_axes, point_stagger
 
+
 __all__ = ["apply_mask", "embed", "interior", "select"]
 
 #: A side of an axis, as a face name's pair.
@@ -166,10 +167,8 @@ def select(
         layer = ghost - 1 if side == 0 else n - ghost
         return at({axis: layer})
     on_wall = axis in point_axes(point, axes)
-    if side == 0:
-        layer = ghost - 1 if on_wall else ghost
-    else:
-        layer = n - 1 - ghost
+    inside = ghost - 1 if on_wall else ghost
+    layer = inside if side == 0 else n - 1 - ghost
     return at({**dict.fromkeys(axes, inner), axis: layer})
 
 

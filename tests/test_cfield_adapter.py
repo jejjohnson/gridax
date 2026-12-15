@@ -8,16 +8,18 @@ import textwrap
 
 import pytest
 
+
 pytest.importorskip("pipekit_array")
 
-from gridax import CField, StaggerMismatchError, combine
-from gridax._src.fields.adapter import CFieldAdapter
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pipekit_array as pa
+from gridax import CField, StaggerMismatchError, combine
+from gridax._src.fields.adapter import CFieldAdapter
 from pipekit_array.testing import check_adapter
 from pipekit_ops import BackendError, get_adapter, guard, signature_of
+
 
 DIMS = ("time", "y", "x")
 
@@ -171,9 +173,11 @@ class TestGuard:
         out = combine(jnp.add, a, b)
         assert isinstance(out.data, jax.Array)
         np.testing.assert_allclose(out.data, np.asarray(a.data) + b.data, rtol=1e-6)
-        with guard("raise"):
-            with pytest.raises(BackendError, match="combine: NumPy data joined jax"):
-                combine(jnp.add, a, b)
+        with (
+            guard("raise"),
+            pytest.raises(BackendError, match="combine: NumPy data joined jax"),
+        ):
+            combine(jnp.add, a, b)
 
     def test_numbers_and_constants_of_a_trace_are_not_moves(self):
         a, b = make("U", xp=np), make("U", seed=1)

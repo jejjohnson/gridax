@@ -15,6 +15,7 @@ import gaussx_linalg
 import jax
 import numpy as np
 
+
 _GOLDEN_DIR = Path(__file__).parent / "golden"
 
 

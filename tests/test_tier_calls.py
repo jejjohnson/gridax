@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import gridax
-from gridax._src.advection.reconstruct import _faces
-from gridax.schemes import TVD, WENO, Upwind
 import jax
 import numpy as np
 import pytest
+from gridax._src.advection.reconstruct import _faces
+from gridax.schemes import TVD, WENO, Upwind
+
 
 jax.config.update("jax_enable_x64", True)
 

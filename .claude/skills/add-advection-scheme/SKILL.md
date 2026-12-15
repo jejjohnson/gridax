@@ -50,7 +50,7 @@ Rules:
 
 `packages/gridax/src/gridax/__init__.py` (import + `__all__` group, e.g. `# WENO stencil
 functions`, `# Flux limiters`), the `docs/api/advection.md` /
-`docs/api/reconstruction.md` page, the list of schemes in `docs/advection.md` and `docs/schemes.md`, then `make capabilities`.
+`docs/api/reconstruction.md` page, the list of schemes in `docs/advection.md` and `docs/schemes.md`, then `uv run poe capabilities`.
 
 ## 4. Tests
 

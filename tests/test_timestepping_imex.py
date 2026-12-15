@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from integrix.march import imex_ssp2_step, split_explicit_step
 import jax
 import jax.numpy as jnp
 import numpy as np
+from integrix.march import imex_ssp2_step, split_explicit_step
+
 
 # ---------------------------------------------------------------------------
 # IMEX-SSP2

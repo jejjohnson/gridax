@@ -120,6 +120,7 @@ from gridax._src.solvers.spectral import (  # noqa: F401
     solve_poisson_fft_3d,
 )
 
+
 # ---------------------------------------------------------------------------
 # Capacitance matrix solver — thin wrapper for Mask2D support
 # ---------------------------------------------------------------------------

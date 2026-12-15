@@ -8,6 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+
 X = np.array([0.0, 0.5, 1.5, 2.0, 4.0, 4.5, 6.0])
 Y = np.array([7.0, 5.0, 4.5, 3.0, 1.0, 0.0])
 PLANES = {

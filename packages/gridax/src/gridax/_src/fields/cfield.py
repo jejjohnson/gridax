@@ -13,8 +13,8 @@ half a cell apart. Element-wise maths goes through
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
 import dataclasses
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from pipekit_array.arrays import namespace_of

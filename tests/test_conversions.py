@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Any
 import warnings
+from typing import Any
 
 import gridax as g
-from gridax import BC, LossyConversionWarning
-from gridax.schemes import WENO, Adaptive, Biased, Centred
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import BC, LossyConversionWarning
+from gridax.schemes import WENO, Adaptive, Biased, Centred
+
 
 RNG = np.random.default_rng(504)
 

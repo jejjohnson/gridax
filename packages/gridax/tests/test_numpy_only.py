@@ -15,6 +15,7 @@ import subprocess
 import sys
 import textwrap
 
+
 CHECKS = textwrap.dedent(
     """
     import numpy as np

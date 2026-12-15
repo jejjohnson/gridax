@@ -1,5 +1,9 @@
 """Tests for diagnostic operators: strain, enstrophy, energy, Okubo-Weiss, QG PV, vertical velocity."""
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import CartesianCGrid2D, CartesianCGrid3D, Mask3D, area_sum
 from gridax._src.operators.diagnostics import (
     available_potential_energy,
@@ -14,10 +18,6 @@ from gridax._src.operators.diagnostics import (
     tensor_strain,
 )
 from gridax._src.operators.jacobian import arakawa_jacobian
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import (
     Difference2D,

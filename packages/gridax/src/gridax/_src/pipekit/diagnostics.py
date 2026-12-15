@@ -36,6 +36,7 @@ from gridax._src.operators.diagnostics import (
 from gridax._src.operators.reductions import area_mean, area_sum
 from gridax._src.pipekit.base import GridOperator, over_leading
 
+
 Field = Float[Array, "*batch Ny Nx"]
 Scalar = Float[Array, "*batch"]
 
@@ -191,7 +192,9 @@ class Strain(GridOperator):
         >>> shear = Strain(grid=G, component="shear")(np.zeros((6, 6)), v)
         >>> bool(np.allclose(shear[1:-1, 1:-1], 4.0))
         True
-        >>> Strain(grid=G, component="vorticity")  # doctest: +IGNORE_EXCEPTION_DETAIL
+        >>> Strain(
+        ...     grid=G, component="vorticity"
+        ... )  # doctest: +IGNORE_EXCEPTION_DETAIL
         Traceback (most recent call last):
         ValueError: component
     """

@@ -16,9 +16,10 @@ import itertools
 import os
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of, pad, set_at
+
 
 BARRIER = os.environ.get("BARRIER") == "1"
 
@@ -47,6 +48,7 @@ from gridax._src.operators._ghost import interior
 from gridax._src.schemes.adaptive import policies
 from gridax._src.schemes.base import Ladder, Scheme, Tier
 from gridax._src.stencils.staggered import along, along_wet, crop, wet_windows
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

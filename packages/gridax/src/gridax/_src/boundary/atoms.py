@@ -22,14 +22,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of, set_at
 
 from gridax._src.grid.points import Stagger, point_axes
 from gridax._src.operators._utils import _metric_like
 from gridax._src.pytree import pytree_dataclass, static_field
 from gridax._src.stencils.coefficients import difference_coeffs
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array
@@ -414,7 +415,9 @@ class Robin(_Atom):
         >>> import gridax, numpy as np
         >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
         >>> h = np.tile(np.arange(6.0), (6, 1))  # h[j, i] = i
-        >>> out = gridax.fill_ghosts(h, grid, gridax.BC(x=gridax.Robin(1.0, 0.0, 2.0)))
+        >>> out = gridax.fill_ghosts(
+        ...     h, grid, gridax.BC(x=gridax.Robin(1.0, 0.0, 2.0))
+        ... )
         >>> out[2].tolist()  # b = 0: the Dirichlet value c / a = 2 on the wall
         [3.0, 1.0, 2.0, 3.0, 4.0, 0.0]
     """

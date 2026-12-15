@@ -6,6 +6,7 @@ from typing import Any
 
 from pipekit_ops import Graph, Operator, Sequential
 
+
 __all__ = ["graph_halo"]
 
 

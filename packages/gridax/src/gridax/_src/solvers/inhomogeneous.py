@@ -30,6 +30,7 @@ from jaxtyping import Array, Bool, Float
 from gridax import Mask2D
 from gridax._src.solvers.iterative import masked_laplacian
 
+
 # ---------------------------------------------------------------------------
 # Primitive: boundary_ring
 # ---------------------------------------------------------------------------
@@ -278,7 +279,9 @@ class KnownValueLifting(eqx.Module):
         >>> import numpy as np
         >>> import jax.numpy as jnp
         >>> from gridax._src.solvers.iterative import masked_laplacian
-        >>> from gridax._src.solvers.linear_operators import masked_helmholtz_operator
+        >>> from gridax._src.solvers.linear_operators import (
+        ...     masked_helmholtz_operator,
+        ... )
         >>> mask = np.zeros((6, 6), dtype=bool)
         >>> mask[1:-1, 1:-1] = True
         >>> lifting = KnownValueLifting(SolveDomain(mask), 1.0, 1.0, 1.0)

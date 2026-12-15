@@ -10,11 +10,12 @@ does not pollute the convergence measurement.
 
 from __future__ import annotations
 
-from gridax import CartesianCGrid1D, CartesianCGrid2D
 import jax.numpy as jnp
 import numpy as np
+from gridax import CartesianCGrid1D, CartesianCGrid2D
 
 from tests.fixtures.bindings import Difference1D, Difference2D
+
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -16,17 +16,18 @@ The steps are signed: the rows of a raster run from north to south, its
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import dataclasses
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, ClassVar
 
+import numpy as np
 from geophysix.earth import SPHERE
 from jaxtyping import Float
-import numpy as np
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.grid.points import Stagger, point_axes
 from gridax._src.pytree import pytree_dataclass, static_field
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

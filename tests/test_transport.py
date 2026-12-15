@@ -7,14 +7,15 @@ fixtures through the classes, which call the functions.
 from __future__ import annotations
 
 import gridax as g
-from gridax.schemes import TVD, WENO, Biased, Centred, Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax.schemes import TVD, WENO, Biased, Centred, Upwind
 
 from tests._schemes import SCHEMES
 from tests.fixtures import bindings
+
 
 C2 = g.CartesianCGrid2D.from_interior(16, 14, 4.0, 3.0)
 S2 = g.SphericalCGrid2D.from_interior(16, 14, (0.0, 40.0), (-60.0, 60.0), R=2.0)

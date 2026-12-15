@@ -38,22 +38,23 @@ V-cycle as a ``gaussx_linalg.MultigridPreconditioner`` for ``gaussx_linalg.CGSol
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import itertools
+from collections.abc import Callable
 from typing import Literal
 
 import equinox as eqx
 import gaussx_linalg
 import jax
 import jax.numpy as jnp
-from jaxtyping import Array, Float, Int
 import lineax as lx
 import numpy as np
+from jaxtyping import Array, Float, Int
 from scipy import linalg, sparse
 from scipy.sparse import csgraph
 
 from gridax import Mask2D
 from gridax._src.solvers.iterative import project_zero_mean, wet_components
+
 
 # Stencil offsets (dj, di): the finest operator is 5-point, the Galerkin
 # coarse operators are 9-point.
@@ -1103,7 +1104,9 @@ def build_multigrid_solver(
         >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import numpy as np
-        >>> from gridax._src.solvers.linear_operators import masked_helmholtz_operator
+        >>> from gridax._src.solvers.linear_operators import (
+        ...     masked_helmholtz_operator,
+        ... )
         >>> mask = np.zeros((10, 10))
         >>> mask[1:-1, 1:-1] = 1.0
         >>> solver = build_multigrid_solver(mask, 1.0, 1.0, lambda_=1.0)
@@ -1264,7 +1267,9 @@ def multigrid_levels(
         >>> levels = multigrid_levels(np.ones((10, 10)), 1.0, 1.0, lambda_=1.0)
         >>> (
         ...     len(levels),
-        ...     all(isinstance(lev, gaussx_linalg.MultigridLevel) for lev in levels),
+        ...     all(
+        ...         isinstance(lev, gaussx_linalg.MultigridLevel) for lev in levels
+        ...     ),
         ... )
         (2, True)
     """

@@ -20,14 +20,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
+import numpy as np
 from geophysix.earth import SPHERE
 from jaxtyping import Float
-import numpy as np
 from pipekit_array.arrays import namespace_of
 
 from gridax._src.grid.base import CurvilinearGrid2D, CurvilinearGrid3D, _as_leaf
 from gridax._src.grid.points import point_axes
 from gridax._src.pytree import pytree_dataclass
+
 
 # The coordinate arrays are NumPy when a grid is built and JAX arrays (or
 # tracers) once a transform has flattened it. ``jaxtyping.Array`` imports JAX,

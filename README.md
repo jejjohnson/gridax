@@ -42,7 +42,9 @@ Here $`\bar{q}_{j,i}`$ is the average of a tracer over cell $`(j, i)`$, held at 
 
 # today (gridax)
 # dq̄/dt, with WENO-5 face values
-tendency = gridax.advect(q, u, v, grid, scheme=WENO(5), mask=mask)  # (N_y, N_x) → (N_y, N_x)
+tendency = gridax.advect(
+    q, u, v, grid, scheme=WENO(5), mask=mask
+)  # (N_y, N_x) → (N_y, N_x)
 # today (gridax)
 # ∑ A dq̄/dt over the wet cells, zero to rounding
 budget = gridax.area_sum(tendency, grid, mask=mask)  # (N_y, N_x) → ()
@@ -117,7 +119,8 @@ import numpy as np
 grid = gridax.CartesianCGrid2D.from_interior(32, 32, Lx=1.0, Ly=1.0)
 # (x_i, y_j), the T-point coordinates
 x, y = np.meshgrid(
-    (np.arange(grid.Nx) - 0.5) * grid.spacing("x"), (np.arange(grid.Ny) - 0.5) * grid.spacing("y")
+    (np.arange(grid.Nx) - 0.5) * grid.spacing("x"),
+    (np.arange(grid.Ny) - 0.5) * grid.spacing("y"),
 )  # → (N_y, N_x), (N_y, N_x)
 # a closed basin with a round island in the middle
 wet = (x - 0.5) ** 2 + (y - 0.5) ** 2 > 0.15**2  # → (N_y, N_x)
@@ -240,10 +243,10 @@ scripts/           ← example models, the capability index and the docs build
 ```bash
 git clone https://github.com/jejjohnson/gridax.git
 cd gridax
-make install     # uv sync --all-extras and the pre-commit hooks
-make test        # the unit tier, on two workers
-make uv-lint     # ruff check, ruff format --check and ty, as CI runs them
-make docs        # the MyST site and the API reference, with every link checked
+uv run poe install     # uv sync --all-extras and the pre-commit hooks
+uv run poe test        # the unit tier, on two workers
+uv run poe check       # ruff, ty, and the unit and docs tests
+uv run poe docs        # the MyST site and the API reference, with every link checked
 ```
 
 [`AGENTS.md`](AGENTS.md) holds the rules for contributors and coding agents, from the module map and the C-grid contracts to the tests that enforce them, and [`docs/capabilities.md`](docs/capabilities.md) lists every public name before you write a new one. The icon and the logos come from [`docs/assets/render.py`](docs/assets/render.py), and the schematics are drawn in [geostack](https://github.com/jejjohnson/geostack/tree/main/docs/images/libraries) with the stack's other library figures.

@@ -11,6 +11,10 @@ Tests cover:
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax._src.advection.weno import (
     weno_3pts,
     weno_3pts_improved,
@@ -25,10 +29,7 @@ from gridax._src.advection.weno import (
     weno_9pts,
     weno_9pts_right,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
+
 
 # ---------------------------------------------------------------------------
 # Helpers

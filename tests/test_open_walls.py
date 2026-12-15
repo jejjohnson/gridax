@@ -17,15 +17,15 @@ from __future__ import annotations
 
 import itertools
 
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
     CartesianCGrid3D,
 )
 from gridax.schemes import WENO, Upwind
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests._schemes import SCHEMES
 from tests.fixtures.bindings import (

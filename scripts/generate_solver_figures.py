@@ -35,14 +35,15 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
-from pathlib import Path
 import time
+from pathlib import Path
 
 import equinox as eqx
 import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import matplotlib
+
 
 matplotlib.use("Agg")
 import gridax as fvx
@@ -51,6 +52,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
+
 
 jax.config.update("jax_enable_x64", True)
 

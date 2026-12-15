@@ -1,13 +1,13 @@
 """Tests for Difference1D, Difference2D, Difference3D."""
 
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
     CartesianCGrid3D,
 )
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import (
     Difference1D,

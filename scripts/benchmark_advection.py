@@ -32,14 +32,16 @@ import time
 
 import jax
 
+
 jax.config.update("jax_enable_x64", True)
 
 import gridax as fvx
-from gridax.schemes import TVD, WENO, Centred, Scheme, Upwind
-from integrix.march import rk3_ssp_step
 import jax.numpy as jnp
 import numpy as np
+from gridax.schemes import TVD, WENO, Centred, Scheme, Upwind
+from integrix.march import rk3_ssp_step
 from scipy.special import erf
+
 
 SCHEMES: dict[str, Scheme] = {
     "naive": Centred(),

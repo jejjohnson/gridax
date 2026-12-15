@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import pytest
 from gridax._src.operators.stencils import (
     avg_x_bwd_1d,
     avg_x_bwd_2d,
@@ -28,9 +31,7 @@ from gridax._src.operators.stencils import (
     diff_y_fwd_2d,
     diff_y_fwd_3d,
 )
-import jax
-import jax.numpy as jnp
-import pytest
+
 
 # =====================================================================
 # 1-D stencils

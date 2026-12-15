@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import equinox as eqx
 import gaussx_linalg
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import Mask2D
 from gridax._src.solvers.multigrid import (
     MultigridSolver,
@@ -16,10 +20,6 @@ from gridax._src.solvers.multigrid import (
     build_multigrid_solver,
 )
 from gridax.solvers import masked_laplacian, masked_neumann_laplacian
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures._helpers import cg_solve
 

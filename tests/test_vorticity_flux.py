@@ -6,16 +6,16 @@ Covers the public ``pv_flux_blend`` free function (parity with the
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid2D,
     vorticity_flux_upwind,
 )
 from gridax._src.operators._ghost import interior
 from gridax._src.operators.stencils import avg_xfwd_ybwd_2d, avg_y_bwd_2d
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures.bindings import Vorticity2D, pv_flux_blend
 

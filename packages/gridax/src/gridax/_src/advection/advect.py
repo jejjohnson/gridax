@@ -12,8 +12,8 @@ import functools
 import operator
 from typing import TYPE_CHECKING, Any, Literal
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import namespace_of, set_at
 
 from gridax._src.advection.reconstruct import axis_flux, check_scheme, extends
@@ -30,6 +30,7 @@ from gridax._src.grid import (
 from gridax._src.operators._utils import _metric_like, _safe_div_cos, _spacing
 from gridax._src.schemes.adaptive import policies
 from gridax._src.schemes.base import Scheme
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

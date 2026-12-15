@@ -15,11 +15,12 @@ the rest of the suite (a few seconds on a 64 × 64 grid).
 from __future__ import annotations
 
 import importlib
-from pathlib import Path
 import re
+from pathlib import Path
 
 import jax.numpy as jnp
 import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "finitevolx"

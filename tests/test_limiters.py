@@ -1,9 +1,9 @@
 """Tests for flux limiter functions in gridax._src.advection.limiters."""
 
-from gridax._src.advection.limiters import mc, minmod, superbee, van_leer
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.advection.limiters import mc, minmod, superbee, van_leer
 
 
 class TestMinmod:

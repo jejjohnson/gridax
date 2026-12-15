@@ -7,12 +7,12 @@ side.  U-points live at east faces (j, i+1/2), V-points at north faces
 
 from __future__ import annotations
 
-from geophysix.constants import STANDARD
-from gridax import CartesianCGrid2D
-from gridax._src.operators.diagnostics import kinetic_energy
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from geophysix.constants import STANDARD
+from gridax import CartesianCGrid2D
+from gridax._src.operators.diagnostics import kinetic_energy
 
 from tests.fixtures.bindings import bernoulli_potential
 

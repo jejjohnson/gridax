@@ -6,6 +6,10 @@ import itertools
 import math
 
 import diffrax as dfx
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from integrix.march import (
     IMEX_SSP2,
     RK3SSP,
@@ -16,10 +20,6 @@ from integrix.march import (
     RK2Heun,
     RK4Classic,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 
 def _decay_rhs(t, y, args):

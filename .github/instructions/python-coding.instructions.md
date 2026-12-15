@@ -50,7 +50,9 @@ already depends on (see "Boundaries" in `AGENTS.md`).
 
 ### Google-Style Docstrings
 ```python
-def east_difference(h: Float[Array, "Nx"], grid: CartesianCGrid1D) -> Float[Array, "Nx"]:
+def east_difference(
+    h: Float[Array, "Nx"], grid: CartesianCGrid1D
+) -> Float[Array, "Nx"]:
     """Forward difference in x: T-point -> U-point.
 
     δₓh[i+½] = (h[i+1] − h[i]) / Δx

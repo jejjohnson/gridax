@@ -82,6 +82,7 @@ from gridax._src.stencils.coefficients import (
 )
 from gridax._src.stencils.staggered import staggered_average, staggered_difference
 
+
 __all__ = [
     # Layer 0: coefficients
     "METHODS",

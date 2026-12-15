@@ -7,12 +7,12 @@ east-west / north-south extents of a lat-lon cell, and the reductions
 interior, never the ghost ring.
 """
 
-from geophysix.earth import SPHERE
-from gridax import SphericalCGrid2D, SphericalCGrid3D
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from geophysix.earth import SPHERE
+from gridax import SphericalCGrid2D, SphericalCGrid3D
 
 
 @pytest.fixture

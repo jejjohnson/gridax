@@ -22,7 +22,9 @@ any array backend (NumPy, JAX, CuPy, ...); on JAX they are compatible with
 Examples:
     >>> import gridax.stencils, numpy as np
     >>> h = np.arange(20.0).reshape(4, 5)  # h[j, i] = 5 j + i
-    >>> raw = gridax.stencils.diff_x_fwd_2d(h)  # pure index arithmetic, [Ny-2, Nx-2]
+    >>> raw = gridax.stencils.diff_x_fwd_2d(
+    ...     h
+    ... )  # pure index arithmetic, [Ny-2, Nx-2]
     >>> raw.shape
     (2, 3)
     >>> scaled = raw / 2.0  # the caller applies the metric, here dx = 2
@@ -35,9 +37,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import optimization_barrier
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

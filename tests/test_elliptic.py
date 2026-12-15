@@ -8,6 +8,10 @@ the re-export smoke tests.
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax._src.solvers.elliptic import (
     CapacitanceSolver,
     build_capacitance_solver,
@@ -20,12 +24,9 @@ from gridax._src.solvers.elliptic import (
     solve_poisson_dst,
     solve_poisson_fft,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures._helpers import cg_solve
+
 
 # ---------------------------------------------------------------------------
 # Fixtures

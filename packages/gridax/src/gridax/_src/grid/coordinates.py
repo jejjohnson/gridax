@@ -8,8 +8,8 @@ ghost ring included, in the order ``field.ravel()`` visits them.
 
 from __future__ import annotations
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 
 from gridax._src.grid.cartesian import CartesianCGrid1D, CartesianCGrid2D
 

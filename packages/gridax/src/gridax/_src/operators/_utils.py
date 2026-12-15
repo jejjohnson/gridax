@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from jaxtyping import Float
 import numpy as np
+from jaxtyping import Float
 from pipekit_array.arrays import constants_like, namespace_of, set_at
+
 
 if TYPE_CHECKING:
     from jaxtyping import Array

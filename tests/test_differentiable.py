@@ -8,11 +8,11 @@ tightens) and the gradient behaviour at the kink.
 
 from __future__ import annotations
 
-from gridax import smooth_abs, smooth_clamp, smooth_max
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import smooth_abs, smooth_clamp, smooth_max
 
 
 class TestSmoothAbs:

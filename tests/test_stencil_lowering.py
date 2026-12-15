@@ -21,6 +21,10 @@ These tests pin both halves of that contract:
 from __future__ import annotations
 
 import gridax as fvx
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax._src.operators._ghost import interior, zero_z_ghosts
 from gridax._src.operators.jacobian import _jacobian
 from gridax._src.operators.stencils import (
@@ -38,12 +42,9 @@ from gridax._src.operators.stencils import (
     diff_y_fwd_3d,
 )
 from gridax.schemes import WENO
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures import bindings
+
 
 NY, NX = 9, 12  # total shape incl. ghost ring; deliberately non-square
 

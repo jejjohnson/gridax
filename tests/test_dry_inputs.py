@@ -10,14 +10,15 @@ from collections.abc import Callable
 from typing import Any
 
 import gridax as g
-from gridax._src.api import OPERATIONS
-from gridax._src.gridops import defined_on
-from gridax._src.operators.triples import PAIRS, TRIPLES
-from gridax.schemes import Adaptive, Centred, Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.api import OPERATIONS
+from gridax._src.gridops import defined_on
+from gridax._src.operators.triples import PAIRS, TRIPLES
+from gridax.schemes import Adaptive, Centred, Upwind
+
 
 RNG = np.random.default_rng(205)
 GRIDS = {

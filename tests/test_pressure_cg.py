@@ -17,6 +17,7 @@ import pytest
 
 from tests.fixtures import bindings
 
+
 N = 34
 
 

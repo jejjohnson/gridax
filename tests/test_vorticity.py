@@ -1,9 +1,9 @@
 """Tests for Vorticity2D and Vorticity3D."""
 
-from gridax import CartesianCGrid2D, CartesianCGrid3D
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import CartesianCGrid2D, CartesianCGrid3D
 
 from tests.fixtures.bindings import Vorticity2D, Vorticity3D
 

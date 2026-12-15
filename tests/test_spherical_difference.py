@@ -1,15 +1,16 @@
 """Tests for SphericalDifference2D and SphericalDifference3D."""
 
-from gridax import (
-    SphericalCGrid2D,
-    SphericalCGrid3D,
-)
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import (
+    SphericalCGrid2D,
+    SphericalCGrid3D,
+)
 
 from tests.fixtures.bindings import SphericalDifference2D, SphericalDifference3D
+
 
 R = 1.0
 NX_INT, NY_INT = 10, 8
@@ -196,7 +197,7 @@ class TestLaplacianMerid:
 class TestJitGrad:
     def test_jit(self, diff, grid, rng):
         h = jax.random.normal(rng, (grid.Ny, grid.Nx))
-        result = jax.jit(lambda x: diff.diff_lon_T_to_U(x))(h)  # noqa: PLW0108
+        result = jax.jit(lambda x: diff.diff_lon_T_to_U(x))(h)
         assert result.shape == (grid.Ny, grid.Nx)
 
     def test_grad(self, diff, grid, rng):

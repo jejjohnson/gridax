@@ -32,7 +32,7 @@ new tag), or the lock fails to resolve.
    multigrid levels for `gaussx_linalg.MultigridPreconditioner`.
 2. Update the floor and the tag together.
 3. `uv lock`, then `uv sync --all-extras`.
-4. `make capabilities`: the upstream sections and their recorded versions
+4. `uv run poe capabilities`: the upstream sections and their recorded versions
    change. If `tests/test_capabilities.py` now reports a clash (a new
    upstream name equal to a finitevolX name for a different object),
    rename, or add it to `ALLOWED_SHARED_NAMES` in `scripts/capabilities.py`
@@ -45,7 +45,7 @@ uv run pytest -n 2 tests/test_elliptic.py tests/test_pressure_cg.py \
   tests/test_capacitance_residual.py tests/test_solver_deprecations.py \
   tests/test_multigrid.py tests/test_tridiagonal.py tests/test_scripts.py \
   tests/test_capabilities.py
-make test
+uv run poe test
 ```
 
 - A removed or renamed re-export is a breaking change for finitevolX users:
@@ -56,7 +56,7 @@ make test
   deprecated calls.
 - If the upstream now provides something finitevolX hand-rolls, note it in
   the PR; converting it is a separate change unless it is a one-liner.
-- `make typecheck`, lint and format, then the `pre-pr-check` skill.
+- `uv run poe typecheck`, lint and format, then the `pre-pr-check` skill.
 
 The PR title is `build(deps): bump spectraldiffx to X.Y.Z` (or `gaussx to
 vX.Y.Z`, or both together).

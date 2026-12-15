@@ -8,8 +8,8 @@ orders, and check that the old `gridax.analysis` names are gone.
 
 from __future__ import annotations
 
-from fractions import Fraction
 import math
+from fractions import Fraction
 
 import gridax.analysis
 import gridax.stencils as gs

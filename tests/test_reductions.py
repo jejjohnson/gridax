@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid2D,
     CartesianCGrid3D,
@@ -18,10 +22,7 @@ from gridax._src.operators.reductions import (
     volume_sum,
     volume_weights,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
+
 
 R = 6.371e6
 

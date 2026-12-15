@@ -12,11 +12,12 @@ from __future__ import annotations
 from fractions import Fraction
 from pathlib import Path
 
-from gridax._src.advection import linear
-from gridax._src.stencils.coefficients import _exact_coeffs
 import gridax.stencils as gs
 import numpy as np
 import pytest
+from gridax._src.advection import linear
+from gridax._src.stencils.coefficients import _exact_coeffs
+
 
 # (function, first cell relative to the face's left cell, number of cells)
 LINEAR = {

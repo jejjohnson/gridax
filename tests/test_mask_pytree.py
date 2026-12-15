@@ -14,6 +14,10 @@ from pathlib import Path
 from typing import ClassVar
 
 import equinox as eqx
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from gridax import (
     CartesianCGrid1D,
     CartesianCGrid2D,
@@ -24,13 +28,10 @@ from gridax import (
     SphericalCGrid2D,
 )
 from gridax.schemes import WENO
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
 
 from tests.fixtures import inputs
 from tests.fixtures.bindings import Advection1D, Advection2D, Advection3D
+
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "tests" / "fixtures" / "mask_fields_pre_419.npz"

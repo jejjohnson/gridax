@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import itertools
 
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
 from integrix.march import (
     ab2_step,
     ab3_step,
@@ -13,10 +17,7 @@ from integrix.march import (
     rk3_ssp_step,
     rk4_step,
 )
-import jax
-import jax.numpy as jnp
-import numpy as np
-import pytest
+
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import gridax
-from gridax import BC, Mask1D, Mask2D, Mask3D, Periodic
-from gridax._src.boundary.fill import wrapped_mask
-from gridax.schemes import WENO, Adaptive, Centred, Upwind
 import jax
 import numpy as np
 import pytest
+from gridax import BC, Mask1D, Mask2D, Mask3D, Periodic
+from gridax._src.boundary.fill import wrapped_mask
+from gridax.schemes import WENO, Adaptive, Centred, Upwind
+
 
 RINGS = {
     "wrap": {"mode": "wrap"},

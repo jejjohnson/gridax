@@ -17,6 +17,7 @@ import gridax.stencils as gs
 import numpy as np
 import pytest
 
+
 try:
     import jax
     import jax.numpy as jnp

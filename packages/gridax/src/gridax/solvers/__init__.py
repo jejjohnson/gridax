@@ -19,6 +19,7 @@ The tridiagonal solves are gaussx's: ``gaussx_linalg.tridiagonal_solve`` and
 
 from __future__ import annotations
 
+
 try:
     import equinox as _equinox  # noqa: F401
     import gaussx_linalg as _gaussx_linalg  # noqa: F401
@@ -139,6 +140,7 @@ from gridax._src.solvers.spectral_transforms import (
     idst,
     idstn,
 )
+
 
 __all__ = [
     "BoundaryCondition",

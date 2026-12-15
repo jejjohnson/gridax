@@ -14,9 +14,10 @@ import re
 
 import _reconstruction_cases as cases
 import gridax
-from gridax.schemes import TVD, WENO, Centred, Upwind
 import numpy as np
 import pytest
+from gridax.schemes import TVD, WENO, Centred, Upwind
+
 
 try:
     import jax

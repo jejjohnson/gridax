@@ -7,15 +7,17 @@ from typing import Any
 
 import pytest
 
+
 pytest.importorskip("pipekit_jax")
 
 import gridax as g
 import gridax.pipekit as gp
-from gridax.schemes import WENO, Adaptive, Biased, Centred
 import jax
 import jax.numpy as jnp
 import numpy as np
+from gridax.schemes import WENO, Adaptive, Biased, Centred
 from pipekit_ops import Graph, Input, Operator, Sequential
+
 
 DX, DY = 0.25, 0.2
 NX, NY = 40, 36

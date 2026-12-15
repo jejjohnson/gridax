@@ -37,9 +37,9 @@ import numbers
 
 import gaussx_linalg
 import jax.numpy as jnp
-from jaxtyping import Array, Bool, Float
 import lineax as lx
 import numpy as np
+from jaxtyping import Array, Bool, Float
 
 from gridax import Mask2D
 from gridax._src.solvers.spectral import (
@@ -48,6 +48,7 @@ from gridax._src.solvers.spectral import (
     fft_eigenvalues,
 )
 from gridax._src.solvers.spectral_transforms import dctn, dstn, idctn, idstn
+
 
 # ---------------------------------------------------------------------------
 # Orthonormal transform pairs (module-level so gaussx's static fields hash

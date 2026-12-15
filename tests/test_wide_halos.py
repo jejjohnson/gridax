@@ -5,10 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 import gridax as g
-from gridax.schemes import TVD, WENO, Biased, Centred, Upwind
 import jax
 import numpy as np
 import pytest
+from gridax.schemes import TVD, WENO, Biased, Centred, Upwind
+
 
 RNG = np.random.default_rng(512)
 NX, NY = 14, 12

@@ -30,4 +30,5 @@ from gridax._src.schemes.base import Scheme, Tier
 from gridax._src.schemes.linear import Biased, Centred, Upwind
 from gridax._src.schemes.nonlinear import TVD, WENO
 
+
 __all__ = ["TVD", "WENO", "Adaptive", "Biased", "Centred", "Scheme", "Tier", "Upwind"]

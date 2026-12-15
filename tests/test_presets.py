@@ -5,12 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 import gridax as g
-from gridax import BC
-from gridax.schemes import WENO, Centred, Upwind
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax import BC
+from gridax.schemes import WENO, Centred, Upwind
+
 
 RNG = np.random.default_rng(510)
 GRID = g.CartesianCGrid2D.from_interior(7, 6, 3.5, 2.4)

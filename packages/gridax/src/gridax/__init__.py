@@ -193,9 +193,11 @@ from gridax._src.operators.stencils import (
     diff_z_fwd_3d,
 )
 
+
 __version__ = "0.4.6"  # x-release-please-version
 
 from gridax._src.operators.vorticity import vorticity_flux_upwind
+
 
 __all__ = [
     # Grids: topology, uniform metric, concrete coordinate systems

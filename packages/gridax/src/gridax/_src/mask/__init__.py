@@ -15,6 +15,7 @@ from gridax._src.mask.utils import (
     pool_bool,
 )
 
+
 __all__ = [
     # Stencil capability
     "StencilCapability1D",

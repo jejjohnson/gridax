@@ -9,22 +9,23 @@ mask.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import importlib
 import inspect
 import itertools
+from collections.abc import Callable
 
 import equinox as eqx
 import gridax as fvx
-from gridax._src.api import OPERATIONS, SUPPORT
-from gridax.stencils import interior
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from gridax._src.api import OPERATIONS, SUPPORT
+from gridax.stencils import interior
 
 from tests.fixtures.inputs import make_grid_2d, make_mask_2d
 from tests.test_gridops import CALLS
+
 
 BATCH = (2, 3)
 GRID = make_grid_2d()

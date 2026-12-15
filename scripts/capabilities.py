@@ -11,7 +11,7 @@ writing a helper ("Reuse before you write" in ``AGENTS.md``).
 
 Usage::
 
-    make capabilities                                   # rewrite the index
+    uv run poe capabilities                                   # rewrite the index
     uv run python scripts/capabilities.py --check       # fail if stale
 
 ``tests/test_capabilities.py`` runs the check. The upstream sections depend
@@ -26,14 +26,15 @@ the reason.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import importlib
 import importlib.metadata
 import inspect
-from pathlib import Path
 import re
 import sys
 import types
+from collections import defaultdict
+from pathlib import Path
+
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "docs" / "capabilities.md"
@@ -326,7 +327,7 @@ def render() -> str:
                 "gaussx and integrix.march, which gridax builds on. Search this",
                 "page before writing a helper: if what you need is here, compose",
                 "it; if it is almost here, extend it where it lives. Regenerate",
-                "with `make capabilities` after changing a public API",
+                "with `uv run poe capabilities` after changing a public API",
                 "(`tests/test_capabilities.py` checks it is current).",
             ]
         ),
@@ -369,7 +370,7 @@ def main() -> int:
     if args.check:
         current = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
         if stale(current, text):
-            print(f"{INDEX.relative_to(ROOT)} is stale; run `make capabilities`")
+            print(f"{INDEX.relative_to(ROOT)} is stale; run `uv run poe capabilities`")
             status = 1
     else:
         INDEX.write_text(text, encoding="utf-8")

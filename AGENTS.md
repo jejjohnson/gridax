@@ -87,7 +87,7 @@ model.
 Before writing a stencil, an operator, a BC, a solver or a helper, find out
 whether it exists:
 
-1. **Search the capability index.** [`docs/capabilities.md`](docs/capabilities.md) lists every name in the `__all__` of `gridax`, its `stencils` / `advection` / `analysis` namespaces, `gridax.solvers` and `gridax.pipekit`, grouped by the module that defines it (re-exports grouped by library), with a one-line summary; then the public API of spectraldiffx, gaussx and integrix.march. It is generated (`make capabilities`) and checked by `tests/test_capabilities.py`.
+1. **Search the capability index.** [`docs/capabilities.md`](docs/capabilities.md) lists every name in the `__all__` of `gridax`, its `stencils` / `advection` / `analysis` namespaces, `gridax.solvers` and `gridax.pipekit`, grouped by the module that defines it (re-exports grouped by library), with a one-line summary; then the public API of spectraldiffx, gaussx and integrix.march. It is generated (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`.
 2. **Read the theory page for the area** (see "Documentation" below): most
    operator families document the stencil, the ghost cells they read and the
    mask semantics there.
@@ -335,7 +335,7 @@ apply BCs to intermediate fields before chaining operators.
 
 ### The public API
 
-- Export a new public name from `packages/gridax/src/gridax/__init__.py` (import plus an entry in `__all__`, in its logical group), or, for a name that needs JAX, from `packages/gridax/src/gridax/solvers/__init__.py` (its `__all__` is sorted) or `gridax/pipekit/__init__.py`; give it a `::: gridax.Name` (or `::: gridax.solvers.Name`) entry on its page in `docs/api/` (`tests/test_public_names.py` checks it), and run `make capabilities`.
+- Export a new public name from `packages/gridax/src/gridax/__init__.py` (import plus an entry in `__all__`, in its logical group), or, for a name that needs JAX, from `packages/gridax/src/gridax/solvers/__init__.py` (its `__all__` is sorted) or `gridax/pipekit/__init__.py`; give it a `::: gridax.Name` (or `::: gridax.solvers.Name`) entry on its page in `docs/api/` (`tests/test_public_names.py` checks it), and run `uv run poe capabilities`.
 - Google-style docstrings (`Args:`, `Returns:`, `Raises:`, `Examples:`, with no types, which the signature gives): the one-line summary, then the defining formula in Unicode half-index notation, then the sections; each argument says its symbol. Every public name has an `Examples:` section that builds its own small data and shows shapes, booleans or exact values. `packages/gridax/tests/test_docstring_examples.py` runs every example as a doctest, skipping one that needs an extra that is not installed. Every private function and class, and every private method that does not override a hook a base class documents (`_apply`, `_ghost`, `_ladder`, …), has at least a one-line docstring saying what it does, so the next contributor finds it and reuses it instead of writing it again; it needs no `Examples:`. Closures nested in a function are exempt. `packages/gridax/tests/test_private_docstrings.py` checks it.
 
 ## What enforces them
@@ -402,19 +402,19 @@ Always run Python tools through `uv run` (never the system Python); `git`,
 `ls` and other non-Python commands need no `uv run`.
 
 ```bash
-make install              # uv sync --all-extras + pre-commit hooks
-make test                 # the unit tier, on two workers (no coverage)
-make test-docs            # the tests that read a README, a page or a notebook
-make test-extended        # the slow and integration tests (CI runs them after the merge)
-make test-all             # every tier
-make uv-lint              # ruff check . + ruff format --check . + ty (mirrors CI)
-make uv-format            # ruff format . && ruff check --fix .
-make typecheck            # uv run ty check packages/gridax/src
-make ci                   # lint, format check, ty, tests
-make capabilities         # regenerate docs/capabilities.md
-make docs                 # build the docs site into public/ and check every link
-make docs-serve           # build, then serve the docs at http://127.0.0.1:8000
-make uv-pre-commit        # every pre-commit hook on every file
+uv run poe install              # uv sync --all-extras + pre-commit hooks
+uv run poe test                 # the unit tier, on two workers (no coverage)
+uv run poe test-docs            # the tests that read a README, a page or a notebook
+uv run poe test-extended        # the slow and integration tests (CI runs them after the merge)
+uv run poe test-all             # every tier
+uv run poe lint                 # ruff check .
+uv run poe format               # ruff format . && ruff check --fix .
+uv run poe typecheck            # uv run ty check packages/gridax/src
+uv run poe check                # lint, format check, ty, and the unit and docs tests
+uv run poe capabilities         # regenerate docs/capabilities.md
+uv run poe docs                 # build the docs site into public/ and check every link
+uv run poe docs-serve           # build, then serve the docs at http://127.0.0.1:8000
+uv run poe precommit            # every pre-commit hook on every file
 ```
 
 Run one test from the repo root (the `tests` package imports
@@ -465,20 +465,20 @@ The tiers, their names and the workflows are the same in every repository of the
 
 All of these must pass, from the repo root:
 
-1. `make test-all` (or `uv run pytest tests -n 2`): zero failures. While
-   iterating, `make test` (the unit tier) plus the slow tests of the files you
+1. `uv run poe test-all` (or `uv run pytest tests -n 2`): zero failures. While
+   iterating, `uv run poe test` (the unit tier) plus the slow tests of the files you
    touched is enough; run every tier before pushing.
 2. `uv run ruff check .`: the **entire** repo, including `tests/` and
    `scripts/` (CI runs `ruff check .`; a subdirectory misses their import
    sorting). `docs/` and `notebooks/` are excluded by the ruff config.
 3. `uv run ruff format --check .`
-4. `uv run ty check packages/gridax/src` (`make typecheck`): no errors.
-5. After changing a public API: `make capabilities`, and the `docs/api` page.
+4. `uv run ty check packages/gridax/src` (`uv run poe typecheck`): no errors.
+5. After changing a public API: `uv run poe capabilities`, and the `docs/api` page.
 6. After changing an operator's math on purpose: regenerate the goldens
    (`uv run python tests/fixtures/_gen_golden.py`) and explain the diff in
    the PR.
 7. After changing a dependency: `uv lock`, and commit `uv.lock`.
-8. After changing docs or docstrings: `make docs` (needs mystmd: `npm install -g mystmd`). It fails on MyST errors and any broken link, and lists MyST warnings without failing, so read its log for new ones; the `Docs` workflow runs it on every pull request.
+8. After changing docs or docstrings: `uv run poe docs` (needs mystmd: `npm install -g mystmd`). It fails on MyST errors and any broken link, and lists MyST warnings without failing, so read its log for new ones; the `Docs` workflow runs it on every pull request.
 
 ## Coding principles
 
@@ -550,7 +550,7 @@ operations.
 
 ## Documentation
 
-Two tools build one site (`docs/README.md` has the details): mystmd builds the theory pages, usage guides, research notes and notebooks from `docs/myst.yml`, and Zensical + mkdocstrings (Google docstring style) builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`make docs`) builds both, assembles them into `public/` and fails on any broken link; `docs.yml` runs it on every pull request, and `pages.yml` deploys on every push to `main`. Each topic has a theory page in the MyST `toc` and an API page in the Zensical nav:
+Two tools build one site (`docs/README.md` has the details): mystmd builds the theory pages, usage guides, research notes and notebooks from `docs/myst.yml`, and Zensical + mkdocstrings (Google docstring style) builds the API reference from `mkdocs.yml` into `/reference/`. `scripts/build_docs.py` (`uv run poe docs`) builds both, assembles them into `public/` and fails on any broken link; `docs.yml` runs it on every pull request, and `pages.yml` deploys on every push to `main`. Each topic has a theory page in the MyST `toc` and an API page in the Zensical nav:
 
 | Topic | Theory / usage | API |
 |---|---|---|

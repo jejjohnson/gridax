@@ -10,6 +10,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+
 RNG = np.random.default_rng(373)
 PERIODIC = g.BC.periodic()
 BOX = g.CartesianCGrid2D.from_interior(16, 12, 4.0, 2.0)  # dx = 0.25, dy = 1/6

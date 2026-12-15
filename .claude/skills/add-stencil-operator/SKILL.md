@@ -51,7 +51,7 @@ step-by-step.
   logical group (e.g. under `# Difference stencils`, `# Diagnostics`).
 - `::: gridax.NewName` on the matching `docs/api/*.md` page; a
   paragraph (formula, stagger, ghost cells read) on the theory page.
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 4. Tests
 
