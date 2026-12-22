@@ -33,6 +33,10 @@ project:
     - design/research/boundaries/plan.md
   toc:
     - file: index.md
+    - title: Tutorials
+      children:
+        - file: tutorials.md
+          title: Boxes, triangles and waves
     - title: Getting started
       children:
         - file: quickstart.md
