@@ -82,6 +82,8 @@ artifacts written by each script.
 
 ## Documentation
 
+[Boxes, triangles and waves](tutorials.md) is the contents page of a tutorial series on putting a sea in a computer: 39 notebooks on finite volumes with gridax, triangle meshes with [meshax](https://jejjohnson.github.io/meshax/) and spectral methods with [spectraldiffx](https://jejjohnson.github.io/spectraldiffx/), and on choosing between them.
+
 For detailed API documentation, see the [API Reference](https://jejjohnson.github.io/gridax/reference/).
 
 ## Citation
