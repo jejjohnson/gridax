@@ -5,7 +5,7 @@ description: Add a spatial operator to finitevolX — a raw stencil (Layer 1) or
 
 # Add a stencil operator
 
-Read contracts 1–3 and 6–7 in `AGENTS.md` (the C-grid, the interior idiom
+Read contracts 1–3 and 6–7 in `.claude/rules/code.md` (the C-grid, the interior idiom
 and the layers, masks, units, JAX numerics) first; this is the
 step-by-step.
 

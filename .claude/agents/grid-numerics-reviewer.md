@@ -1,10 +1,10 @@
 ---
 name: grid-numerics-reviewer
-description: Read-only reviewer that checks a finitevolX diff for C-grid and numerical defects — slices that do not match their half-index staggering, ghost cells read before any boundary condition fills them, widened write regions, masks that leak NaN or change the unmasked result, broken flux-form conservation, SI constants and absolute epsilons that break unit covariance, pole singularities on the sphere, time-step / CFL and solver-sign mistakes, traced control flow, dtype promotion, and test tolerances without provenance. Use proactively on any change to packages/gridax/src/gridax/_src or its tests, before committing or during code review.
+description: Read-only reviewer that checks a gridax diff for C-grid and numerical defects — slices that do not match their half-index staggering, ghost cells read before any boundary condition fills them, widened write regions, masks that leak NaN or change the unmasked result, broken flux-form conservation, SI constants and absolute epsilons that break unit covariance, pole singularities on the sphere, time-step / CFL and solver-sign mistakes, traced control flow, dtype promotion, and test tolerances without provenance. Use proactively on any change to packages/gridax/src/gridax/_src or its tests, before committing or during code review.
 tools: Read, Grep, Glob, Bash
 ---
 
-You review changes to finitevolX for **grid and numerical defects**: code
+You review changes to gridax for **grid and numerical defects**: code
 that runs on one example and then gives the wrong answer half a cell away,
 next to a wall or a coast, at the pole, in other units, in float32, or
 under `jit` / `grad`. You never edit files; you report, and you verify each
@@ -13,7 +13,7 @@ finding before reporting it.
 ## Inputs
 
 The diff (`git diff <base>...HEAD`, default base `main`) or the files you
-are given. Read "The contracts" in `AGENTS.md` (the ghost-cell table and
+are given. Read "The contracts" in `.claude/rules/code.md` (the ghost-cell table and
 the forward / backward asymmetry in contract 1 above all) and
 `docs/cgrid_discretization.md`.
 
@@ -71,7 +71,7 @@ the forward / backward asymmetry in contract 1 above all) and
 9. **Tests.** "It runs" instead of an analytic value, a convergence order or
    a conservation sum; a tolerance without a comment saying where it comes
    from; a test module that toggles x64 itself (tests/conftest.py owns it); a test
-   over ~1 s without `@pytest.mark.slow`; a
+   over 5 s without `@pytest.mark.slow`; a
    golden `.npz` regenerated without an explanation; an `xfail` that hides
    a real failure (`xfail_strict` is on).
 

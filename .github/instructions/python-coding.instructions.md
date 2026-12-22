@@ -76,7 +76,7 @@ def east_difference(
 - Use `jaxtyping` for array shapes: `Float[Array, "Ny Nx"]` (documentation
   only: nothing checks them at run time)
 - A function of a grid is declared with `@grid_dispatch` over `@located`
-  (`AGENTS.md`, contract 2); what holds arrays is a `pytree_dataclass`
+  (`.claude/rules/code.md`, contract 2); what holds arrays is a `pytree_dataclass`
 
 ### Stencil Comments
 Every stencil operation must include the half-index formula:

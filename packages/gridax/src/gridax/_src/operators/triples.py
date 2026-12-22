@@ -2,7 +2,8 @@
 
 A move along an axis is a forward stencil when the destination gains the
 axis's half step (T to U along x) and a backward one when it loses it (U to
-T), in the same-index convention (AGENTS.md contract 1). The tables hold every
+T), in the same-index convention (contract 1 of
+``.claude/rules/code.md``). The tables hold every
 move that has a raw stencil, for each rank.
 """
 
