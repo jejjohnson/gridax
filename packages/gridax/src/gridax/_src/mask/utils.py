@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 from jaxtyping import Bool, Float
@@ -661,5 +661,5 @@ def _period(grid: CartesianAGrid2D, axis: str) -> float:
     if axis not in grid.periodic:
         return 0.0
     # a periodic axis is uniform, so it has a step, also with a single point
-    step: Any = grid._step(axis)
+    step = cast(Any, grid._step(axis))
     return abs(float(step)) * grid.shape[("y", "x").index(axis)]
