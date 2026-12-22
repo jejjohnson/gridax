@@ -27,71 +27,103 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **Status.** *New* means the notebook has not been written. *Rework* means that a page in one of our docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#btw-build-list) says what is missing. Under *Where it breaks*, the numbers in chapters 2, 3, 6, 7 and 9 were measured on a small version of the scenario, and those in chapter 5 are from the docs of meshax. The other chapters say it in words.
 
+(btw-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **decide what your numbers stand for (box averages, corner values or wave heights), then move, mix and solve with them, and compare the methods at equal cost.** Every chapter opens one word of that sentence, and every notebook opens one word of its chapter. So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.** Level 1 runs all of it on one problem, which is what chapter 1 and the real coasts of chapter 12 do. Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [2](#btw-ch2), [4](#btw-ch4) to [6](#btw-ch6) | boxes, triangles, waves |
+| verb | what is done? | [3](#btw-ch3), [7](#btw-ch7) to [11](#btw-ch11) | take a slope, move, mix, solve, compare |
+| sentence | what does the whole thing do? | [1](#btw-ch1), [12](#btw-ch12) | your own coast, from a shoreline to a choice |
+
+The nouns and the verbs form a table. The three nouns are Parts II to IV, and the verbs of Parts V and VI are then done once for each noun: an ash cloud moves through the walls of a box in [chapter 7](#btw-ch7) and through the edges of a triangle in [chapter 8](#btw-ch8). The adverbs sit inside those chapters, because upwind, WENO and conjugate gradients are ways of doing the same thing.
+
+**What you call is the main object you import, and its rung on the same ladder.** The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used. [2.2](#btw-ch2) is an adjective (staggered), but what you call is `CartesianCGrid2D`, the grid that has the property. A name with a dot belongs to the library in front of it.
+
+| Rung | What it is | Same word as |
+| --- | --- | --- |
+| structure | what the calls act on, such as a grid, a mask or a mesh | noun |
+| primitive | one call on it | verb |
+| strategy | settings that say how to compute | adverb |
+| model | an object that holds meaning and state | noun phrase |
+| algorithm | a method over models, as one function | sentence |
+| setup | builds a structure or a model's state once, beside the ladder | none |
+
+A dash means that the notebook needs new code (⚒) or sets several methods side by side. Where a notebook uses several objects, the column gives the one that carries its idea.
+
 (btw-contents)=
 ## Contents
 
 The brackets hold the [scenario](#btw-scenarios) and the [method](#btw-methods).
 
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists, ○ it is still to be written.
+
 ```text
-Boxes, triangles and waves (39)        ★ = core path, ⚒ = needs new code
-├── I · One equation, three ways to write it down (3): what does a computer keep of a smooth sea?
-│   └── 1  The same sea three times
-│       ├── ★ 1.1  A sea becomes a list of numbers: box averages, corner values, wave heights  [island sea · all three]
-│       ├── ★ 1.2  One warm patch, carried three ways  [warm eddy · all three]
-│       └── ★ 1.3  How wrong is it, and how fast does it get better? Error, order, and a made-up answer to check against  [warm eddy · all three]
-├── II · Boxes (6): where does each number live?
-│   ├── 2  Boxes and walls
-│   │   ├── ★ 2.1  What comes in, minus what goes out: the budget of one box  [river plume · boxes]
-│   │   ├── ★ 2.2  Why the current sits on the walls: staggering, and the pattern a plain grid can't see  [lake · boxes]
-│   │   ├── ★ 2.3  Land, sea and the line between: one mask and a ring of ghost boxes  [island sea · boxes]
-│   │   └──   2.4  Round planets, uneven boxes: spheres, stretched levels, layers  [globe · stretched boxes]
-│   └── 3  Reading the neighbours
-│       ├── ★ 3.1  A slope from a few boxes: weights, order, and waves that run slow on a grid  [ocean swell · boxes]
-│       └── ★ 3.2  Spin and squeeze: vorticity, divergence, and sums that cancel to the last digit  [ocean eddies · boxes]
-├── III · Triangles (7): what if the boxes followed the coast?
-│   ├── 4  From a coast to a mesh
-│   │   ├── ★ 4.1  A coast is not a staircase: points that crowd at the shore, and the triangles between them  [island sea · triangles]
-│   │   ├── ★ 4.2  Cut out the land: puddles, pinched corners, and a name for every open edge  [river plume · triangles]
-│   │   └── ★ 4.3  Is this mesh any good? Thin triangles, small ones, and the step they force  [island sea · triangles]
-│   └── 5  What touches what
-│       ├── ★ 5.1  Who shares this edge, and which way does it point? The budget of one triangle  [river plume · triangles]
-│       ├── ★ 5.2  Corner or middle? Two homes for a field, and the cell each one owns  [island sea · triangles]
-│       ├──   5.3  A slope with no rows or columns: two recipes, and where each goes wrong  [temperature front · triangles]
-│       └──   5.4  No poles, no seams: a globe made of triangles  [globe · triangles]
-├── IV · Waves (3): what if every number covers the whole domain?
-│   └── 6  Spectral methods
-│       ├── ★ 6.1  A slope is a multiplication: Fourier, and the false waves a product makes  [solitons inside the sea · waves]
-│       ├──   6.2  Crowd the points at the wall: Chebyshev  [wind on the sea surface · waves]
-│       └──   6.3  All the way round, poles included: spherical harmonics  ⚒  [planetary waves · waves]
-├── V · Move it, mix it (6): what carries a thing from cell to cell?
-│   ├── 7  Through the walls of a box
-│   │   ├── ★ 7.1  Smear or wiggle: the choice every transport scheme makes  [ash cloud · boxes]
-│   │   ├── ★ 7.2  Sharp edges that stay sharp: limiters and WENO, in two dimensions  [ash cloud · boxes]
-│   │   ├──   7.3  Up against the coast, and up through the water: narrower stencils, vertical fluxes  [river plume · boxes]
-│   │   └── ★ 7.4  Smooth only what the grid can't hold: diffusion, fourth-order diffusion, stress  [temperature front · boxes]
-│   └── 8  Through the edges of a triangle
-│       ├── ★ 8.1  Upwind when there is no row: MUSCL, and limiters that look all the way round  [island sea · triangles]
-│       └──   8.2  Mixing across crooked edges: when two neighbours are enough, and when they lie  [temperature front · triangles]
-├── VI · The answer everyone must agree on (7): what if one cell depends on all of them?
-│   ├── 9  Elliptic solves on boxes
-│   │   ├── ★ 9.1  One eddy is felt everywhere: from spin to flow, and how far the pull reaches  [ocean eddies · boxes]
-│   │   ├── ★ 9.2  Turn a solve into a division: sines, cosines, and the wall each one fits  [double gyre · boxes]
-│   │   ├── ★ 9.3  A coastline breaks the trick, and a small matrix mends it: capacitance  [island sea · boxes]
-│   │   ├──   9.4  Or guess and improve: conjugate gradients and multigrid, with the easy solve as a helper  [island sea · boxes]
-│   │   └──   9.5  Water you can't squeeze: the pressure that keeps it so, and flow through a strait  [strait · boxes]
-│   └── 10 Elliptic solves on triangles
-│       ├── ★ 10.1 The coast comes for free: the cotangent Laplacian, and the finite elements hiding in it  [island sea · triangles]
-│       └──   10.2 Factor once or guess every time: two solvers, and a gradient for the price of one more solve  [island sea · triangles]
-└── VII · Which one? (7): how do you choose, and how do you defend it?
-    ├── 11 Side by side
-    │   ├── ★ 11.1 An eddy meets an island, three times: staircase, triangles, mended waves, and error against cost  [island sea · all three]
-    │   ├──   11.2 Fine here, coarse there: what the smallest cell costs everybody else  [strait · stretched boxes, triangles]
-    │   ├── ★ 11.3 A field or a cloud of particles? The same release, carried both ways  [ash cloud · boxes, particles]
-    │   ├──   11.4 Does the gradient survive? Limiters, solves and masks under a backward run  [ash cloud · boxes, triangles]
-    │   └──   11.5 From boxes to triangles and back, without losing a gram  ⚒  [river plume · boxes, triangles]
-    └── 12 On a real coast
-        ├──   12.1 Your own coast: from a shoreline to a choice you would defend  [Mediterranean 📍 · boxes, triangles]
-        └──   12.2 A tsunami on triangles: one mesh from the open ocean to the harbour  ⚒  [tsunami · triangles]
+L1    sentence                Boxes, triangles and waves (39)        ★ = core path, ⚒ = needs new code
+                              ├── I · One equation, three ways to write it down (3): what does a computer keep of a smooth sea?
+L1    sentence                │   └── 1  The same sea three times
+L2  ○ noun         primitive  │       ├── ★ 1.1  A sea becomes a list of numbers: box averages, corner values, wave heights  [island sea · all three]
+L2  ○ adverb                  │       ├── ★ 1.2  One warm patch, carried three ways  [warm eddy · all three]
+L2  ○ verb                    │       └── ★ 1.3  How wrong is it, and how fast does it get better? Error, order, and a made-up answer to check against  [warm eddy · all three]
+                              ├── II · Boxes (6): where does each number live?
+L2    noun                    │   ├── 2  Boxes and walls
+L3  ○ noun         structure  │   │   ├── ★ 2.1  What comes in, minus what goes out: the budget of one box  [river plume · boxes]
+L3  ◐ adjective    structure  │   │   ├── ★ 2.2  Why the current sits on the walls: staggering, and the pattern a plain grid can't see  [lake · boxes]
+L3  ◐ noun         structure  │   │   ├── ★ 2.3  Land, sea and the line between: one mask and a ring of ghost boxes  [island sea · boxes]
+L3  ○ adjective    structure  │   │   └──   2.4  Round planets, uneven boxes: spheres, stretched levels, layers  [globe · stretched boxes]
+L2    verb                    │   └── 3  Reading the neighbours
+L3  ◐ verb         primitive  │       ├── ★ 3.1  A slope from a few boxes: weights, order, and waves that run slow on a grid  [ocean swell · boxes]
+L3  ○ verb         primitive  │       └── ★ 3.2  Spin and squeeze: vorticity, divergence, and sums that cancel to the last digit  [ocean eddies · boxes]
+                              ├── III · Triangles (7): what if the boxes followed the coast?
+L2    noun                    │   ├── 4  From a coast to a mesh
+L3  ◐ noun         strategy   │   │   ├── ★ 4.1  A coast is not a staircase: points that crowd at the shore, and the triangles between them  [island sea · triangles]
+L3  ◐ verb         primitive  │   │   ├── ★ 4.2  Cut out the land: puddles, pinched corners, and a name for every open edge  [river plume · triangles]
+L3  ○ adjective    primitive  │   │   └── ★ 4.3  Is this mesh any good? Thin triangles, small ones, and the step they force  [island sea · triangles]
+L2    noun                    │   └── 5  What touches what
+L3  ○ noun         structure  │       ├── ★ 5.1  Who shares this edge, and which way does it point? The budget of one triangle  [river plume · triangles]
+L3  ○ noun         strategy   │       ├── ★ 5.2  Corner or middle? Two homes for a field, and the cell each one owns  [island sea · triangles]
+L3  ○ adverb       strategy   │       ├──   5.3  A slope with no rows or columns: two recipes, and where each goes wrong  [temperature front · triangles]
+L3  ○ noun         setup      │       └──   5.4  No poles, no seams: a globe made of triangles  [globe · triangles]
+                              ├── IV · Waves (3): what if every number covers the whole domain?
+L2    noun                    │   └── 6  Spectral methods
+L3  ◐ verb         structure  │       ├── ★ 6.1  A slope is a multiplication: Fourier, and the false waves a product makes  [solitons inside the sea · waves]
+L3  ○ noun         structure  │       ├──   6.2  Crowd the points at the wall: Chebyshev  [wind on the sea surface · waves]
+L3  ○ noun                    │       └──   6.3  All the way round, poles included: spherical harmonics  ⚒  [planetary waves · waves]
+                              ├── V · Move it, mix it (6): what carries a thing from cell to cell?
+L2    verb                    │   ├── 7  Through the walls of a box
+L3  ◐ adverb       strategy   │   │   ├── ★ 7.1  Smear or wiggle: the choice every transport scheme makes  [ash cloud · boxes]
+L3  ◐ adverb       strategy   │   │   ├── ★ 7.2  Sharp edges that stay sharp: limiters and WENO, in two dimensions  [ash cloud · boxes]
+L3  ◐ adjective    primitive  │   │   ├──   7.3  Up against the coast, and up through the water: narrower stencils, vertical fluxes  [river plume · boxes]
+L3  ◐ verb         primitive  │   │   └── ★ 7.4  Smooth only what the grid can't hold: diffusion, fourth-order diffusion, stress  [temperature front · boxes]
+L2    verb                    │   └── 8  Through the edges of a triangle
+L3  ◐ adverb       strategy   │       ├── ★ 8.1  Upwind when there is no row: MUSCL, and limiters that look all the way round  [island sea · triangles]
+L3  ○ verb         primitive  │       └──   8.2  Mixing across crooked edges: when two neighbours are enough, and when they lie  [temperature front · triangles]
+                              ├── VI · The answer everyone must agree on (7): what if one cell depends on all of them?
+L2    verb                    │   ├── 9  Elliptic solves on boxes
+L3  ◐ verb         strategy   │   │   ├── ★ 9.1  One eddy is felt everywhere: from spin to flow, and how far the pull reaches  [ocean eddies · boxes]
+L3  ◐ adverb       strategy   │   │   ├── ★ 9.2  Turn a solve into a division: sines, cosines, and the wall each one fits  [double gyre · boxes]
+L3  ◐ adverb       setup      │   │   ├── ★ 9.3  A coastline breaks the trick, and a small matrix mends it: capacitance  [island sea · boxes]
+L3  ◐ adverb       setup      │   │   ├──   9.4  Or guess and improve: conjugate gradients and multigrid, with the easy solve as a helper  [island sea · boxes]
+L3  ◐ adjective    strategy   │   │   └──   9.5  Water you can't squeeze: the pressure that keeps it so, and flow through a strait  [strait · boxes]
+L2    verb                    │   └── 10 Elliptic solves on triangles
+L3  ◐ noun         primitive  │       ├── ★ 10.1 The coast comes for free: the cotangent Laplacian, and the finite elements hiding in it  [island sea · triangles]
+L3  ◐ adverb       strategy   │       └──   10.2 Factor once or guess every time: two solvers, and a gradient for the price of one more solve  [island sea · triangles]
+                              └── VII · Which one? (7): how do you choose, and how do you defend it?
+L2    verb                        ├── 11 Side by side
+L3  ○ verb         primitive      │   ├── ★ 11.1 An eddy meets an island, three times: staircase, triangles, mended waves, and error against cost  [island sea · all three]
+L3  ○ verb                        │   ├──   11.2 Fine here, coarse there: what the smallest cell costs everybody else  [strait · stretched boxes, triangles]
+L3  ○ verb         primitive      │   ├── ★ 11.3 A field or a cloud of particles? The same release, carried both ways  [ash cloud · boxes, particles]
+L3  ○ verb         primitive      │   ├──   11.4 Does the gradient survive? Limiters, solves and masks under a backward run  [ash cloud · boxes, triangles]
+L3  ○ verb                        │   └──   11.5 From boxes to triangles and back, without losing a gram  ⚒  [river plume · boxes, triangles]
+L1    sentence                    └── 12 On a real coast
+L1  ○ sentence     primitive          ├──   12.1 Your own coast: from a shoreline to a choice you would defend  [Mediterranean 📍 · boxes, triangles]
+L1  ○ sentence                        └──   12.2 A tsunami on triangles: one mesh from the open ocean to the harbour  ⚒  [tsunami · triangles]
 ```
 
 (btw-methods)=
@@ -206,6 +238,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 (btw-ch1)=
 ### 1 · The same sea three times
 
+**Level 1 · sentence.** One equation, solved three ways on the same sea.
+
 **ELI5.** You want to tell a friend about a painting over the phone. You can lay a grid of squares on it and read out the average colour of each one. You can put pins where the picture changes a lot, and read out the colours at the pins. Or you can say "mostly blue, with slow stripes and a few quick ones". Your friend can paint something from each of these. None of the three is the painting, and each one loses something different.
 
 **What it is.** The first notebook takes a sea with an island and writes it down as averages of boxes, as values at the corners of triangles, and as heights of waves. It then rebuilds the sea from each list and looks at what is gone. The second carries and mixes one warm patch for a few days in all three ways, with ten lines of code each. The third is about being wrong on purpose. It picks an answer first, works out the problem that this answer solves, and uses it to check how fast each method improves.
@@ -236,11 +270,11 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Compare the average of a box with the exact value at its middle, and you measure an error that isn't there. The two differ by a little even when the method is perfect, and that difference shrinks like $O(h^2)$. So a very good method looks like a second-order one, and you go looking for a bug. The exact answer has to be averaged over the same boxes first.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 1.1 ★ | A sea becomes a list of numbers: box averages, corner values, wave heights | island sea | all three | averages, values, coefficients, what each one loses | new |
-| 1.2 ★ | One warm patch, carried three ways | warm eddy | all three | one equation, three short codes, the same picture | new |
-| 1.3 ★ | How wrong is it, and how fast does it get better? Error, order, and a made-up answer to check against | warm eddy | all three | norms, order, manufactured solutions | new |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.1 ★ | A sea becomes a list of numbers: box averages, corner values, wave heights | noun | `area_mean` (primitive) | island sea | all three | averages, values, coefficients, what each one loses | new |
+| 1.2 ★ | One warm patch, carried three ways | adverb | — | warm eddy | all three | one equation, three short codes, the same picture | new |
+| 1.3 ★ | How wrong is it, and how fast does it get better? Error, order, and a made-up answer to check against | verb | — | warm eddy | all three | norms, order, manufactured solutions | new |
 
 (btw-part-2)=
 ## Part II · Boxes
@@ -259,6 +293,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 (btw-ch2)=
 ### 2 · Boxes and walls
+
+**Level 2 · noun.** The boxes, and the walls between them.
 
 **ELI5.** Think of a house with many rooms and a counter at every door. If you know how many people went through each door, you know how many are in each room, and nobody gets lost. So you keep the crowd in the rooms, and the counting at the doors. A room with no doors is land. And around the house you build a ring of pretend rooms, so that every real room has neighbours.
 
@@ -289,15 +325,17 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Put a checkerboard on the surface of a lake, 10 cm up in one box and 10 cm down in the next, with boxes of 1 km. On a plain grid the slope of the surface is exactly zero, so the pattern stays for ever. On the staggered grid the same surface pushes the water with 0.00196 m s⁻², and it starts to fall at once.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 2.1 ★ | What comes in, minus what goes out: the budget of one box | river plume | boxes | cell means, fluxes through walls, a total that closes | new |
-| 2.2 ★ | Why the current sits on the walls: staggering, and the pattern a plain grid can't see | lake | boxes | collocated and staggered grids, the checkerboard, the four kinds of points | rework, [sesmax, the C-grid and boundaries](https://jejjohnson.github.io/sesmax/cgrid-and-boundaries/) |
-| 2.3 ★ | Land, sea and the line between: one mask and a ring of ghost boxes | island sea | boxes | one mask for centres, walls and corners, ghost boxes, dry boxes | rework, [gridax, masks](notebooks/demo_masks.ipynb) |
-| 2.4 | Round planets, uneven boxes: spheres, stretched levels, layers | globe | stretched boxes | widths and areas, longitude and latitude, stretched levels, moving layers | new |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.1 ★ | What comes in, minus what goes out: the budget of one box | noun | `CartesianCGrid2D` (structure) | river plume | boxes | cell means, fluxes through walls, a total that closes | new |
+| 2.2 ★ | Why the current sits on the walls: staggering, and the pattern a plain grid can't see | adjective | `CartesianCGrid2D` (structure) | lake | boxes | collocated and staggered grids, the checkerboard, the four kinds of points | rework, [sesmax, the C-grid and boundaries](https://jejjohnson.github.io/sesmax/cgrid-and-boundaries/) |
+| 2.3 ★ | Land, sea and the line between: one mask and a ring of ghost boxes | noun | `Mask2D` (structure) | island sea | boxes | one mask for centres, walls and corners, ghost boxes, dry boxes | rework, [gridax, masks](notebooks/demo_masks.ipynb) |
+| 2.4 | Round planets, uneven boxes: spheres, stretched levels, layers | adjective | `SphericalCGrid2D` (structure) | globe | stretched boxes | widths and areas, longitude and latitude, stretched levels, moving layers | new |
 
 (btw-ch3)=
 ### 3 · Reading the neighbours
+
+**Level 2 · verb.** Take a slope from the neighbours.
 
 **ELI5.** You are standing on a hill in thick fog, and you want to know how steep it is. You can ask a friend one step ahead and a friend one step behind how high they are. With two friends you get a fair guess, and with four you get a better one. But if the ground goes up and down between you and your friends, none of you will notice. On a grid, short waves are bumps like that: the computer sees them poorly, so it moves them too slowly.
 
@@ -328,10 +366,10 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** A swell whose waves are only four boxes long runs at 64% of its true speed on a plain grid, at 90% on a staggered one and at 97.5% with a wider staggered stencil. On the plain grid the energy of those waves doesn't move at all: the crests crawl forward and the group stands still.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 3.1 ★ | A slope from a few boxes: weights, order, and waves that run slow on a grid | ocean swell | boxes | weights from a Taylor series, order, waves that run late | rework, [spectraldiffx, grid against waves](https://jejjohnson.github.io/spectraldiffx/ps-vs-fd2-eigenvalues/) |
-| 3.2 ★ | Spin and squeeze: vorticity, divergence, and sums that cancel to the last digit | ocean eddies | boxes | curl, divergence, identities that hold to rounding | new |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3.1 ★ | A slope from a few boxes: weights, order, and waves that run slow on a grid | verb | `difference` (primitive) | ocean swell | boxes | weights from a Taylor series, order, waves that run late | rework, [spectraldiffx, grid against waves](https://jejjohnson.github.io/spectraldiffx/ps-vs-fd2-eigenvalues/) |
+| 3.2 ★ | Spin and squeeze: vorticity, divergence, and sums that cancel to the last digit | verb | `curl` (primitive) | ocean eddies | boxes | curl, divergence, identities that hold to rounding | new |
 
 (btw-part-3)=
 ## Part III · Triangles
@@ -350,6 +388,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 (btw-ch4)=
 ### 4 · From a coast to a mesh
+
+**Level 2 · noun.** The mesh, cut to fit the coast.
 
 **ELI5.** You want to cover the floor of a strange-shaped room with tiles. With square tiles you get a ragged edge along every curved wall. With triangles you can follow the wall, and use tiny ones in the corner where you need detail and big ones in the middle. But don't make them long and thin. A thin tile breaks easily, and it only takes one bad tile to slow down the whole job.
 
@@ -381,14 +421,16 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** One thin triangle in a narrow strait has a tiny area and a strong current through it, so its limit on the step is far below everyone else's. The whole sea then takes the small step, and the mesh that was meant to save time is slower than the boxes. Nothing warns you unless you ask for the largest Courant number and look at where it is.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 4.1 ★ | A coast is not a staircase: points that crowd at the shore, and the triangles between them | island sea | triangles | a spacing that follows the coast, nested points, Delaunay triangles | rework, [meshax, quickstart](https://jejjohnson.github.io/meshax/quickstart/) |
-| 4.2 ★ | Cut out the land: puddles, pinched corners, and a name for every open edge | river plume | triangles | keeping the sea, cleaning, coastlines, tags for open edges | rework, [meshax, quickstart](https://jejjohnson.github.io/meshax/quickstart/) |
-| 4.3 ★ | Is this mesh any good? Thin triangles, small ones, and the step they force | island sea | triangles | angles, smoothing, the Courant number of the worst triangle | new |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4.1 ★ | A coast is not a staircase: points that crowd at the shore, and the triangles between them | noun | `meshax.build.Graded` (strategy) | island sea | triangles | a spacing that follows the coast, nested points, Delaunay triangles | rework, [meshax, quickstart](https://jejjohnson.github.io/meshax/quickstart/) |
+| 4.2 ★ | Cut out the land: puddles, pinched corners, and a name for every open edge | verb | `meshax.clean` (primitive) | river plume | triangles | keeping the sea, cleaning, coastlines, tags for open edges | rework, [meshax, quickstart](https://jejjohnson.github.io/meshax/quickstart/) |
+| 4.3 ★ | Is this mesh any good? Thin triangles, small ones, and the step they force | adjective | `meshax.quality` (primitive) | island sea | triangles | angles, smoothing, the Courant number of the worst triangle | new |
 
 (btw-ch5)=
 ### 5 · What touches what
+
+**Level 2 · noun.** The tables that say which triangle touches which.
 
 **ELI5.** In a street with numbered houses it is easy to find your neighbours: one up, one down. In an old town with crooked alleys you need a little book. It says who shares a wall with whom, and which side of the wall you are on. The second part matters. If you and your neighbour both write down "ten apples went that way", you have to agree on what "that way" means, or the apples get counted twice.
 
@@ -420,12 +462,12 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Halve the triangles and the slope from the edges gets better on average, but not everywhere: on a globe of triangles the worst one stays 16% off however fine the mesh. The Laplacian at a corner does the same. It stays about 13% off on that globe, and where two sizes of triangle meet it can be 100% off. Yet the answer of a solve that uses it does get better, because there the errors of neighbours cancel. So look at the worst triangle and at the average, because they tell different stories.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 5.1 ★ | Who shares this edge, and which way does it point? The budget of one triangle | river plume | triangles | tables of neighbours, signs, a total that closes, open edges | new |
-| 5.2 ★ | Corner or middle? Two homes for a field, and the cell each one owns | island sea | triangles | the dual cell, a flux that matches its home, what each home is good for | new |
-| 5.3 | A slope with no rows or columns: two recipes, and where each goes wrong | temperature front | triangles | a slope from the edges, a slope from a fit, the worst triangle against the average | new |
-| 5.4 | No poles, no seams: a globe made of triangles | globe | triangles | the icosphere, areas on a sphere, no small cells at the poles | new |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 5.1 ★ | Who shares this edge, and which way does it point? The budget of one triangle | noun | `meshax.TriMesh` (structure) | river plume | triangles | tables of neighbours, signs, a total that closes, open edges | new |
+| 5.2 ★ | Corner or middle? Two homes for a field, and the cell each one owns | noun | `meshax.MedianDual` (strategy) | island sea | triangles | the dual cell, a flux that matches its home, what each home is good for | new |
+| 5.3 | A slope with no rows or columns: two recipes, and where each goes wrong | adverb | `meshax.LeastSquares` (strategy) | temperature front | triangles | a slope from the edges, a slope from a fit, the worst triangle against the average | new |
+| 5.4 | No poles, no seams: a globe made of triangles | noun | `meshax.icosphere` (setup) | globe | triangles | the icosphere, areas on a sphere, no small cells at the poles | new |
 
 (btw-part-4)=
 ## Part IV · Waves
@@ -443,6 +485,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 (btw-ch6)=
 ### 6 · Spectral methods
+
+**Level 2 · noun.** The waves, where a slope is a multiplication.
 
 **ELI5.** You can describe a tune by drawing the wiggle of the air, or by writing down its notes. With notes, some things get very easy: to make the tune twice as fast, you just change each note. But play two tunes at the same time and new notes appear that were in neither. If your notebook has no line for a note that high, it gets written on the wrong line, and the music turns to noise.
 
@@ -473,11 +517,11 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Run turbulence on 128 by 128 points without viscosity. With the two-thirds rule the energy stays the same to four digits for as long as we ran it. Without the rule the energy is still right to 0.03% halfway to the end, and then the run is gone, before an eddy has turned once.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 6.1 ★ | A slope is a multiplication: Fourier, and the false waves a product makes | solitons inside the sea | waves | derivatives by multiplying, false waves, the two-thirds rule | rework, [spectraldiffx, solitons](https://jejjohnson.github.io/spectraldiffx/kdv/), [spectraldiffx, products](https://jejjohnson.github.io/spectraldiffx/pseudospectral-part2/) |
-| 6.2 | Crowd the points at the wall: Chebyshev | wind on the sea surface | waves | points at the wall, boundary layers, solves with walls | new |
-| 6.3 | All the way round, poles included: spherical harmonics | planetary waves | waves | harmonics, planetary waves, no trouble at the pole | new ⚒ |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 6.1 ★ | A slope is a multiplication: Fourier, and the false waves a product makes | verb | `spectraldiffx.SpectralDerivative2D` (structure) | solitons inside the sea | waves | derivatives by multiplying, false waves, the two-thirds rule | rework, [spectraldiffx, solitons](https://jejjohnson.github.io/spectraldiffx/kdv/), [spectraldiffx, products](https://jejjohnson.github.io/spectraldiffx/pseudospectral-part2/) |
+| 6.2 | Crowd the points at the wall: Chebyshev | noun | `spectraldiffx.ChebyshevGrid1D` (structure) | wind on the sea surface | waves | points at the wall, boundary layers, solves with walls | new |
+| 6.3 | All the way round, poles included: spherical harmonics | noun | — | planetary waves | waves | harmonics, planetary waves, no trouble at the pole | new ⚒ |
 (btw-part-5)=
 ## Part V · Move it, mix it
 
@@ -495,6 +539,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 (btw-ch7)=
 ### 7 · Through the walls of a box
+
+**Level 2 · verb.** Move and mix a field through the walls of a box.
 
 **ELI5.** A cloud of ash has a sharp edge: ash on this side, clean air on that side. The computer has to push the cloud from box to box. A careful helper always passes on the average, and after a while the cloud is a smudge. A bold helper guesses the shape of the edge, and gets it wrong in a funny way: somewhere there is less than no ash. A clever helper is bold where the cloud is smooth, and careful at the edge.
 
@@ -526,15 +572,17 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Turn a round ash cloud once, on 100 by 100 boxes, with a true maximum of 1. The careful scheme leaves 0.41 of it. The bold one ends between −0.42 and 1.53, so a warning based on it would invent ash in clean air. With a limiter or with WENO the cloud stays between 0 and 1.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 7.1 ★ | Smear or wiggle: the choice every transport scheme makes | ash cloud | boxes | upwind, centred, false mixing, over- and undershoots | rework, [gridax, 1-D schemes](notebooks/advection_1d_schemes.ipynb), [sesmax, step 2](https://jejjohnson.github.io/sesmax/step02-nonlinear-convection-1d/), [sesmax, step 5](https://jejjohnson.github.io/sesmax/step05-linear-convection-2d/) |
-| 7.2 ★ | Sharp edges that stay sharp: limiters and WENO, in two dimensions | ash cloud | boxes | limiters, WENO, one turn of a cloud | rework, [gridax, rotation](notebooks/advection_2d_rotation.ipynb), [sesmax, step 6](https://jejjohnson.github.io/sesmax/step06-nonlinear-convection-2d/) |
-| 7.3 | Up against the coast, and up through the water: narrower stencils, vertical fluxes | river plume | boxes | stencils beside land, vertical carrying, mixing up and down | rework, [gridax, with a coast](notebooks/advection_2d_masked.ipynb) |
-| 7.4 ★ | Smooth only what the grid can't hold: diffusion, fourth-order diffusion, stress | temperature front | boxes | second and fourth order, noise at the size of a box, stress | rework, [sesmax, step 7](https://jejjohnson.github.io/sesmax/step07-diffusion-2d/) |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 7.1 ★ | Smear or wiggle: the choice every transport scheme makes | adverb | `Upwind` (strategy) | ash cloud | boxes | upwind, centred, false mixing, over- and undershoots | rework, [gridax, 1-D schemes](notebooks/advection_1d_schemes.ipynb), [sesmax, step 2](https://jejjohnson.github.io/sesmax/step02-nonlinear-convection-1d/), [sesmax, step 5](https://jejjohnson.github.io/sesmax/step05-linear-convection-2d/) |
+| 7.2 ★ | Sharp edges that stay sharp: limiters and WENO, in two dimensions | adverb | `WENO` (strategy) | ash cloud | boxes | limiters, WENO, one turn of a cloud | rework, [gridax, rotation](notebooks/advection_2d_rotation.ipynb), [sesmax, step 6](https://jejjohnson.github.io/sesmax/step06-nonlinear-convection-2d/) |
+| 7.3 | Up against the coast, and up through the water: narrower stencils, vertical fluxes | adjective | `advect_vertical` (primitive) | river plume | boxes | stencils beside land, vertical carrying, mixing up and down | rework, [gridax, with a coast](notebooks/advection_2d_masked.ipynb) |
+| 7.4 ★ | Smooth only what the grid can't hold: diffusion, fourth-order diffusion, stress | verb | `diffuse` (primitive) | temperature front | boxes | second and fourth order, noise at the size of a box, stress | rework, [sesmax, step 7](https://jejjohnson.github.io/sesmax/step07-diffusion-2d/) |
 
 (btw-ch8)=
 ### 8 · Through the edges of a triangle
+
+**Level 2 · verb.** Move and mix a field through the edges of a triangle.
 
 **ELI5.** People leave a crowded square through crooked alleys. To guess how many will come out at the end of one, it helps to know if the crowd gets thicker or thinner towards that side. In a straight street you just look at the person behind you. In a crooked square there is no "behind", so you look all the way around, and you work out which way the crowd leans. And you never guess more people than you can see anywhere around you.
 
@@ -566,10 +614,10 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Put the field at the corners and carry a patch along a coast with a limiter. In open water it stays between its bounds, and at the coast it dips a little below zero. A corner on the coast sits on the rim of its own cell and has neighbours on one side only, so the limiter has too little to look at. If the thing you carry must never be negative, keep it in the triangles.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 8.1 ★ | Upwind when there is no row: MUSCL, and limiters that look all the way round | island sea | triangles | upwind, a limited slope, bounds, the longest step | rework, [meshax, quickstart](https://jejjohnson.github.io/meshax/quickstart/) |
-| 8.2 | Mixing across crooked edges: when two neighbours are enough, and when they lie | temperature front | triangles | right angles, Voronoi cells, the sign of a cotangent | new |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8.1 ★ | Upwind when there is no row: MUSCL, and limiters that look all the way round | adverb | `meshax.Muscl` (strategy) | island sea | triangles | upwind, a limited slope, bounds, the longest step | rework, [meshax, quickstart](https://jejjohnson.github.io/meshax/quickstart/) |
+| 8.2 | Mixing across crooked edges: when two neighbours are enough, and when they lie | verb | `meshax.diffuse` (primitive) | temperature front | triangles | right angles, Voronoi cells, the sign of a cotangent | new |
 
 (btw-part-6)=
 ## Part VI · The answer everyone must agree on
@@ -588,6 +636,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 (btw-ch9)=
 ### 9 · Elliptic solves on boxes
+
+**Level 2 · verb.** Solve for the field that every box must agree on.
 
 **ELI5.** Stretch a rubber sheet over a frame and push a finger into it. The whole sheet moves, not only the bit under your finger. If I tell you how hard every finger pushes, you can work out the shape of the sheet, but not one point at a time, because every point leans on its neighbours. If the frame is a plain rectangle there is a magic trick that makes it easy. If there is an island in the middle the trick fails, and a small extra sum repairs it.
 
@@ -618,16 +668,18 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Put an eddy beside an island in a basin 400 km wide, and use the fast solver for a plain rectangle. It sends 5,500 m² s⁻¹ straight through the island, 38% of the whole range of the streamfunction. The capacitance method and the iterative solver both send nothing, and they agree with each other to ten digits.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 9.1 ★ | One eddy is felt everywhere: from spin to flow, and how far the pull reaches | ocean eddies | boxes | vorticity to streamfunction, screening, the reach of one eddy | rework, [sesmax, streamfunction](https://jejjohnson.github.io/sesmax/streamfunction-inversion/), [sesmax, screening](https://jejjohnson.github.io/sesmax/helmholtz-screening/), [sesmax, step 9](https://jejjohnson.github.io/sesmax/step09-laplace-2d/), [sesmax, step 11](https://jejjohnson.github.io/sesmax/step11-helmholtz-2d/) |
-| 9.2 ★ | Turn a solve into a division: sines, cosines, and the wall each one fits | double gyre | boxes | eigenfunctions of a box, sine and cosine transforms, which wall needs which | rework, [sesmax, step 10](https://jejjohnson.github.io/sesmax/step10-poisson-2d/), [spectraldiffx, elliptic solvers](https://jejjohnson.github.io/spectraldiffx/demo-elliptic-solvers/), [spectraldiffx, walls and waves](https://jejjohnson.github.io/spectraldiffx/eigenfunction-gallery/), [spectraldiffx, mixed walls](https://jejjohnson.github.io/spectraldiffx/mixed-bc-solvers/) |
-| 9.3 ★ | A coastline breaks the trick, and a small matrix mends it: capacitance | island sea | boxes | a correction on the coast, a small matrix made once | rework, [spectraldiffx, capacitance](https://jejjohnson.github.io/spectraldiffx/demo-capacitance/) |
-| 9.4 | Or guess and improve: conjugate gradients and multigrid, with the easy solve as a helper | island sea | boxes | conjugate gradients, multigrid, a good helper | rework, [sesmax, inversion methods](https://jejjohnson.github.io/sesmax/inversion-methods/), [spectraldiffx, comparison](https://jejjohnson.github.io/spectraldiffx/solver-comparison/) |
-| 9.5 | Water you can't squeeze: the pressure that keeps it so, and flow through a strait | strait | boxes | projection, a pressure with the right walls, water through a gap | rework, [sesmax, pressure Poisson](https://jejjohnson.github.io/sesmax/pressure-poisson/), [sesmax, uneven walls](https://jejjohnson.github.io/sesmax/inhomogeneous-bcs-tutorial/), [sesmax, step 12](https://jejjohnson.github.io/sesmax/step12-cavity-flow/), [sesmax, step 13](https://jejjohnson.github.io/sesmax/step13-channel-flow/) |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 9.1 ★ | One eddy is felt everywhere: from spin to flow, and how far the pull reaches | verb | `DirichletHelmholtzSolver2D` (strategy) | ocean eddies | boxes | vorticity to streamfunction, screening, the reach of one eddy | rework, [sesmax, streamfunction](https://jejjohnson.github.io/sesmax/streamfunction-inversion/), [sesmax, screening](https://jejjohnson.github.io/sesmax/helmholtz-screening/), [sesmax, step 9](https://jejjohnson.github.io/sesmax/step09-laplace-2d/), [sesmax, step 11](https://jejjohnson.github.io/sesmax/step11-helmholtz-2d/) |
+| 9.2 ★ | Turn a solve into a division: sines, cosines, and the wall each one fits | adverb | `DirichletHelmholtzSolver2D` (strategy) | double gyre | boxes | eigenfunctions of a box, sine and cosine transforms, which wall needs which | rework, [sesmax, step 10](https://jejjohnson.github.io/sesmax/step10-poisson-2d/), [spectraldiffx, elliptic solvers](https://jejjohnson.github.io/spectraldiffx/demo-elliptic-solvers/), [spectraldiffx, walls and waves](https://jejjohnson.github.io/spectraldiffx/eigenfunction-gallery/), [spectraldiffx, mixed walls](https://jejjohnson.github.io/spectraldiffx/mixed-bc-solvers/) |
+| 9.3 ★ | A coastline breaks the trick, and a small matrix mends it: capacitance | adverb | `build_capacitance_solver` (setup) | island sea | boxes | a correction on the coast, a small matrix made once | rework, [spectraldiffx, capacitance](https://jejjohnson.github.io/spectraldiffx/demo-capacitance/) |
+| 9.4 | Or guess and improve: conjugate gradients and multigrid, with the easy solve as a helper | adverb | `make_spectral_preconditioner` (setup) | island sea | boxes | conjugate gradients, multigrid, a good helper | rework, [sesmax, inversion methods](https://jejjohnson.github.io/sesmax/inversion-methods/), [spectraldiffx, comparison](https://jejjohnson.github.io/spectraldiffx/solver-comparison/) |
+| 9.5 | Water you can't squeeze: the pressure that keeps it so, and flow through a strait | adjective | `MixedBCHelmholtzSolver2D` (strategy) | strait | boxes | projection, a pressure with the right walls, water through a gap | rework, [sesmax, pressure Poisson](https://jejjohnson.github.io/sesmax/pressure-poisson/), [sesmax, uneven walls](https://jejjohnson.github.io/sesmax/inhomogeneous-bcs-tutorial/), [sesmax, step 12](https://jejjohnson.github.io/sesmax/step12-cavity-flow/), [sesmax, step 13](https://jejjohnson.github.io/sesmax/step13-channel-flow/) |
 
 (btw-ch10)=
 ### 10 · Elliptic solves on triangles
+
+**Level 2 · verb.** Solve for the field that every triangle must agree on.
 
 **ELI5.** Pull a net tight over a frame of any shape and push a finger into it. Every knot settles where the strings that hold it balance. You don't need a rectangle, and a hole in the middle of the net is just another edge. The strings aren't all equally strong, though. A string counts for more if the two triangles beside it are wide open, and there is a small rule with two angles that says how much.
 
@@ -658,10 +710,10 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Set the streamfunction to zero on the outer coast and on the island. The solve is happy and the picture looks fine, but you have just said that no water passes between the island and the mainland, on either side of it. On a real island that value is unknown, and the circulation around the island decides it. meshax takes the value from you, so an island in a wind-driven sea needs one more equation than you wrote.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 10.1 ★ | The coast comes for free: the cotangent Laplacian, and the finite elements hiding in it | island sea | triangles | weights from angles, given values on a coast, the value on an island | rework, [meshax, quasi-geostrophy](https://jejjohnson.github.io/meshax/quasi-geostrophic/) |
-| 10.2 | Factor once or guess every time: two solvers, and a gradient for the price of one more solve | island sea | triangles | a stored factor, conjugate gradients, the adjoint of a solve | rework, [meshax, quasi-geostrophy](https://jejjohnson.github.io/meshax/quasi-geostrophic/) |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10.1 ★ | The coast comes for free: the cotangent Laplacian, and the finite elements hiding in it | noun | `meshax.solvers.solve_helmholtz` (primitive) | island sea | triangles | weights from angles, given values on a coast, the value on an island | rework, [meshax, quasi-geostrophy](https://jejjohnson.github.io/meshax/quasi-geostrophic/) |
+| 10.2 | Factor once or guess every time: two solvers, and a gradient for the price of one more solve | adverb | `meshax.HostLU` (strategy) | island sea | triangles | a stored factor, conjugate gradients, the adjoint of a solve | rework, [meshax, quasi-geostrophy](https://jejjohnson.github.io/meshax/quasi-geostrophic/) |
 
 (btw-part-7)=
 ## Part VII · Which one?
@@ -680,6 +732,8 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 (btw-ch11)=
 ### 11 · Side by side
+
+**Level 2 · verb.** Compare the methods, at equal cost.
 
 **ELI5.** Three friends race across a town: one on a bicycle, one on foot, one by bus. Who is fastest? It depends on whether there are stairs, and on whether you count the time spent waiting at the bus stop. To compare them fairly, you give them the same start, the same finish and the same watch. And then you ask what each of them was carrying.
 
@@ -710,16 +764,18 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Give boxes and triangles the same number of cells, and the triangles win near the coast. Give them the same time on the clock, and it can turn around, because a box finds its neighbours in the next place in memory and a triangle has to look them up. Both plots are true. A comparison that doesn't say which one it shows isn't a comparison.
 
-| # | Tutorial | Scenario | Domain | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| 11.1 ★ | An eddy meets an island, three times: staircase, triangles, mended waves, and error against cost | island sea | basin with an island | boxes, triangles, waves | one reference, three methods, error against cost | new |
-| 11.2 | Fine here, coarse there: what the smallest cell costs everybody else | strait | open box | stretched boxes, triangles | detail in one place, the step it forces on all | new |
-| 11.3 ★ | A field or a cloud of particles? The same release, carried both ways | ash cloud | periodic box | boxes, particles | false mixing against sampling noise, sharp edges, far tails | new |
-| 11.4 | Does the gradient survive? Limiters, solves and masks under a backward run | ash cloud | periodic box | boxes, triangles | kinks in a limiter, smooth limiters, a gradient test | new |
-| 11.5 | From boxes to triangles and back, without losing a gram | river plume | open box | boxes, triangles | shared areas, a total that is kept, wet parts of a box | new ⚒ |
+| # | Tutorial | Role | You call | Scenario | Domain | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 11.1 ★ | An eddy meets an island, three times: staircase, triangles, mended waves, and error against cost | verb | `advect` (primitive) | island sea | basin with an island | boxes, triangles, waves | one reference, three methods, error against cost | new |
+| 11.2 | Fine here, coarse there: what the smallest cell costs everybody else | verb | — | strait | open box | stretched boxes, triangles | detail in one place, the step it forces on all | new |
+| 11.3 ★ | A field or a cloud of particles? The same release, carried both ways | verb | `advect` (primitive) | ash cloud | periodic box | boxes, particles | false mixing against sampling noise, sharp edges, far tails | new |
+| 11.4 | Does the gradient survive? Limiters, solves and masks under a backward run | verb | `advect` (primitive) | ash cloud | periodic box | boxes, triangles | kinks in a limiter, smooth limiters, a gradient test | new |
+| 11.5 | From boxes to triangles and back, without losing a gram | verb | — | river plume | open box | boxes, triangles | shared areas, a total that is kept, wet parts of a box | new ⚒ |
 
 (btw-ch12)=
 ### 12 · On a real coast
+
+**Level 1 · sentence.** A real coast, from its shoreline to a choice you would defend.
 
 **ELI5.** On paper every island is round. A real coast has bays inside bays and a gap that a ferry fits through. Your tiles can't show all of it, so you have to say which gaps matter. Close the wrong one and you have made a lake out of a sea. Nobody will tell you, because the map still looks right.
 
@@ -749,10 +805,10 @@ $\partial_x$ is a slope to the east, and $\partial_t$ is a rate of change in tim
 
 **Where it breaks.** Keep the triangles whose centre is in the water, and a strait that is narrower than one triangle closes. Then the cleaning step keeps the largest basin and drops the rest, so a whole sea disappears from the map. It did what you asked. Count the coastlines and the total area before and after, and make the triangles smaller where a strait is, not only where the coast is.
 
-| # | Tutorial | Scenario | Method | Key concepts | Status |
-| --- | --- | --- | --- | --- | --- |
-| 12.1 | Your own coast: from a shoreline to a choice you would defend | Mediterranean 📍 | boxes, triangles | straits, connected basins, a one-page defence | new |
-| 12.2 | A tsunami on triangles: one mesh from the open ocean to the harbour | tsunami | triangles | triangles that follow the wave, a lake at rest, an arrival height | new ⚒ |
+| # | Tutorial | Role | You call | Scenario | Method | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 12.1 | Your own coast: from a shoreline to a choice you would defend | sentence | `distance_to_coast` (primitive) | Mediterranean 📍 | boxes, triangles | straits, connected basins, a one-page defence | new |
+| 12.2 | A tsunami on triangles: one mesh from the open ocean to the harbour | sentence | — | tsunami | triangles | triangles that follow the wave, a lake at rest, an arrival height | new ⚒ |
 
 (btw-left-out)=
 ## What this page leaves out
