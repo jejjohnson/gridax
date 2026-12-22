@@ -30,11 +30,15 @@ On plain NumPy arrays, for a mask that the builders above do not make.
 
 ::: gridax.dilate_mask
 
+::: gridax.distance_to_coast
+
 ::: gridax.h_from_pooled
 
 ::: gridax.make_sponge
 
 ::: gridax.pool_bool
+
+::: gridax.ramp
 
 ## Stencil Capability
 

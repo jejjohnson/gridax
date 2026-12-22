@@ -105,9 +105,11 @@ from gridax._src.mask import (
     StencilCapability3D,
     count_contiguous,
     dilate_mask,
+    distance_to_coast,
     h_from_pooled,
     make_sponge,
     pool_bool,
+    ramp,
 )
 from gridax._src.operators.calculus import (
     curl,
@@ -284,9 +286,11 @@ __all__ = [
     # Mask construction primitives
     "count_contiguous",
     "dilate_mask",
+    "distance_to_coast",
     "h_from_pooled",
     "make_sponge",
     "pool_bool",
+    "ramp",
     # Raw C-grid stencils (index arithmetic, no metric)
     "diff_x_fwd_1d",
     "diff_x_bwd_1d",

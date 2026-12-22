@@ -10,9 +10,11 @@ from gridax._src.mask.cartesian import Mask1D, Mask2D, Mask3D
 from gridax._src.mask.utils import (
     count_contiguous,
     dilate_mask,
+    distance_to_coast,
     h_from_pooled,
     make_sponge,
     pool_bool,
+    ramp,
 )
 
 
@@ -30,7 +32,9 @@ __all__ = [
     # Mask construction primitives
     "count_contiguous",
     "dilate_mask",
+    "distance_to_coast",
     "h_from_pooled",
     "make_sponge",
     "pool_bool",
+    "ramp",
 ]
