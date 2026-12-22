@@ -4,7 +4,9 @@
 it. Every part is switched by an environment variable, and all are off without
 one:
 
-- ``CI_TIER``: the tier that runs (``unit``, ``docs``, ``extended``, ``validation``).
+- ``CI_TIER``: the tier that runs (``unit``, ``docs``, ``extended``, ``validation``,
+  ``proof``). A proof that skips fails: noether skips a claim when Lean is
+  missing, and an unproved claim must not read as a proved one.
 - ``CI_BUDGET``: seconds a unit test's call may take (rule T3). The report lists
   every test over it. A test fails only at twice the budget, and only if its
   file is in ``CI_CHANGED_TESTS``: a runner can be half as fast as the last one,
@@ -138,8 +140,12 @@ _READS = pytest.StashKey[set[str]]()
 def pytest_runtest_makereport(
     item: pytest.Item, call: pytest.CallInfo[None]
 ) -> Iterator[pytest.TestReport]:
-    """Fail a passing test that is over budget or in the wrong tier."""
+    """Fail a passing test over budget or in the wrong tier, and a skipped proof."""
     report = yield
+    if TIER == "proof" and report.skipped and not hasattr(report, "wasxfail"):
+        report.outcome = "failed"
+        report.longrepr = f"not proved, skipped: {report.longrepr}"
+        return report
     if report.when != "call" or not report.passed or hasattr(report, "wasxfail"):
         return report
     over = call.duration / BUDGET if BUDGET and TIER == "unit" else 0.0
@@ -205,8 +211,12 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
             _over_budget[report.nodeid] = round(report.duration, 2)
 
 
+@pytest.hookimpl(tryfirst=True)  # before pytest counts the failures
 def pytest_collectreport(report: pytest.CollectReport) -> None:
-    """A module that does not import is a failure too."""
+    """A module that does not import is a failure too, and so is a skipped proof."""
+    if TIER == "proof" and report.skipped:
+        report.outcome = "failed"
+        report.longrepr = f"not proved, skipped: {report.longrepr}"
     if report.failed:
         _failed.append(report.nodeid)
 

@@ -3,7 +3,7 @@ description: One job of ci.yml. Synced from pypackage_template; change it there.
 
 inputs:
   tier:
-    description: unit, docs, extended or validation
+    description: unit, docs, extended, validation or proof
     required: true
   job:
     description: The job's entry in the plan, as JSON
@@ -21,6 +21,13 @@ runs:
     - uses: astral-sh/setup-uv@v7
       with:
         python-version: ${{ fromJSON(inputs.job).python }}
+    # elan fetches the Lean version that noether pins; `ci.py run proof` does the rest.
+    - name: Install elan
+      if: inputs.tier == 'proof'
+      shell: bash
+      run: |
+        curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
     # Every branch reads the cache of main; only main writes it.
     - uses: actions/cache/restore@v6
       with:

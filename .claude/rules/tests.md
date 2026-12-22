@@ -2,6 +2,7 @@
 paths:
   - "tests/**"
   - "packages/*/tests/**"
+  - "lean/**"
 ---
 
 # Tests
@@ -26,6 +27,7 @@ Read a test's docstring before changing what it checks.
 | `tests/test_batch_dims.py` | Every 2-D entry point annotated `*batch Ny Nx` equals a loop over the batch members, masked and unmasked, eager and under `jit` |
 | `tests/test_dtype_behavior.py` | float32 and float64 agree; outputs are finite on extreme inputs |
 | `tests/test_open_walls.py`, conservation tests in `test_advection.py`, `test_jacobian.py`, `test_momentum.py`, `test_diagnostics.py` | Mass / energy / enstrophy conservation of the flux-form and Arakawa schemes, including `wall="open"` |
+| `tests/proofs/` (tier `proof`) | Lean proofs, by [noether](https://github.com/pmocz/noether): the limiter bounds at every array size; on a few cells, what upwind and WENO3 advection, diffusion, the Arakawa Jacobian and the Arakawa–Lamb vortex force conserve |
 | `tests/test_stencils.py`, `tests/test_ghost.py`, `tests/test_grid.py`, `tests/test_cgrid_mask.py` | Raw stencil slices, the ghost-ring helpers, grid and mask construction |
 | `tests/test_stencil_lowering.py` | The performance rewrites equal their composed forms, and their VJPs have one `pad` per distinct offset (a JAX-level check, no timing) |
 | `tests/test_elliptic*.py`, `tests/test_multigrid.py`, `tests/test_inhomogeneous.py`, `tests/test_solver_deprecations.py` | Solvers against analytic solutions, preconditioner benefit, known-value lifting, that the moved and removed names raise `AttributeError` |
@@ -47,13 +49,15 @@ The tiers, their names and the workflows are the same in every repository of the
 - **`@pytest.mark.slow`:** correct but over 5 s (convergence sweeps, large grids, gradients of high-order schemes, solver builds). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
 - **`@pytest.mark.integration`:** an end-to-end workflow (the `scripts/` models, the plugin's worked example, full time integrations), or several stack libraries together.
 - **`@pytest.mark.validation`:** compares with a reference outside the repository. None here yet.
+- **`proof`:** a claim in `tests/proofs/`, proved in Lean. The folder's `conftest.py` sets the marker. See "Proofs" below.
 
 | Event | Tiers |
 |---|---|
 | Pull request | unit and docs, by what changed |
 | Pull request with the `ci:full` label | slow and integration too |
+| Pull request that changes `tests/proofs/`, `lean/` or the `proof` dependency group, or has the `ci:proof` label | the proofs too |
 | Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
-| Weekly (`full-tests.yml`) | all, on Python 3.12 and 3.13, on Ubuntu and macOS |
+| Weekly (`full-tests.yml`) | all, on Python 3.12 and 3.13, on Ubuntu and macOS; the proofs on 3.12 and Ubuntu only |
 
 `environments.yml` runs gridax's tests without JAX installed. PRs are tested whatever their base branch, so stacked PRs get CI too. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here.
 
@@ -67,6 +71,16 @@ The tiers, their names and the workflows are the same in every repository of the
   the input). Standalone scripts and notebooks still enable x64 themselves.
 - `filterwarnings = "error"`: fix a warning rather than silencing it, or
   filter it in the one test that expects it.
+
+### Proofs
+
+A proof holds for every value of the arrays, where a test holds for the ones it tries. It treats numbers as exact, so it says nothing about rounding: keep the numerical test of the same property.
+
+- A limiter works on each entry alone, so its bounds are proved at every array size. The operators plan their slices from the grid's length, so `claim` in `tests/proofs/_cells.py` replays them on one small grid, and the claim holds at that size only: give the size in the module's docstring.
+- State the walls. The total changes only by what crosses them, so a claim that it stays needs shut walls or a periodic domain.
+- Beside each group of claims, put one that is false and must fail (`false=True`, `expect_fail=`). It passes whenever Lean cannot prove it, so check with numbers that it is false.
+- `uv run poe test-proofs` needs [elan](https://lean-lang.org/install/) and about 12 GB; the first run downloads Lean's library in about 3 minutes.
+- When Lean cannot finish a proof alone, noether writes a stub to `lean/Noether/Proofs/`: finish it there and commit it. Its `stmt-hash` ties it to the statement, so a change to the operator (or a new noether version) that changes the statement fails the proof as stale. Run the proofs again, copy the new statement and hash over, and repair the proof. Delete the stub of a claim that turned out false.
 
 ### Tests that assert on random draws
 

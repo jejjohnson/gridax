@@ -31,6 +31,7 @@ Developers and CI call the same command::
     uv run --script .github/scripts/ci.py run unit
     uv run --script .github/scripts/ci.py run docs
     uv run --script .github/scripts/ci.py run extended
+    uv run --script .github/scripts/ci.py run proof       # needs Lean
     uv run --script .github/scripts/ci.py run unit tests/test_x.py -k name
 
 Synced from pypackage_template; change it there.
@@ -42,6 +43,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -65,16 +67,21 @@ REPORTS = ROOT / "ci-reports"
 NEWEST = "3.14"
 BUDGET = "5"
 LABEL_FULL = "ci:full"
+LABEL_PROOF = "ci:proof"
 LABEL_ISSUE = "ci-failure"
 
-Tier = Literal["unit", "docs", "extended", "validation"]
-TIERS: tuple[Tier, ...] = ("unit", "docs", "extended", "validation")
+Tier = Literal["unit", "docs", "extended", "validation", "proof"]
+TIERS: tuple[Tier, ...] = ("unit", "docs", "extended", "validation", "proof")
+# The Lean proofs of a repository that has any; `run all` leaves them out,
+# because they need Lean and its library, about 12 GB.
+PROOFS = "tests/proofs"
 # Every test is in exactly one tier, whatever markers a module and a test add up to.
 SELECT: dict[Tier, str] = {
-    "unit": "not docs and not slow and not integration and not validation",
-    "docs": "docs and not slow and not integration and not validation",
-    "extended": "(slow or integration) and not validation",
-    "validation": "validation",
+    "unit": "not (docs or slow or integration or validation or proof)",
+    "docs": "docs and not (slow or integration or validation or proof)",
+    "extended": "(slow or integration) and not (validation or proof)",
+    "validation": "validation and not proof",
+    "proof": "proof",
 }
 
 app = cyclopts.App(help="The stack's test tiers, locally and in CI.")
@@ -115,6 +122,20 @@ def _lanes(pyproject: dict[str, Any]) -> list[Lane]:
             )
         )
     return lanes
+
+
+def _tier_lanes(tier: Tier, lanes: list[Lane]) -> list[Lane]:
+    """The lanes of ``tier``. The proofs are one lane, with Lean's group installed.
+
+    They run on one worker whatever the lanes say: every proof writes to the
+    same Lean project.
+    """
+    if tier != "proof":
+        return lanes
+    if not (ROOT / PROOFS).is_dir():
+        return []
+    sync = (*lanes[0].sync, "--group", "proof")
+    return [Lane(name="proofs", paths=(PROOFS,), sync=sync, env=lanes[0].env)]
 
 
 # --- What changed ------------------------------------------------------------
@@ -235,7 +256,9 @@ def _matrix(
 ) -> list[dict[str, Any]]:
     """One entry per job of ``tier``. The docs tier is one job for every lane."""
     jobs: list[dict[str, Any]] = []
-    for lane in [Lane(name="all")] if tier == "docs" else lanes:
+    if tier == "proof":  # a theorem is the same on every Python and system
+        packages, pythons, systems = None, pythons[:1], systems[:1]
+    for lane in [Lane(name="all")] if tier == "docs" else _tier_lanes(tier, lanes):
         if tier not in lane.tiers:
             continue
         if tier != "docs" and _selected(lane, packages) is None:
@@ -300,9 +323,13 @@ def plan(base: str | None = None, *, weekly: bool = False) -> None:
             labels = _api(f"repos/{repo}/issues/{pull['number']}/labels", "[.[].name]")
             if LABEL_FULL in json.loads(labels):
                 tiers.add("extended")
+            if LABEL_PROOF in json.loads(labels):
+                tiers.add("proof")
         changed = _changed(base or "origin/main", head, table)
         classes = set(changed.values())
         logger.info("{} changed paths are {}", len(changed), sorted(classes))
+        if "proof" in classes:
+            tiers.add("proof")
         if "everything" not in classes:
             graph = consumers(ROOT)
             packages = set()
@@ -313,7 +340,7 @@ def plan(base: str | None = None, *, weekly: bool = False) -> None:
     if not is_top:
         tiers = set()
     if not code:
-        tiers &= {"docs"} if "docs" in classes else set()
+        tiers &= {"docs", "proof"} if "docs" in classes else {"proof"}
     pythons = _pythons(pyproject, weekly=weekly)
     systems = ["ubuntu-latest"]
     if weekly and table.get("macos", False):
@@ -337,7 +364,11 @@ def plan(base: str | None = None, *, weekly: bool = False) -> None:
 def _pytest(
     lane: Lane, tier: Tier, shard: str, paths: tuple[str, ...], extra: tuple[str, ...]
 ) -> int:
-    """Run one lane of one tier; return pytest's exit code, with 5 (no tests) as 0."""
+    """Run one lane of one tier; return pytest's exit code, with 5 (no tests) as 0.
+
+    The proof tier keeps the 5: its files are there, so no test means that
+    noether was not.
+    """
     in_ci = os.environ.get("CI") == "true"
     env = {**os.environ, **lane.env, "CI_TIER": tier}
     env.pop("VIRTUAL_ENV", None)
@@ -372,18 +403,29 @@ def _pytest(
     command += [*paths, *extra]
     logger.info("{}", " ".join(command))
     code = subprocess.run(command, cwd=ROOT / lane.directory, env=env).returncode
-    return 0 if code == 5 else code
+    return 0 if code == 5 and tier != "proof" else code
+
+
+def _set_up_lean(lane: Lane) -> int:
+    """Fetch Lean's prebuilt library into ``lean/``; about 3 minutes the first time."""
+    elan = Path.home() / ".elan" / "bin"
+    os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), str(elan)])
+    if shutil.which("lake") is None:
+        logger.error("no Lean here; install elan: https://lean-lang.org/install/")
+        return 1
+    command = ["uv", "run", *lane.sync, "noether", "init"]
+    return abs(subprocess.run(command, cwd=ROOT).returncode)
 
 
 @app.command
 def run(
-    tier: Literal["unit", "docs", "extended", "validation", "all"],
+    tier: Literal["unit", "docs", "extended", "validation", "proof", "all"],
     *extra: Annotated[str, cyclopts.Parameter(allow_leading_hyphen=True)],
     lane: str | None = None,
     shard: str = "1/1",
     key: str | None = None,
 ) -> None:
-    """Run one tier, or all of them.
+    """Run one tier, or all of them but the proofs.
 
     Args:
         tier: The tier to run.
@@ -398,14 +440,16 @@ def run(
         packages = set(names.split())
     named = any((ROOT / word.split("::")[0]).exists() for word in extra)
     worst = 0
-    for one in TIERS if tier == "all" else (tier,):
-        for item in _lanes(pyproject):
+    for one in [t for t in TIERS if t != "proof"] if tier == "all" else (tier,):
+        for item in _tier_lanes(one, _lanes(pyproject)):
             if one not in item.tiers or (lane not in {None, "all", item.name}):
                 continue
-            paths = (
-                () if named else _selected(item, None if one == "docs" else packages)
-            )
+            whole = one in {"docs", "proof"}
+            paths = () if named else _selected(item, None if whole else packages)
             if paths is None:
+                continue
+            if one == "proof" and (code := _set_up_lean(item)):
+                worst = max(worst, code)
                 continue
             worst = max(worst, abs(_pytest(item, one, shard, paths, extra)))
     _summarise_slow_tests()
@@ -583,7 +627,8 @@ def _issue_body(
             lines.append(f"- Job `{job['key']}` failed with no failing test.")
     lines += [
         "",
-        "Slow and integration tests run only after the merge, so the pull request "
+        "Slow and integration tests run only after the merge, and validation tests "
+        "and proofs weekly, so the pull request "
         "passed without them. A run on main that passes the same tests in the same "
         "environment closes this issue.",
     ]
