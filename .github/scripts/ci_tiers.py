@@ -16,6 +16,9 @@ one:
 - ``CI_INPUTS``: ``1`` fails a test that reads a file whose change would not
   run it, such as a unit test that reads a docs page (rule R2).
 - ``CI_SHARD``: ``i/n`` keeps the test modules of shard ``i`` of ``n``.
+- ``CI_PROOFS_PRINT``: a JSON file for what each claim in the proof tier states, with
+  the proof finished by hand and whether it must fail. Nothing is proved.
+- ``CI_PROOFS_ONLY``: a JSON list of the claims to prove; the others are deselected.
 - ``CI_REPORT``: a JSON file for the failed tests and every test's duration.
 
 Synced from pypackage_template; change it there.
@@ -42,6 +45,8 @@ CHANGED = set(os.environ.get("CI_CHANGED_TESTS", "").split())
 CHECK_INPUTS = os.environ.get("CI_INPUTS") == "1"
 SHARD = os.environ.get("CI_SHARD", "")
 REPORT = os.environ.get("CI_REPORT", "")
+PROOFS_PRINT = os.environ.get("CI_PROOFS_PRINT", "")
+PROOFS_ONLY = os.environ.get("CI_PROOFS_ONLY", "")
 
 # folders that hold generated files
 CACHES = {".venv", ".git", ".jax-cache", ".pytest_cache", ".hypothesis"}
@@ -180,7 +185,11 @@ def pytest_runtest_makereport(
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
-    """Keep one shard: whole modules, spread so that the shards are even."""
+    """Keep the claims to prove, and one shard: whole modules, spread evenly."""
+    if PROOFS_ONLY:
+        only = set(json.loads(Path(PROOFS_ONLY).read_text(encoding="utf-8")))
+        config.hook.pytest_deselected(items=[i for i in items if i.nodeid not in only])
+        items[:] = [i for i in items if i.nodeid in only]
     if not SHARD:
         return
     index, count = (int(part) for part in SHARD.split("/"))
@@ -221,8 +230,35 @@ def pytest_collectreport(report: pytest.CollectReport) -> None:
         _failed.append(report.nodeid)
 
 
+def _claim(item: pytest.Item) -> list[str] | None:
+    """What decides whether a claim holds; None if noether failed to trace it.
+
+    The Lean text comes from the traced function, so a change anywhere below it
+    shows here, and a refactoring that computes the same does not.
+    """
+    kernel = getattr(item, "kernel", None)
+    if kernel is None:  # a plain test beside the claims
+        return [item.path.read_text(encoding="utf-8")]
+    from noether.lean.project import module_name
+
+    file = f"{module_name(kernel.name)}.lean"
+    stated = Path(os.environ["NOETHER_LEAN_ROOT"], "Noether", "Generated", file)
+    if not stated.is_file():
+        return None
+    root = str(item.config.rootpath)
+    by_hand = item.config.rootpath / "lean" / "Noether" / "Proofs" / file
+    return [
+        stated.read_text(encoding="utf-8").replace(root, ""),  # it names its source
+        by_hand.read_text(encoding="utf-8") if by_hand.is_file() else "",
+        *sorted(kernel.expected_failures),
+    ]
+
+
 def pytest_sessionfinish(session: pytest.Session) -> None:
     """Write the report, from the controller when xdist runs the tests."""
+    if PROOFS_PRINT:
+        claims = {item.nodeid: _claim(item) for item in session.items}
+        Path(PROOFS_PRINT).write_text(json.dumps(claims), encoding="utf-8")
     if not REPORT or hasattr(session.config, "workerinput"):
         return
     data = {

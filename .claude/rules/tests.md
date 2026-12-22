@@ -55,7 +55,8 @@ The tiers, their names and the workflows are the same in every repository of the
 |---|---|
 | Pull request | unit and docs, by what changed |
 | Pull request with the `ci:full` label | slow and integration too |
-| Pull request that changes `tests/proofs/`, `lean/` or the `proof` dependency group, or has the `ci:proof` label | the proofs too |
+| Pull request that changes the source, `tests/proofs/`, `lean/` or the dependencies | the proofs whose statement changed (see "Proofs") |
+| Pull request with the `ci:proof` label | every proof |
 | Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
 | Weekly (`full-tests.yml`) | all, on Python 3.12 and 3.13, on Ubuntu and macOS; the proofs on 3.12 and Ubuntu only |
 
@@ -79,6 +80,7 @@ A proof holds for every value of the arrays, where a test holds for the ones it 
 - A limiter works on each entry alone, so its bounds are proved at every array size. The operators plan their slices from the grid's length, so `claim` in `tests/proofs/_cells.py` replays them on one small grid, and the claim holds at that size only: give the size in the module's docstring.
 - State the walls. The total changes only by what crosses them, so a claim that it stays needs shut walls or a periodic domain.
 - Beside each group of claims, put one that is false and must fail (`false=True`, `expect_fail=`). It passes whenever Lean cannot prove it, so check with numbers that it is false.
+- On a pull request, CI traces every claim before and after the change and compares the Lean statements, which takes seconds and no Lean. It proves only the claims whose statement, hand proof or expected outcome changed. So a change to a shared helper reaches every claim above it, and a refactoring that computes the same reaches none. `uv run poe test-proofs --since origin/main` does the same locally.
 - `uv run poe test-proofs` needs [elan](https://lean-lang.org/install/) and about 12 GB; the first run downloads Lean's library in about 3 minutes.
 - When Lean cannot finish a proof alone, noether writes a stub to `lean/Noether/Proofs/`: finish it there and commit it. Its `stmt-hash` ties it to the statement, so a change to the operator (or a new noether version) that changes the statement fails the proof as stale. Run the proofs again, copy the new statement and hash over, and repair the proof. Delete the stub of a claim that turned out false.
 

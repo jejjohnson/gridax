@@ -5,8 +5,8 @@ name: Tests
 #   docs        read a README, a page or a notebook pull requests
 #   extended    slow and integration tests          pushes to main, or the ci:full label
 #   validation  against an outside reference        weekly (full-tests.yml)
-#   proof       Lean proofs, in tests/proofs        weekly, a change to them, or
-#                                                   the ci:proof label
+#   proof       Lean proofs, in tests/proofs        weekly, the ci:proof label, and
+#                                                   the claims that a change reaches
 #
 # `scope` decides from the changed paths which of them a pull request runs, and
 # a pull request that another one is stacked on leaves its tests to the top.
@@ -135,6 +135,7 @@ jobs:
         with:
           tier: proof
           job: ${{ toJSON(matrix) }}
+          proof-base: ${{ needs.scope.outputs.proof-base }}
 
   coverage:
     needs: [scope, unit]

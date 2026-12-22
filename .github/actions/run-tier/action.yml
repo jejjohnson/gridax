@@ -14,6 +14,9 @@ inputs:
   changed-tests:
     description: The test files the pull request changes; the unit budget fails only these
     default: ""
+  proof-base:
+    description: Prove only the claims that changed since this commit; empty for all
+    default: ""
 
 runs:
   using: composite
@@ -40,6 +43,7 @@ runs:
       env:
         CI_PACKAGES: ${{ inputs.packages }}
         CI_CHANGED_TESTS: ${{ inputs.changed-tests }}
+        CI_PROOF_BASE: ${{ inputs.proof-base }}
         JOB_LANE: ${{ fromJSON(inputs.job).lane }}
         JOB_SHARD: ${{ fromJSON(inputs.job).shard }}
         JOB_KEY: ${{ fromJSON(inputs.job).key }}
