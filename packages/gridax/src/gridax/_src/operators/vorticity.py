@@ -111,8 +111,8 @@ def vorticity_flux_upwind(
     (:func:`~gridax.pv_flux`): instead of averaging, the (absolute)
     vorticity at corners is reconstructed onto the velocity faces with an
     order-``{1, 3, 5}`` *upwind* stencil and multiplied by the cross mass
-    flux.  Upwinding makes it monotone and dissipative — a robust, cheap
-    baseline whose adjoint stays well-defined (the bias only kinks where the
+    flux.  Upwinding makes it dissipative, and order 1 monotone too (orders 3
+    and 5 overshoot at a jump) — a robust, cheap baseline whose adjoint stays well-defined (the bias only kinks where the
     advecting flux changes sign).
 
     For the u-momentum equation the flux is the corner vorticity reconstructed

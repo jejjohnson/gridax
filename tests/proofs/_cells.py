@@ -11,9 +11,34 @@ import inspect
 import math
 from collections.abc import Callable
 from typing import Any
+from unittest import mock
 
+import gridax
 import jax.numpy as jnp
 import noether
+from gridax._src.operators import stencils
+
+
+def box(f: Any, lx: Any, ly: Any) -> gridax.CartesianCGrid2D:
+    """The uniform grid of a field ``[Ny, Nx]``, ghost ring included.
+
+    ``lx`` and ``ly`` are the lengths of the interior.
+    """
+    ny, nx = f.shape
+    return gridax.CartesianCGrid2D(Nx=nx, Ny=ny, Lx=lx, Ly=ly)
+
+
+def wrapped(f: Any, width: int = 1) -> Any:
+    """A periodic field with ``width`` ghost layers: ``[Ny, Nx]`` to twice as many more."""
+    return jnp.pad(f, width, mode="wrap")
+
+
+def without_barrier() -> Any:
+    """Trace without ``jax.lax.optimization_barrier``, which noether does not know.
+
+    It is the identity on values: it only keeps XLA from fusing two stencils.
+    """
+    return mock.patch.object(stencils, "optimization_barrier", lambda x: x)
 
 
 def claim(
