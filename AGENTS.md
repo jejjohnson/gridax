@@ -101,7 +101,8 @@ uv run poe install              # uv sync --all-extras + pre-commit hooks
 uv run poe test                 # the unit tier, on two workers (no coverage)
 uv run poe test-docs            # the tests that read a README, a page or a notebook
 uv run poe test-extended        # the slow and integration tests (CI runs them after the merge)
-uv run poe test-all             # every tier
+uv run poe test-all             # every tier but the proofs
+uv run poe test-proofs          # the Lean proofs in tests/proofs (needs elan)
 uv run poe lint                 # ruff check .
 uv run poe format               # ruff format . && ruff check --fix .
 uv run poe typecheck            # uv run ty check packages/gridax/src

@@ -18,6 +18,7 @@ Tiers
       grids, gradients of high-order schemes, solver construction.
     * ``integration``: end-to-end runs — the example models in
       ``scripts/``, the plugin's worked example, full time integrations.
+    * ``proof``: a Lean proof, in ``tests/proofs/``, whose ``conftest.py`` marks it.
 
     The markers are registered in ``pyproject.toml`` (``--strict-markers``
     rejects typos) and :func:`pytest_collection_modifyitems` below rejects a
