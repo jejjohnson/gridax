@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.7](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.6...gridax-v0.4.7) (2026-12-22)
+
+
+### Features
+
+* **mask:** sponge profiles and walls, and the distance to the coast ([#650](https://github.com/jejjohnson/gridax/issues/650)) ([3ae74ea](https://github.com/jejjohnson/gridax/commit/3ae74eaf35595ae7d369672f9c7b7e111f29c5c7))
+
 ## [0.4.6](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.5...gridax-v0.4.6) (2026-12-05)
 
 
