@@ -86,6 +86,11 @@ class TestDistanceToCoast:
         )
         assert distance_to_coast(wet, flat)[0, -1] == 9.0
 
+    def test_a_periodic_axis_of_one_point(self):
+        grid = CartesianAGrid2D.from_interior(4, 1, 4.0, 1.0, periodic=("y",))
+        wet = np.array([[False, True, True, True]])
+        np.testing.assert_allclose(distance_to_coast(wet, grid), [[0, 1, 2, 3]])
+
     def test_great_circles_across_the_date_line(self):
         lon, lat = np.arange(0.0, 360.0, 10.0), np.arange(-80.0, 81.0, 10.0)
         grid = SphericalAGrid2D.from_coords(lat=lat, lon=lon, R=6.371e6)

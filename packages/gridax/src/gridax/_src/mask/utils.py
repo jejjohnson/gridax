@@ -657,8 +657,9 @@ def distance_to_coast(
 
 
 def _period(grid: CartesianAGrid2D, axis: str) -> float:
-    """The length of a periodic axis, which is uniform, and 0 for one with ends."""
+    """The length of a periodic axis, and 0 for one that has ends."""
     if axis not in grid.periodic:
         return 0.0
-    x = np.asarray(grid.coords(axis), dtype=float)
-    return float(abs(x[-1] - x[0]) * x.size / (x.size - 1))
+    # a periodic axis is uniform, so it has a step, also with a single point
+    step: Any = grid._step(axis)
+    return abs(float(step)) * grid.shape[("y", "x").index(axis)]
