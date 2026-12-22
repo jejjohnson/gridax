@@ -27,16 +27,27 @@ Public functions:
         Per-cell count of consecutive wet cells along an axis in one of the
         two directions.  The basis for stencil capability.
     make_sponge
-        n-D linear sponge ramp: 0 at every wall, 1 in the interior.
+        n-D sponge ramp: 0 at every wall, 1 in the interior.
+    ramp
+        The profile of such a ramp over a normalised distance.
+    distance_to_coast
+        Distance of every wet cell from the nearest dry one, on a grid.
 """
 
 from __future__ import annotations
 
 import itertools
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, Literal, cast
 
 import numpy as np
+from jaxtyping import Bool, Float
 from pipekit_array.arrays import namespace_of
+
+from gridax._src.grid.collocated import CartesianAGrid2D, SphericalAGrid2D
+
+
+type RampProfile = Literal["linear", "cosine", "tanh"]
 
 
 def pool_bool(
@@ -456,12 +467,58 @@ def count_contiguous(
     return np.moveaxis(count, 0, axis)
 
 
-def make_sponge(shape: tuple[int, ...], width: int) -> np.ndarray:
-    """n-D linear sponge ramp: 0 at every wall, 1 in the interior.
+def ramp(
+    distance: Float[np.ndarray, "..."], profile: RampProfile = "linear"
+) -> Float[np.ndarray, "..."]:
+    """A ramp from 0 at distance 0 to 1 at distance 1 and beyond.
+
+    With ``s`` the distance clipped to ``[0, 1]``::
+
+        linear   s
+        cosine   (1 - cos(pi s)) / 2
+        tanh     tanh(3 s) / tanh(3)
+
+    ``cosine`` is flat at both ends. ``tanh`` is steepest at 0, and the
+    division makes it reach 1. A relaxation weight, strongest at distance 0,
+    is ``1 - ramp(distance / width)``.
+
+    Args:
+        distance: The distance over the width of the ramp, an array of any
+            shape. Infinity gives 1.
+        profile: ``"linear"``, ``"cosine"`` or ``"tanh"``.
+
+    Returns:
+        The ramp, an array of the shape and dtype of ``distance``.
+
+    Raises:
+        ValueError: If ``profile`` is not one of the three.
+
+    Examples:
+        >>> ramp(np.array([0.0, 0.5, 1.0, 2.0]), "cosine").round(3).tolist()
+        [0.0, 0.5, 1.0, 1.0]
+    """
+    s = np.clip(distance, 0.0, 1.0)
+    if profile == "linear":
+        return s
+    if profile == "cosine":
+        return 0.5 * (1.0 - np.cos(np.pi * s))
+    if profile == "tanh":
+        # a Python float keeps the dtype of s
+        return np.minimum(np.tanh(3.0 * s) / float(np.tanh(3.0)), 1.0)
+    raise ValueError(f"profile must be 'linear', 'cosine' or 'tanh'; got {profile!r}")
+
+
+def make_sponge(
+    shape: tuple[int, ...],
+    width: int,
+    profile: RampProfile = "linear",
+    walls: Sequence[tuple[bool, bool]] | None = None,
+) -> np.ndarray:
+    """n-D sponge ramp: 0 at every wall, 1 in the interior.
 
     Produces a damping-weight array used to relax model fields toward
     a reference state near the domain boundaries.  Per axis, builds a
-    linear ramp that rises from 0 at the wall to 1 at distance
+    ramp that rises from 0 at the wall to 1 at distance
     ``width`` cells inside.  The full sponge is the elementwise product
     of all per-axis ramps via broadcasting, so the corner regions damp
     in *both* directions simultaneously.
@@ -473,7 +530,7 @@ def make_sponge(shape: tuple[int, ...], width: int) -> np.ndarray:
         For each axis *a* with extent ``n_a``::
 
             idx_a = arange(n_a)
-            ramp_a = clip(min(idx_a, n_a - 1 - idx_a) / width, 0, 1)
+            ramp_a = ramp(min(idx_a, n_a - 1 - idx_a) / width, profile)
             out *= ramp_a.reshape((1, ..., n_a, ..., 1))
 
         The ``min(idx, n-1-idx)`` term gives the distance to the *nearest*
@@ -484,6 +541,9 @@ def make_sponge(shape: tuple[int, ...], width: int) -> np.ndarray:
         shape: The output array shape.
         width: The number of cells over which the ramp rises from 0 to 1. A
             non-positive value returns an all-ones array.
+        profile: The shape of the ramp, as in :func:`ramp`.
+        walls: Which walls damp, a ``(start, end)`` pair per axis: in
+            ``(Ny, Nx)``, ``((south, north), (west, east))``. Default: all.
 
     Returns:
         A ``float32`` sponge array with the requested shape.
@@ -505,6 +565,12 @@ def make_sponge(shape: tuple[int, ...], width: int) -> np.ndarray:
                [0., 1., 1., 1., 0.],
                [0., 0., 0., 0., 0.]], dtype=float32)
 
+        Open boundaries in the south and the east only:
+
+        >>> south_east = ((True, False), (False, True))
+        >>> make_sponge((3, 3), width=2, walls=south_east).tolist()
+        [[0.0, 0.0, 0.0], [0.5, 0.25, 0.0], [1.0, 0.5, 0.0]]
+
         A non-positive width disables damping entirely:
 
         >>> make_sponge((4,), width=0)
@@ -520,8 +586,80 @@ def make_sponge(shape: tuple[int, ...], width: int) -> np.ndarray:
     # only modulates that axis.  Shape: shape (preserved through the loop)
     for axis, n in enumerate(shape):
         idx = np.arange(n, dtype=np.float32)
-        ramp = np.clip(np.minimum(idx, (n - 1) - idx) / width_f, 0.0, 1.0)
+        start, end = walls[axis] if walls is not None else (True, True)
+        distance = np.full(n, np.inf, dtype=np.float32)
+        if start:
+            distance = np.minimum(distance, idx)
+        if end:
+            distance = np.minimum(distance, (n - 1) - idx)
         broadcast_shape = [1] * len(shape)
         broadcast_shape[axis] = n
-        out = out * ramp.reshape(broadcast_shape)
+        out = out * ramp(distance / width_f, profile).reshape(broadcast_shape)
     return out
+
+
+def distance_to_coast(
+    wet: Bool[np.ndarray, "Ny Nx"], grid: CartesianAGrid2D | SphericalAGrid2D
+) -> Float[np.ndarray, "Ny Nx"]:
+    """Distance of every wet cell from the nearest dry cell.
+
+    Measured between cell centres, so a wet cell next to the coast is one grid
+    spacing away and a dry cell is at 0. On a sphere it is the great-circle
+    distance, across the date line and over the poles. The edge of the array
+    is not a coast.
+
+    Args:
+        wet: The wet cells, an array of shape [Ny, Nx].
+        grid: The grid of ``wet``. For a C-grid, ``grid.collocated()`` with
+            the interior of the mask.
+
+    Returns:
+        The distance in the length unit of the grid, a float64 array of shape
+        [Ny, Nx]; infinity everywhere if no cell is dry.
+
+    Raises:
+        ValueError: If ``wet`` does not have the shape of the grid.
+
+    Examples:
+        >>> import gridax
+        >>> grid = gridax.CartesianAGrid2D.from_interior(4, 3, 40e3, 30e3)
+        >>> wet = np.ones((3, 4), dtype=bool)
+        >>> wet[:, 0] = False  # land in the west, cells of 10 km
+        >>> (distance_to_coast(wet, grid)[1] / 1e3).tolist()
+        [0.0, 10.0, 20.0, 30.0]
+    """
+    from scipy.spatial import KDTree
+
+    wet = np.asarray(wet, dtype=bool)
+    if wet.shape != grid.shape:
+        raise ValueError(f"wet has shape {wet.shape}, the grid {grid.shape}")
+    out = np.where(wet, np.inf, 0.0)
+    if wet.all() or not wet.any():
+        return out
+
+    y, x = (np.asarray(grid.coords(axis), dtype=float) for axis in ("y", "x"))
+    y, x = np.meshgrid(y, x, indexing="ij")
+    if isinstance(grid, SphericalAGrid2D):
+        # chords through a unit sphere have the same nearest neighbour as arcs
+        points = np.stack(
+            [np.cos(y) * np.cos(x), np.cos(y) * np.sin(x), np.sin(y)], axis=-1
+        )
+        chord, _ = KDTree(points[~wet]).query(points[wet])
+        radius = float(grid.R)
+        out[wet] = 2.0 * radius * np.arcsin(np.minimum(0.5 * chord, 1.0))
+        return out
+
+    # KDTree wraps an axis of a given length, and 0 means that it does not wrap
+    length = [_period(grid, "y"), _period(grid, "x")]
+    points = np.stack([y - y.min(), x - x.min()], axis=-1)
+    out[wet], _ = KDTree(points[~wet], boxsize=length).query(points[wet])
+    return out
+
+
+def _period(grid: CartesianAGrid2D, axis: str) -> float:
+    """The length of a periodic axis, and 0 for one that has ends."""
+    if axis not in grid.periodic:
+        return 0.0
+    # a periodic axis is uniform, so it has a step, also with a single point
+    step = cast(Any, grid._step(axis))
+    return abs(float(step)) * grid.shape[("y", "x").index(axis)]

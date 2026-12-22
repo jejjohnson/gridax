@@ -530,7 +530,7 @@ class Mask2D(_HorizontalMask):
 
         This is the array-level constructor only. Reading, regridding and
         cleaning a bathymetry product (lakes, spurs, coarsening) belongs in
-        ``xrtoolz.geo.bathymetry_to_mask``.
+        ``xrops.mask.bathymetry_to_mask``.
 
         Args:
             depth: Water depth at cell centres, an array of shape [Ny, Nx],
