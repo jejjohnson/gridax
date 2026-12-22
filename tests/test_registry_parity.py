@@ -129,13 +129,14 @@ def test_the_per_geometry_names_are_gone(name):
     assert not hasattr(gridax, name)
 
 
-#: What takes a grid beside the canonical functions: the weights and the
+#: What takes a grid beside the canonical functions: the weights, the distances and the
 #: coordinates of a grid, the ghost ring and the regions of a field, and the
 #: conversions between two grids or two conventions.
 GRID_HELPERS = {
     "agrid_from",
     "area_weights",
     "collocate",
+    "distance_to_coast",
     "embed",
     "fill_ghosts",
     "interior",
