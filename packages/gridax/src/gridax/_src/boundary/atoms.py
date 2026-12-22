@@ -3,7 +3,7 @@
 An atom knows neither its face nor its point: `gridax.BC` says which face it
 is on and `gridax.fill_ghosts` which point the field sits on. The point
 decides where the wall is relative to the field's nodes (same-index
-staggering, AGENTS.md contract 1):
+staggering, contract 1 of ``.claude/rules/code.md``):
 
 - **Cell-centred along the face normal** (T everywhere; U on the y faces, V
   on the x faces): the wall is half a cell outside the first interior node.

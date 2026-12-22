@@ -1,6 +1,6 @@
 ---
 name: finitevolx-review
-description: Review a change or pull request in finitevolX against the repo's own rules — CODE_REVIEW.md, the C-grid / operator / mask / boundary-condition / solver / units contracts in AGENTS.md, reuse of finitevolX, spectraldiffx and gaussx primitives, and stencil and conservation correctness. Use when asked to review a diff, branch or PR in this repo.
+description: Review a change or pull request in finitevolX against the repo's own rules — CODE_REVIEW.md, the C-grid / operator / mask / boundary-condition / solver / units contracts in .claude/rules/code.md, reuse of finitevolX, spectraldiffx and gaussx primitives, and stencil and conservation correctness. Use when asked to review a diff, branch or PR in this repo.
 ---
 
 # Review a finitevolX change
@@ -18,7 +18,7 @@ description: Review a change or pull request in finitevolX against the repo's ow
    cells read before a BC fills them, write regions, mask semantics and
    `NaN` leakage, conservation, units, dtype, traced control flow, solver
    convergence.
-4. **Contracts** — for each area touched, the rules in `AGENTS.md`: the
+4. **Contracts** — for each area touched, the rules in `.claude/rules/code.md`: the
    interior idiom, the three layers, `mask=None` bit-identical, BC atoms in
    the `Atom` union, the Helmholtz sign convention,
    constants only as defaults.

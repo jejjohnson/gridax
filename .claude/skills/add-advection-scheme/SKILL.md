@@ -6,7 +6,7 @@ description: Add an advection scheme to finitevolX — a face-value reconstructi
 # Add an advection scheme
 
 Read contract 2 (the advection write region and `wall` modes), contract 3
-(masks) and contract 6 (units) in `AGENTS.md` first, then
+(masks) and contract 6 (units) in `.claude/rules/code.md` first, then
 `docs/advection.md`.
 
 ## 1. Make sure it does not exist yet

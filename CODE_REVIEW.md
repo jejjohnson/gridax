@@ -1,14 +1,14 @@
 # Code Review Agent Instructions
 
 Standing instructions for **all** agents performing code reviews on this
-repository. finitevolX is finite-volume operators on Arakawa C-grids in JAX:
+repository. gridax is finite-volume operators on Arakawa C-grids in JAX:
 most defects worth finding are about **the grid and the numerics** (a slice
 off by half a cell, a ghost cell read before any BC fills it, an advection
 write region widened onto ghost fluxes, a mask that leaks `NaN` or changes
 the unmasked result, an SI constant baked into an operator, a solver that
 returns unconverged) or **reuse** (a hand-rolled stencil, spectral solve,
 tridiagonal solve or CG loop that already exists), not style. Read
-"Reuse before you write" and "The contracts" in [`AGENTS.md`](AGENTS.md)
+"Reuse before you write" in [`AGENTS.md`](AGENTS.md) and "The contracts" in [`.claude/rules/code.md`](.claude/rules/code.md)
 first; this file is the checklist and the report format.
 
 ---
@@ -19,13 +19,13 @@ Use the following command to get the diff for review:
 
 ```bash
 BASE_BRANCH="$(git rev-parse --verify master >/dev/null 2>&1 && echo master || echo main)"
-git --no-pager diff --no-prefix --unified=100000 --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
+git --no-pager diff --no-prefix --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
 ```
 
 If that fails (e.g. detached HEAD, shallow clone), fall back to:
 
 ```bash
-git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
+git --no-pager diff --no-prefix --minimal "$BASE_BRANCH"...HEAD
 ```
 
 ### Reading the diff
@@ -35,7 +35,7 @@ git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
 | `+` | Added line |
 | `-` | Removed line |
 | ` ` (space) | Unchanged context |
-| `@@` | Hunk header |
+| `finitevolX` | Hunk header |
 
 ---
 
@@ -47,7 +47,7 @@ order); review what they cannot see.
 ### 1. Reuse and boundaries
 
 - Every function, class or module the diff **adds** has been checked against
-  [`docs/capabilities.md`](docs/capabilities.md) (finitevolX, spectraldiffx,
+  [`docs/capabilities.md`](docs/capabilities.md) (gridax, spectraldiffx,
   gaussx). A re-implemented stencil, interpolation, reconstruction, limiter,
   BC, spectral solve, eigenvalue formula, DCT / DST, tridiagonal solve, CG
   loop or preconditioner is a **High** finding, with the existing name to
@@ -136,7 +136,7 @@ order); review what they cannot see.
 - Small grids; random inputs from a pinned key; a non-obvious tolerance
   says where it comes from.
 - Tests run in float64 via `tests/conftest.py` (no per-module x64 toggles);
-  a test over ~1 s is marked `slow`, an end-to-end run `integration`;
+  a test over 5 s is marked `slow`, an end-to-end run `integration`;
   goldens regenerated only
   for an intended change, with the diff explained.
 
@@ -149,7 +149,7 @@ order); review what they cannot see.
 
 ---
 
-## finitevolX-Specific Checks
+## gridax-Specific Checks
 
 ### The slice must match the staggering
 

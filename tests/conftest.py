@@ -6,8 +6,8 @@ float64
     worker it lands on (previously 44 modules each flipped the flag at
     import, and modules that did not ran in whatever mode their worker had
     inherited; #327).  Tests about float32 behaviour build float32 inputs
-    explicitly: dtypes follow the input even with x64 on (AGENTS.md,
-    contract 7).
+    explicitly: dtypes follow the input even with x64 on (contract 7
+    in .claude/rules/code.md).
 
 Tiers
     Every test is in exactly one tier, selected with ``-m``:

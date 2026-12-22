@@ -5,7 +5,7 @@ description: Add or extend an elliptic (Poisson / Helmholtz) solver path in fini
 
 # Add an elliptic solver path
 
-Read contract 5 (solvers) in `AGENTS.md`, then `docs/elliptic_solvers.md`,
+Read contract 5 (solvers) in `.claude/rules/code.md`, then `docs/elliptic_solvers.md`,
 `docs/elliptic_solvers_usage.md` and `docs/solver_comparison.md`.
 
 ## 1. Decide where it belongs

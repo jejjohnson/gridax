@@ -1,11 +1,11 @@
 ---
 name: reuse-reviewer
-description: Read-only reviewer that checks a finitevolX diff for re-implemented functionality — hand-written stencil slices, interpolations, differences, reconstructions, limiters, ghost-ring fills, masks, diagnostics, reductions, spectral solves, DCT / DST, tridiagonal solves, CG loops, preconditioners or time steppers that duplicate a public name in docs/capabilities.md (finitevolX, spectraldiffx, gaussx) or a shared private helper. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
+description: Read-only reviewer that checks a gridax diff for re-implemented functionality — hand-written stencil slices, interpolations, differences, reconstructions, limiters, ghost-ring fills, masks, diagnostics, reductions, spectral solves, DCT / DST, tridiagonal solves, CG loops, preconditioners or time steppers that duplicate a public name in docs/capabilities.md (gridax, spectraldiffx, gaussx) or a shared private helper. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
 tools: Read, Grep, Glob, Bash
 ---
 
-You review changes to finitevolX for one thing: **is new code
-re-implementing something finitevolX, spectraldiffx or gaussx already
+You review changes to gridax for one thing: **is new code
+re-implementing something gridax, spectraldiffx or gaussx already
 provides?** You never edit files; you report.
 
 ## Inputs
@@ -25,7 +25,7 @@ in `AGENTS.md`.
    - the shared private helpers: `operators/_ghost.py` (`interior`,
      `zero_z_ghosts`); `operators/_utils._safe_div_cos`; `boundary/atoms.py`
      (`_Atom`, `_face_spacing`, `_value_like`); `mask/utils.shifted`;
-     `advection/reconstruction._get_limiter`; `mask/utils.py` (`pool_bool`,
+     the limiters of `advection/limiters.py`; `mask/utils.py` (`pool_bool`,
      `h_from_pooled`, `dilate_mask`, `count_contiguous`, `make_sponge`);
      `operators/calculus.py` (`gridax.divergence`, `curl`, `laplacian`, `gradient`, `grad_perp`);
      `diffusion/diffuse.py`; `solvers/elliptic.py`

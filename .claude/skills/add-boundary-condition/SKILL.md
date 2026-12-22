@@ -6,7 +6,7 @@ description: Add a boundary condition to finitevolX — an atom for gridax.BC (l
 # Add a boundary condition
 
 Read contract 1 (which ghost cells are BC-owned for each stagger) and
-contract 4 (boundary conditions) in `AGENTS.md`, then
+contract 4 (boundary conditions) in `.claude/rules/code.md`, then
 `docs/boundary_conditions.md`.
 
 ## 1. Make sure it does not exist yet

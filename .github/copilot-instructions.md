@@ -6,10 +6,12 @@ the boundaries with spectraldiffx and gaussx, "reuse before you write", the
 contracts, the tests that enforce them, commands, the pre-commit checklist,
 the docs, git and PR rules).
 
+Rules that matter only for some files are in `.claude/rules/`; `AGENTS.md` has the table of which file to read before you change what.
+
 The essentials, in case you only read this file:
 
 - One package, `packages/gridax` (import `gridax`; this library was called finitevolX): the grids, masks, stencils and operators run on NumPy or any array-API backend, `gridax.solvers` needs the `jax` extra and `gridax.pipekit` the `pipekit` extra; implementation in `gridax/_src/`. Search [`docs/capabilities.md`](../docs/capabilities.md) before writing a helper: spectral solves and transforms come from spectraldiffx, tridiagonal solves, CG and Nyström preconditioning from gaussx, time stepping from integrix.march.
-- Keep the contracts in `AGENTS.md`:
+- Keep the contracts in `.claude/rules/code.md`:
   - **the C-grid**: every array is `[Ny, Nx]` with one ghost ring;
     `T[j, i]` centre, `U[j, i]` east face, `V[j, i]` north face, `X[j, i]`
     NE corner; backward operators read the BC-owned west / south ghost;
