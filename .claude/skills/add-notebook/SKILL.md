@@ -1,6 +1,6 @@
 ---
 name: add-notebook
-description: Add or update an example notebook in finitevolX's docs — a jupytext percent-format .py file in docs/notebooks/ that saves its figures as PNGs under docs/images/<notebook>/ and embeds them from markdown cells, rendered by mystmd without execution and listed under Examples in the toc of docs/myst.yml. Use when asked to write, extend, re-run or fix a tutorial, example, demo or benchmark notebook under docs/notebooks.
+description: Add or update an example notebook in finitevolX's docs — a jupytext percent-format .py file in docs/notebooks/ that saves its figures as PNGs under docs/images/<notebook>/ and embeds them from markdown cells, rendered by mystmd without execution and listed by part and chapter in the toc of docs/myst.yml. Use when asked to write, extend, re-run or fix a tutorial, example, demo or benchmark notebook under docs/notebooks.
 ---
 
 # Add or update a notebook
@@ -12,7 +12,7 @@ and embedded as an image.
 ## 1. Plan it
 
 - One question per notebook; read the existing ones (`docs/notebooks/*.py`
-  and the `Examples` part of the `toc` in `docs/myst.yml`) so you extend rather than
+  and the tutorials part of the `toc` in `docs/myst.yml`) so you extend rather than
   duplicate.
 - Use the public API the way a user would (`import gridax as fvx`, `import gridax.solvers as gs`, or `from gridax import ...`); no `gridax._src` imports.
 - Keep it fast: small grids, short integrations; it is re-run by hand to
@@ -55,7 +55,7 @@ uv run python docs/notebooks/<name>.py      # writes docs/images/<name>/*.png
 
 - Commit the `.py` and the PNGs together; re-run the script whenever the
   code or the API it uses changes, so the figures match the code.
-- Add `- file: notebooks/<name>.ipynb` with a short `title:` under its topic in `Examples` in the `toc` of `docs/myst.yml`. It is served at `/<name>/`, with `_` turned into `-`. Link to it from other pages as `notebooks/<name>.ipynb`, never the `.py`.
+- Add `- file: notebooks/<name>.ipynb` to the `toc` of `docs/myst.yml` under the part and chapter it covers in `docs/tutorials.md`, with the row's number and a short name as `title:`; one that belongs to no chapter goes under "Examples outside the series". It is served at `/<name>/`, with `_` turned into `-`. Link to it from other pages as `notebooks/<name>.ipynb`, never the `.py`.
 - `docs/` is excluded from ruff, so review the code cells yourself
   (88 columns, imports at the top of the cell that needs them).
 
