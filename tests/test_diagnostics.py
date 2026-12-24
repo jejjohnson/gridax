@@ -4,7 +4,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from gridax import CartesianCGrid2D, CartesianCGrid3D, Mask3D, area_sum
+from gridax import CartesianCGrid2D, CartesianCGrid3D, Mask2D, Mask3D, area_sum
 from gridax._src.operators.diagnostics import (
     available_potential_energy,
     enstrophy,
@@ -13,7 +13,9 @@ from gridax._src.operators.diagnostics import (
     potential_enstrophy,
     potential_vorticity,
     shear_strain,
+    smagorinsky_diffusivity,
     strain_magnitude_squared,
+    strain_rate_squared,
     stretching_term,
     tensor_strain,
 )
@@ -825,3 +827,98 @@ class TestConservation:
         psi_int = psi[1:-1, 1:-1]
         energy_tendency = jnp.sum(psi_int * J) * dx * dy
         np.testing.assert_allclose(energy_tendency, 0.0, atol=1e-10)
+
+
+# ======================================================================
+# Smagorinsky diffusivity
+# ======================================================================
+
+INSIDE = (..., slice(1, -1), slice(1, -1))
+
+
+@pytest.fixture
+def oblong():
+    """Δx = 2, Δy = 3, so a swapped spacing shows."""
+    return CartesianCGrid2D.from_interior(8, 6, 16.0, 18.0)
+
+
+def _flow(grid, u, v):
+    """u(x, y) at U and v(x, y) at V, ghost ring included."""
+    points = {
+        at: np.meshgrid(grid.coords("x", at=at), grid.coords("y", at=at))
+        for at in ("U", "V")
+    }
+    return jnp.asarray(u(*points["U"])), jnp.asarray(v(*points["V"]))
+
+
+class TestSmagorinskyDiffusivity:
+    @pytest.mark.parametrize(
+        ("u", "v"),
+        [
+            (lambda x, y: 5.0 + 0 * x, lambda x, y: -2.0 + 0 * x),
+            (lambda x, y: -0.3 * y, lambda x, y: 0.3 * x),
+            (lambda x, y: 0.3 * x, lambda x, y: 0.3 * y),
+        ],
+        ids=["uniform", "rotation", "divergence"],
+    )
+    def test_no_deformation_gives_zero(self, oblong, u, v):
+        # a strain of rounding size, not exactly 0, is enough to pass √
+        out = smagorinsky_diffusivity(*_flow(oblong, u, v), oblong)
+        np.testing.assert_allclose(out, 0.0, atol=1e-12)
+
+    def test_linear_flow(self, oblong):
+        # σₙ = 0.4 + 0.1 and σₛ = 0.7 + 0.5 everywhere
+        u, v = _flow(
+            oblong, lambda x, y: 0.4 * x + 0.5 * y, lambda x, y: 0.7 * x - 0.1 * y
+        )
+        out = smagorinsky_diffusivity(u, v, oblong, c_s=0.3)
+        np.testing.assert_allclose(out[INSIDE], 0.3**2 * 2.0 * 3.0 * 1.3, rtol=1e-12)
+        # the ghost ring stays 0
+        assert not jnp.any(out.at[INSIDE].set(0.0))
+
+    def test_squares_the_shear_before_averaging(self, oblong):
+        """A checkerboard in σₛ, which strain_rate_squared averages away."""
+        j, i = np.indices(oblong.shape)
+        # v[j+½, i] with δₓv = ±1 alternating in both directions
+        v = jnp.asarray((-1.0) ** (i + j) * 0.5 * 2.0)
+        u = jnp.zeros_like(v)
+        shear = np.diff(np.asarray(v), axis=1)[:-1] / 2.0
+        np.testing.assert_allclose(np.abs(shear), 1.0)
+        normal = np.asarray(tensor_strain(u, v, oblong))[INSIDE]
+        np.testing.assert_allclose(
+            strain_rate_squared(u, v, oblong)[INSIDE], normal**2, rtol=1e-12
+        )
+        np.testing.assert_allclose(
+            smagorinsky_diffusivity(u, v, oblong, c_s=1.0)[INSIDE],
+            6.0 * np.sqrt(normal**2 + 1.0),
+            rtol=1e-12,
+        )
+
+    def test_gradient_is_finite_at_rest(self, oblong):
+        u, v = jnp.full(oblong.shape, 5.0), jnp.full(oblong.shape, 1.0)
+
+        def total(u, v):
+            return smagorinsky_diffusivity(u, v, oblong).sum()
+
+        for gradient in jax.grad(total, argnums=(0, 1))(u, v):
+            np.testing.assert_array_equal(gradient, 0.0)
+
+    @pytest.mark.parametrize("op", [smagorinsky_diffusivity, strain_rate_squared])
+    @pytest.mark.parametrize("masked", [False, True])
+    def test_3d_is_level_by_level(self, op, masked):
+        grid = CartesianCGrid3D.from_interior(8, 6, 4, 16.0, 18.0, 4.0)
+        level = CartesianCGrid2D.from_interior(8, 6, 16.0, 18.0)
+        rng = np.random.default_rng(0)
+        u, v = (jnp.asarray(rng.normal(size=grid.shape)) for _ in range(2))
+        wet = rng.random(level.shape) > 0.2
+        mask3 = mask2 = None
+        if masked:
+            mask2 = Mask2D.from_grid(level, wet)
+            mask3 = Mask3D.from_grid(grid, np.broadcast_to(wet, grid.shape))
+        out = op(u, v, grid, mask=mask3)
+        for k in range(1, grid.Nz - 1):
+            np.testing.assert_allclose(
+                out[k], op(u[k], v[k], level, mask=mask2), rtol=1e-12
+            )
+        np.testing.assert_array_equal(out[0], 0.0)
+        np.testing.assert_array_equal(out[-1], 0.0)

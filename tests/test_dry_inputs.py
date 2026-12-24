@@ -51,6 +51,7 @@ CALLS: dict[str, tuple[str, dict[str, Any]]] = {
     "bernoulli_potential": ("TUV", {"gravity": 9.0}),
     "shear_strain": ("UV", {}),
     "tensor_strain": ("UV", {}),
+    "smagorinsky_diffusivity": ("UV", {"c_s": 0.3}),
     "strain_rate_squared": ("UV", {}),
     "okubo_weiss_parameter": ("UV", {}),
     "sw_potential_vorticity": ("UVTT", {}),

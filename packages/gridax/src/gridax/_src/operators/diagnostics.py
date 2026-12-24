@@ -199,14 +199,17 @@ def strain_rate_squared(
     The normal strain :func:`tensor_strain` is at T; the shear strain at X is
     averaged from the four corners, those of the south and west ghost ring
     among them, which come from the ghost velocities. On a collocated grid both
-    are at T and nothing is averaged.
+    are at T and nothing is averaged. The average comes before the square, so
+    shear of opposite signs at neighbouring corners cancels;
+    :func:`smagorinsky_diffusivity` squares first.
 
     Args:
         u: The velocity, at U and V, with its ghost ring filled (at T on a
             collocated grid).
         v: The velocity, at U and V, with its ghost ring filled (at T on a
             collocated grid).
-        grid: A 2-D C-grid, or a 2-D collocated grid.
+        grid: A 2-D or 3-D Cartesian C-grid (3-D level by level), or a 2-D
+            collocated grid.
         mask: The wet cells. Dry interior velocities and corners are read as zero,
             and the result is zero on dry cells. On a collocated grid as in
             :func:`divergence`.
@@ -222,6 +225,51 @@ def strain_rate_squared(
         [0.0, 1.0, 1.0, 1.0, 0.0]
     """
     return strain_rate_squared._impl(grid, u, v, mask=mask)
+
+
+@grid_dispatch
+@located("T", u="U", v="V")
+def smagorinsky_diffusivity(
+    u: Float[Array, "..."],
+    v: Float[Array, "..."],
+    grid: Any,
+    *,
+    c_s: float = 0.2,
+    mask: Any = None,
+) -> Float[Array, "..."]:
+    """The Smagorinsky horizontal eddy diffusivity, at T.
+
+    ``K = (c_s Δ)² √(σₙ² + ⟨σₛ²⟩)`` with ``Δ² = Δx Δy``. The normal strain
+    :func:`tensor_strain` is at T; the shear strain is squared at X and the four
+    corners, those of the south and west ghost ring among them, are then
+    averaged. Squaring first keeps a checkerboard in the shear, which
+    :func:`strain_rate_squared` averages away.
+
+    Uniform flow, solid-body rotation and isotropic divergence give zero. The
+    gradient is zero, not NaN, where the strain is.
+
+    Args:
+        u: The velocity, at U and V, with its ghost ring filled.
+        v: The velocity, at U and V, with its ghost ring filled.
+        grid: A 2-D or 3-D Cartesian C-grid; in 3-D each level is on its own.
+        c_s: The Smagorinsky constant.
+        mask: The wet cells. Dry interior velocities and corners are read as zero,
+            and the result is zero on dry cells.
+
+    Returns:
+        At T, with a zero ghost ring, in the units of ``u`` times a length.
+
+    References:
+        Smagorinsky (1963), Monthly Weather Review 91, 99–164.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(3, 3, 6.0, 6.0)
+        >>> v = np.broadcast_to(grid.coords("x", at="V"), grid.shape)  # shear 1
+        >>> gridax.smagorinsky_diffusivity(0.0 * v, v, grid, c_s=0.5)[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 0.0]
+    """
+    return smagorinsky_diffusivity._impl(grid, u, v, c_s=c_s, mask=mask)
 
 
 @grid_dispatch
@@ -596,14 +644,42 @@ def _at_t(grid: Any, u: Any, v: Any, sign: float, mask: Any) -> Any:
 
 
 @strain_rate_squared.register(CartesianCGrid2D)
+@strain_rate_squared.register(CartesianCGrid3D)
 def _strain_rate_squared(grid: Any, u: Any, v: Any, *, mask: Any) -> Any:
-    """The squared strain rate at T on a 2-D Cartesian C-grid.
+    """The squared strain rate at T on a 2-D or 3-D Cartesian C-grid.
 
     σₙ² + σₛ², with the normal strain at T and the shear strain averaged to T.
     """
     u, v = _velocities(mask, u, v)
     sn = tensor_strain(u, v, grid)
     out = strain_magnitude_squared(sn, _at_t(grid, u, v, 1.0, mask))
+    return _where(None if mask is None else mask.wet(), out)
+
+
+@smagorinsky_diffusivity.register(CartesianCGrid2D)
+@smagorinsky_diffusivity.register(CartesianCGrid3D)
+def _smagorinsky_diffusivity(
+    grid: Any, u: Any, v: Any, *, c_s: float, mask: Any
+) -> Any:
+    """The Smagorinsky diffusivity at T on a 2-D or 3-D Cartesian C-grid.
+
+    (c_s Δ)² √(σₙ² + ⟨σₛ²⟩), with the shear strain squared at the corners.
+    """
+    u, v = _velocities(mask, u, v)
+    sn = tensor_strain(u, v, grid)
+    # ⟨σₛ²⟩[j, i] = ¼ Σ σₛ[j±½, i±½]²
+    ss2 = interpolate(
+        _corners(grid, u, v, 1.0, mask) ** 2, grid, src="X", dst="T", mask=mask
+    )
+    # total strain squared = σₙ² + ⟨σₛ²⟩
+    squared = sn**2 + ss2
+    xp = namespace_of(squared)
+    # double where: the root never sees 0, so its gradient stays finite
+    is_at_rest = squared == 0.0
+    root = xp.sqrt(xp.where(is_at_rest, xp.ones_like(squared), squared))
+    # Δ² = Δx Δy
+    area = _spacing(grid, "x", squared) * _spacing(grid, "y", squared)
+    out = xp.where(is_at_rest, xp.zeros_like(squared), c_s**2 * area * root)
     return _where(None if mask is None else mask.wet(), out)
 
 

@@ -48,6 +48,7 @@ CALLS: dict[str, tuple[int, dict[str, Any]]] = {
     "qg_potential_vorticity": (1, {"f0": 0.7, "beta": 0.2}),
     "reconstruct": (2, {"axis": "x", "scheme": Upwind(3)}),
     "shear_strain": (2, {}),
+    "smagorinsky_diffusivity": (2, {"c_s": 0.3}),
     "strain_rate_squared": (2, {}),
     "stress_divergence": (3, {}),
     "sw_potential_vorticity": (4, {}),
