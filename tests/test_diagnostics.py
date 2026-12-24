@@ -873,7 +873,8 @@ class TestSmagorinskyDiffusivity:
         )
         out = smagorinsky_diffusivity(u, v, oblong, c_s=0.3)
         np.testing.assert_allclose(out[INSIDE], 0.3**2 * 2.0 * 3.0 * 1.3, rtol=1e-12)
-        assert float(jnp.abs(out).sum() - jnp.abs(out[INSIDE]).sum()) == 0.0
+        # the ghost ring stays 0
+        assert not jnp.any(out.at[INSIDE].set(0.0))
 
     def test_squares_the_shear_before_averaging(self, oblong):
         """A checkerboard in σₛ, which strain_rate_squared averages away."""
