@@ -256,7 +256,7 @@ The convention is **one output → one set of wet points**, chosen by the point 
 
 | Output at | Wet points | Functions |
 |---|---|---|
-| T (cell centre) | `mask.wet()` | `divergence`, `laplacian`, differences and interpolations to T, `advect`, `diffuse`, `biharmonic`, `kinetic_energy`, `bernoulli_potential`, `tensor_strain`, `strain_rate_squared`, `okubo_weiss_parameter`, `qg_potential_vorticity`, `arakawa_jacobian` |
+| T (cell centre) | `mask.wet()` | `divergence`, `laplacian`, differences and interpolations to T, `advect`, `diffuse`, `biharmonic`, `kinetic_energy`, `bernoulli_potential`, `tensor_strain`, `strain_rate_squared`, `smagorinsky_diffusivity`, `okubo_weiss_parameter`, `qg_potential_vorticity`, `arakawa_jacobian` |
 | U (east face) | `mask.wet(at="U")` | differences and interpolations to U, and the first component of `grad_perp`, `gradient`, `coriolis`, `advect_momentum`, `pv_flux` and `geostrophic_velocity` |
 | V (north face) | `mask.wet(at="V")` | differences and interpolations to V, and the second component of the same functions |
 | X (NE corner) | `mask.wet(at="X", kind="strict")` | `curl`, differences and interpolations to X, `sw_potential_vorticity`, `shear_strain` |
@@ -270,7 +270,7 @@ The result is always "dry points of the output are exactly 0". How a function ge
 
 **Mask the output.** The moves, the calculus on one component, `coriolis` and the diagnostics zero the dry values of their inputs, compute as if every point were wet, and then mask the output with `where(wet, out, 0)`.
 
-**Mask the intermediate fields.** `advect_momentum`, `sw_potential_vorticity`, `strain_rate_squared` and `okubo_weiss_parameter` mask the staggered fields they are built from before combining them, so a coastal T cell averages in zeros from its dry corners.
+**Mask the intermediate fields.** `advect_momentum`, `sw_potential_vorticity`, `strain_rate_squared`, `smagorinsky_diffusivity` and `okubo_weiss_parameter` mask the staggered fields they are built from before combining them, so a coastal T cell averages in zeros from its dry corners.
 
 * `sw_potential_vorticity` divides by the thickness at the corners, which is exactly `0` at a dry one: it divides by `1` there and masks with `where`, so the value *and* its reverse-mode gradient stay finite. A wet corner of zero thickness is still `NaN`. `geostrophic_velocity` faces the same division (a dry face can have `f = 0`) and does the same.
 

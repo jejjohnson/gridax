@@ -29,6 +29,7 @@ and what they compute:
 | `kinetic_energy`, `bernoulli_potential` | T-points | $K$, $g\,h + K$ |
 | `shear_strain`, `tensor_strain` | X-points, T-points | the two strains |
 | `strain_rate_squared`, `okubo_weiss_parameter` | T-points | $\sigma^2$, Okubo–Weiss |
+| `smagorinsky_diffusivity` | T-points | $(c_s \Delta)^2 \sqrt{\sigma_n^2 + \overline{\sigma_s^2}}$ |
 | `qg_potential_vorticity` | T-points | $q = \nabla^2\psi/f_0 + \beta(y - y_0)/f_0$ (− stretching) |
 | `geostrophic_velocity`, `vertical_velocity` | U/V-points, W-points | $(u_g, v_g)$ (C-grid: on a sphere), $w$ from continuity |
 | `arakawa_jacobian` | T-points | $J(f, g)$ |

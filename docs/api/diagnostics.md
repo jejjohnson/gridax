@@ -21,6 +21,7 @@ for the points each output is masked at.
 | Shear strain | `shear_strain` | X |
 | Tensor strain | `tensor_strain` | T |
 | Strain magnitude² | `strain_rate_squared`, pointwise `strain_magnitude_squared` | T |
+| Smagorinsky diffusivity | `smagorinsky_diffusivity` | T |
 | Okubo–Weiss | `okubo_weiss_parameter`, pointwise `okubo_weiss` | T |
 | QG PV, one layer or several (`A=`) | `qg_potential_vorticity` | T |
 | Stretching term | `stretching_term` | pointwise |
@@ -54,6 +55,8 @@ On a [collocated grid](grids.md) (`CartesianAGrid2D`, `SphericalAGrid2D`) the ki
 ::: gridax.tensor_strain
 
 ::: gridax.strain_rate_squared
+
+::: gridax.smagorinsky_diffusivity
 
 ::: gridax.okubo_weiss_parameter
 
