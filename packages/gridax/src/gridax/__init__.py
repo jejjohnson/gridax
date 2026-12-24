@@ -47,6 +47,7 @@ from gridax._src.advection.limiters import (
 from gridax._src.advection.reconstruct import reconstruct
 from gridax._src.advection.vertical import advect_vertical, diffuse_vertical
 from gridax._src.boundary.atoms import (
+    Constant,
     Dirichlet,
     Extrapolation,
     Neumann,
@@ -385,6 +386,7 @@ __all__ = [
     "select",
     "apply_mask",
     "Dirichlet",
+    "Constant",
     "Neumann",
     "Robin",
     "Periodic",

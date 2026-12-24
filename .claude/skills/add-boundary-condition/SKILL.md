@@ -11,7 +11,7 @@ contract 4 (boundary conditions) in `.claude/rules/code.md`, then
 
 ## 1. Make sure it does not exist yet
 
-Search `docs/capabilities.md` (the `boundary` groups): `Dirichlet`, `Neumann`, `Robin` (a·u + b·∂u/∂n = c), `Periodic`, `Outflow`, `Extrapolation` (`order=`), `Reflective`, `Sponge`, `Slip`; `BC` and `fill_ghosts`; the presets `BC.no_flux`, `BC.zero`, `BC.periodic`, `BC.wall_normal`, `BC.wall_tangential`. Many "new" conditions are a `Robin` with particular coefficients, or a `BC` of existing atoms.
+Search `docs/capabilities.md` (the `boundary` groups): `Dirichlet`, `Constant`, `Neumann`, `Robin` (a·u + b·∂u/∂n = c), `Periodic`, `Outflow`, `Extrapolation` (`order=`), `Reflective`, `Sponge`, `Slip`; `BC` and `fill_ghosts`; the presets `BC.no_flux`, `BC.zero`, `BC.periodic`, `BC.wall_normal`, `BC.wall_tendency`, `BC.wall_tangential`. Many "new" conditions are a `Robin` with particular coefficients, or a `BC` of existing atoms.
 
 ## 2. Write it (`packages/gridax/src/gridax/_src/boundary/`)
 

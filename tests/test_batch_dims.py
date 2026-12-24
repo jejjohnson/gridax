@@ -76,6 +76,7 @@ FUNCTIONS = _discover()
 
 BCS = {
     "Dirichlet": fvx.BC(x=fvx.Dirichlet(1.5), y=fvx.Dirichlet(1.5)),
+    "Constant": fvx.BC(x=fvx.Constant(1.5), y=fvx.Constant(1.5)),
     "Neumann": fvx.BC(x=fvx.Neumann(0.25), y=fvx.Neumann(0.25)),
     "Periodic": fvx.BC(x=fvx.Periodic(), y=fvx.Periodic()),
     "Outflow": fvx.BC(x=fvx.Outflow(), y=fvx.Outflow()),

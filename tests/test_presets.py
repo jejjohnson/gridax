@@ -145,6 +145,31 @@ def test_wall_normal_leaves_the_other_faces_alone(grid: Any) -> None:
     np.testing.assert_array_equal(g.fill_ghosts(f, grid, BC.wall_normal()), f)
 
 
+@pytest.mark.parametrize("grid", [GRID, SPHERE], ids=["cartesian", "spherical"])
+def test_wall_tendency_is_zero_on_and_outside_the_walls(grid: Any) -> None:
+    f = field()
+    u = g.fill_ghosts(f, grid, BC.wall_tendency(), stagger="U")
+    want = f.copy()
+    want[:, [0, -2, -1]] = 0.0
+    np.testing.assert_array_equal(u, want)
+    v = g.fill_ghosts(f, grid, BC.wall_tendency(), stagger="V")
+    want = f.copy()
+    want[[0, -2, -1]] = 0.0
+    np.testing.assert_array_equal(v, want)
+    # a tracer has no normal component
+    np.testing.assert_array_equal(g.fill_ghosts(f, grid, BC.wall_tendency()), f)
+
+
+def test_wall_tendency_holds_a_coast() -> None:
+    wet = np.zeros(GRID.shape, dtype=bool)
+    wet[1:-1, 1:4] = True
+    mask = g.Mask2D.from_grid(GRID, wet)
+    du = np.where(wet, 1.0, np.nan)
+    out = g.fill_ghosts(du, GRID, BC.wall_tendency(), mask=mask, stagger="U")
+    # the coast is the U face at 3, the ghost behind it the one at 4
+    assert out[2, :5].tolist() == [0.0, 1.0, 1.0, 0.0, 0.0]
+
+
 def test_one_wall_for_both_components() -> None:
     f = field()
     solid = BC.wall_normal() | NO

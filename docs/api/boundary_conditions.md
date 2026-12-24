@@ -12,6 +12,8 @@ Boundary conditions and the ghost-ring fill for staggered C-grid fields.
 
 ::: gridax.Dirichlet
 
+::: gridax.Constant
+
 ::: gridax.Neumann
 
 ::: gridax.Robin
