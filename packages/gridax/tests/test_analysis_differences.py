@@ -19,8 +19,7 @@ from typing import Any
 import gridax
 import numpy as np
 import pytest
-from gridax._src.analysis.differences import adaptive_difference
-from gridax.analysis import difference
+from gridax.analysis import adaptive_difference, difference
 from gridax.stencils import difference_coeffs, difference_offsets, nonuniform_coeffs
 
 
@@ -237,13 +236,19 @@ def test_coastline_measurement() -> None:
 
 @pytest.mark.parametrize(
     ("size", "accuracy", "method"),
-    [(3, 2, "forward"), (3, 2, "backward"), (5, 4, "central"), (2, 1, "central")],
+    [(3, 2, "forward"), (3, 2, "backward"), (5, 4, "central"), (2, 2, "central")],
 )
 def test_a_short_axis_raises_instead_of_reading_outside_it(
     size: int, accuracy: int, method: str
 ) -> None:
     with pytest.raises(ValueError, match="short"):
         difference(np.arange(float(size)), accuracy=accuracy, method=method)
+
+
+def test_two_samples_take_the_edge_stencils() -> None:
+    f = np.array([0.0, 1.0])
+    np.testing.assert_array_equal(difference(f, step=0.5), [2.0, 2.0])
+    np.testing.assert_allclose(difference(f, coords=np.array([3.0, 7.0])), 0.25)
 
 
 def test_adaptive_descends_on_a_short_axis() -> None:

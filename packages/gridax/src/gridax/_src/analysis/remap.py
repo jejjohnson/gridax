@@ -64,9 +64,7 @@ def _interpolate(
     z_first, z_last = z[..., :1], z[..., n - 1 :]
     if method == "linear":
         # hi = clip(#{j : z_j ≤ ζ}, 1, n - 1), lo = hi - 1
-        count = xp.sum(
-            xp.astype(z[..., None, :] <= zk[..., :, None], xp.int64), axis=-1
-        )
+        count = xp.count_nonzero(z[..., None, :] <= zk[..., :, None], axis=-1)
         hi = xp.clip(count, 1, n - 1)
         lo = hi - 1
         z_lo, z_hi = _take(xp, z, lo), _take(xp, z, hi)
