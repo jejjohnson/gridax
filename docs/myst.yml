@@ -33,10 +33,46 @@ project:
     - design/research/boundaries/plan.md
   toc:
     - file: index.md
-    - title: Tutorials
+    # Follows the parts, chapters and numbers of `tutorials.md`. A new page goes
+    # under its chapter there; a chapter without a page yet is only on that page.
+    - title: "Tutorials: Boxes, triangles and waves"
       children:
         - file: tutorials.md
-          title: Boxes, triangles and waves
+          title: "Contents: the whole plan"
+        - title: II · Boxes
+          children:
+            - title: "2 · Boxes and walls"
+              children:
+                - file: notebooks/demo_masks.ipynb
+                  title: "2.3 Masks"
+        - title: V · Move it, mix it
+          children:
+            - title: "7 · Through the walls of a box"
+              children:
+                - file: notebooks/advection_1d_schemes.ipynb
+                  title: "7.1 1-D advection schemes"
+                - file: notebooks/advection_2d_rotation.ipynb
+                  title: "7.2 2-D rotating advection"
+                - file: notebooks/advection_2d_masked.ipynb
+                  title: "7.3 2-D masked advection"
+        - title: Examples outside the series
+          children:
+            - title: Ocean models
+              children:
+                - file: examples.md
+                  title: "Overview: the example scripts"
+                - file: notebooks/swm_linear.ipynb
+                  title: Linear shallow water
+                - file: notebooks/shallow_water.ipynb
+                  title: Nonlinear shallow water
+                - file: notebooks/qg_1p5_layer.ipynb
+                  title: "1.5-layer QG"
+            - title: With other libraries
+              children:
+                - file: notebooks/spde_prior.ipynb
+                  title: SPDE priors with gaussx
+                - file: notebooks/pipekit_composition.ipynb
+                  title: Composing with pipekit
     - title: Getting started
       children:
         - file: quickstart.md
@@ -93,38 +129,6 @@ project:
           title: Multigrid usage guide
         - file: solver_comparison.md
           title: Solver comparison
-    - title: Examples
-      children:
-        - file: examples.md
-          title: Overview
-        - title: Grids and masks
-          children:
-            - file: notebooks/demo_masks.ipynb
-              title: Masks
-        - title: Elliptic problems
-          children:
-            - file: notebooks/spde_prior.ipynb
-              title: SPDE priors with gaussx
-        - title: Advection
-          children:
-            - file: notebooks/advection_1d_schemes.ipynb
-              title: 1-D advection schemes
-            - file: notebooks/advection_2d_rotation.ipynb
-              title: 2-D rotating advection
-            - file: notebooks/advection_2d_masked.ipynb
-              title: 2-D masked advection
-        - title: Ocean models
-          children:
-            - file: notebooks/swm_linear.ipynb
-              title: Linear shallow water
-            - file: notebooks/shallow_water.ipynb
-              title: Nonlinear shallow water
-            - file: notebooks/qg_1p5_layer.ipynb
-              title: 1.5-layer QG
-        - title: Composition
-          children:
-            - file: notebooks/pipekit_composition.ipynb
-              title: Composing with pipekit
     - title: Design decisions
       children:
         - file: design/adr/0001-canonical-functions.md

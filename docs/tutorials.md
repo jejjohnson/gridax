@@ -838,6 +838,8 @@ Two limits of today's meshax shape the rest. Its meshes can't be periodic, so th
 (btw-written)=
 ## Where the written pages go
 
+The sidebar follows these contents: every notebook sits under the part and chapter it covers, with the number of its row, and a chapter without a notebook yet is only listed here. The ocean models and the notebooks with other libraries are under "Examples outside the series".
+
 The theory pages and guides stay where they are, because they hold the derivations. The series takes over the notebooks below.
 
 | Written page | Goes into |
