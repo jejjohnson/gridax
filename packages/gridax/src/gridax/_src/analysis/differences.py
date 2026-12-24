@@ -17,6 +17,7 @@ staggered C-grid field goes through the Layer 1 stencils of
 
 from __future__ import annotations
 
+import itertools
 from typing import Any, cast
 
 import numpy as np
@@ -152,9 +153,9 @@ def adaptive_difference(
     NaN is its own support detector: a stencil that reads a masked cell
     returns NaN (``0 * nan`` is ``nan``), so the selection needs no mask
     arithmetic (xrtoolz ``docs/design/xrgrad-nan-masks.md``, where it beat
-    fill-then-differentiate by ~90x at the coast). Every candidate is
-    computed, so the call costs ``3 * accuracy`` stencils and runs under
-    ``jax.jit``. Masked cells are ``NaN`` in the result.
+    fill-then-differentiate by ~90x at the coast). On NumPy the
+    search stops once every valid cell has a result; elsewhere every candidate is
+    computed, ``3 * accuracy`` stencils, so it runs under ``jax.jit``. Masked cells are ``NaN`` in the result.
 
     Args:
         f: The field; any shape.
@@ -185,25 +186,25 @@ def adaptive_difference(
         dropped = dropped | mask
     field = xp.where(dropped, xp.nan, f)
     out = None
-    for acc in range(accuracy, 0, -1):
-        for method in METHODS:
-            try:
-                candidate = difference(
-                    field,
-                    axis=axis,
-                    step=step,
-                    coords=coords,
-                    derivative=derivative,
-                    accuracy=acc,
-                    method=method,
-                    periodic=periodic,
-                )
-            except ValueError:
-                # a stencil wider than the axis: try a narrower one
-                continue
-            out = (
-                candidate if out is None else xp.where(xp.isfinite(out), out, candidate)
+    for acc, method in itertools.product(range(accuracy, 0, -1), METHODS):
+        try:
+            candidate = difference(
+                field,
+                axis=axis,
+                step=step,
+                coords=coords,
+                derivative=derivative,
+                accuracy=acc,
+                method=method,
+                periodic=periodic,
             )
+        except ValueError:
+            # a stencil wider than the axis: try a narrower one
+            continue
+        out = candidate if out is None else xp.where(xp.isfinite(out), out, candidate)
+        if isinstance(out, np.ndarray) and np.all(dropped | np.isfinite(out)):
+            # every valid cell has its derivative; a traced or lazy array can't tell
+            break
     if out is None:
         raise ValueError(
             f"axis of length {f.shape[axis]} is too short for derivative {derivative}"

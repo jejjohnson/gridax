@@ -191,6 +191,22 @@ def test_adaptive_descends_accuracy_for_a_narrow_channel() -> None:
     assert np.isnan(got[[0, 1, 4, 5]]).all()
 
 
+def test_adaptive_on_numpy_stops_at_the_first_stencil_that_covers_the_field(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = []
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        calls.append(kwargs["method"])
+        return difference(*args, **kwargs)
+
+    monkeypatch.setattr("gridax._src.analysis.differences.difference", counted)
+    f = np.arange(9.0) ** 2
+    got = adaptive_difference(f, accuracy=3)
+    assert calls == ["central"]
+    np.testing.assert_array_equal(got, difference(f, accuracy=3))
+
+
 @needs_jax
 def test_adaptive_jits_and_traces_once() -> None:
     traces = []
