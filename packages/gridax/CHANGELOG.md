@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.8](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.7...gridax-v0.4.8) (2026-12-24)
+
+
+### Features
+
+* **analysis:** difference two samples, and share adaptive_difference ([#655](https://github.com/jejjohnson/gridax/issues/655)) ([c391f1e](https://github.com/jejjohnson/gridax/commit/c391f1edad4cfd6a720b71aeec6c1c65eab0a3fe))
+
 ## [0.4.7](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.6...gridax-v0.4.7) (2026-12-22)
 
 
