@@ -19,8 +19,7 @@ from typing import Any
 import gridax
 import numpy as np
 import pytest
-from gridax._src.analysis.differences import adaptive_difference
-from gridax.analysis import difference
+from gridax.analysis import adaptive_difference, difference
 from gridax.stencils import difference_coeffs, difference_offsets, nonuniform_coeffs
 
 
@@ -192,6 +191,22 @@ def test_adaptive_descends_accuracy_for_a_narrow_channel() -> None:
     assert np.isnan(got[[0, 1, 4, 5]]).all()
 
 
+def test_adaptive_on_numpy_stops_at_the_first_stencil_that_covers_the_field(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = []
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        calls.append(kwargs["method"])
+        return difference(*args, **kwargs)
+
+    monkeypatch.setattr("gridax._src.analysis.differences.difference", counted)
+    f = np.arange(9.0) ** 2
+    got = adaptive_difference(f, accuracy=3)
+    assert calls == ["central"]
+    np.testing.assert_array_equal(got, difference(f, accuracy=3))
+
+
 @needs_jax
 def test_adaptive_jits_and_traces_once() -> None:
     traces = []
@@ -237,13 +252,19 @@ def test_coastline_measurement() -> None:
 
 @pytest.mark.parametrize(
     ("size", "accuracy", "method"),
-    [(3, 2, "forward"), (3, 2, "backward"), (5, 4, "central"), (2, 1, "central")],
+    [(3, 2, "forward"), (3, 2, "backward"), (5, 4, "central"), (2, 2, "central")],
 )
 def test_a_short_axis_raises_instead_of_reading_outside_it(
     size: int, accuracy: int, method: str
 ) -> None:
     with pytest.raises(ValueError, match="short"):
         difference(np.arange(float(size)), accuracy=accuracy, method=method)
+
+
+def test_two_samples_take_the_edge_stencils() -> None:
+    f = np.array([0.0, 1.0])
+    np.testing.assert_array_equal(difference(f, step=0.5), [2.0, 2.0])
+    np.testing.assert_allclose(difference(f, coords=np.array([3.0, 7.0])), 0.25)
 
 
 def test_adaptive_descends_on_a_short_axis() -> None:
