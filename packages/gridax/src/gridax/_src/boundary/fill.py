@@ -9,7 +9,15 @@ from typing import Any, Literal
 import numpy as np
 from pipekit_array.arrays import namespace_of
 
-from gridax._src.boundary.atoms import Atom, Dirichlet, Neumann, Periodic, Wall, _Atom
+from gridax._src.boundary.atoms import (
+    Atom,
+    Constant,
+    Dirichlet,
+    Neumann,
+    Periodic,
+    Wall,
+    _Atom,
+)
 from gridax._src.fields.cfield import CField, StaggerMismatchError
 from gridax._src.grid.points import (
     GRID_AXES,
@@ -179,6 +187,26 @@ class BC:
             *axes: The axes with walls: x and y by default.
         """
         return cls._same(Wall(normal=Dirichlet(0.0)), axes)
+
+    @classmethod
+    def wall_tendency(cls, *axes: str) -> BC:
+        """The tendency of the velocity normal to the walls: zero on and outside them.
+
+        `wall_normal` fills a velocity, whose ghosts mirror the flow. A tendency
+        has no flow to mirror: this one writes zero on the wall and in the ghosts
+        outside it. Faces along a component are left alone.
+
+        Args:
+            *axes: The axes with walls: x and y by default.
+
+        Examples:
+            >>> import gridax, numpy as np
+            >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+            >>> du, still = np.ones(grid.shape), gridax.BC.wall_tendency()
+            >>> gridax.fill_ghosts(du, grid, still, stagger="U")[2].tolist()
+            [0.0, 1.0, 1.0, 1.0, 0.0, 0.0]
+        """
+        return cls._same(Wall(normal=Constant(0.0)), axes)
 
     @classmethod
     def wall_tangential(cls, *axes: str, slip: Literal["no", "free"]) -> BC:

@@ -19,6 +19,7 @@ NX, NY, LAND = 8, 6, 3
 
 ATOMS = {
     "dirichlet": g.Dirichlet(0.4),
+    "constant": g.Constant(0.4),
     "neumann": g.Neumann(-0.8),
     "outflow": g.Outflow(),
     "reflective": g.Reflective(),

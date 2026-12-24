@@ -104,6 +104,22 @@ print(u[3, 0], u[3, -2], v[0, 3], v[-2, 3])
 # gridax.divergence(u, v, grid) now integrates to zero over the basin.
 ```
 
+### `Constant`
+
+[Constant](xref:api#gridax.Constant)`(value=0.0)` writes one value on the wall node and in every layer outside it:
+
+$$
+\phi_{\text{ghost}} = v
+$$
+
+It mirrors nothing, so halfway to the ghost the field is not $v$: for a value at the wall of a field that a stencil reads, use `Dirichlet`.  It is for an array whose ghosts are zero.  The usual one is a **tendency**: the time stepper adds it to the state, so $\partial_t u$ has to be zero on a wall face, and the operators return a zero ghost ring.  `BC.wall_tendency()` sets both for the velocity normal to a wall:
+
+```
+                 water │ wall │ outside
+Dirichlet(0)       a   │  0   │  −a      a velocity
+Constant(0)        a   │  0   │   0      its tendency
+```
+
 ### `Neumann`
 
 [Neumann](xref:api#gridax.Neumann)`(gradient=0.0)` fixes the **outward-normal gradient** $\partial\phi/\partial n = g$:
@@ -254,6 +270,7 @@ The physics of a wall depends on the field, and the point alone does not say it:
 |---|---|---|
 | `BC.no_flux()` | no flux through the wall: tracers, pressure | `Neumann(0)` on every face |
 | `BC.wall_normal()` | no flow through the wall | `Dirichlet(0)` on the faces normal to a component |
+| `BC.wall_tendency()` | the tendency of that flow: zero on the wall and outside it | `Constant(0)` on the faces normal to a component |
 | `BC.wall_tangential(slip="no")` | no slip along it | `Dirichlet(0)` on the faces along a component |
 | `BC.wall_tangential(slip="free")` | free slip along it | `Neumann(0)` on the faces along a component |
 | `BC.zero()` | zero at the wall: a streamfunction | `Dirichlet(0)` on every face |
@@ -437,6 +454,9 @@ What physical condition applies?
 │
 ├── No normal flow through a wall (u on W/E, v on S/N)
 │   └── Dirichlet(0.0), with stagger="U" / "V"
+│
+├── Tendency of that flow (zero on the wall and outside it)
+│   └── BC.wall_tendency()  or  Constant(0.0)
 │
 ├── Zero normal gradient (free-slip, insulating)
 │   └── Reflective()  or  Neumann()

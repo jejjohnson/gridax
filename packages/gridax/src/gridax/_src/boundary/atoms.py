@@ -11,7 +11,7 @@ staggering, contract 1 of ``.claude/rules/code.md``):
   ``φₖ`` sits inside, and the atom fills it.
 - **Node on the wall** (U and X on the x faces, V and X on the y faces, W on
   the z faces): the field's own node ``φ₀`` is the wall. The atom writes it,
-  and the layers outside it are mirrors about it.
+  and the layers outside it are mirrors about it (`Constant` repeats it).
 
 The gradient ``g`` of `Neumann` and `Robin` is along the outward normal, and
 ``Δn`` is the grid's spacing on the face, which varies by row on a sphere.
@@ -199,6 +199,11 @@ def _value_like(value: Any, like: Float[Array, "..."]) -> Any:
     return _metric_like(value, like)
 
 
+def _face_value(value: Any, like: Float[Array, "..."]) -> Any:
+    """A face value broadcast to the shape and dtype of a line of the field."""
+    return namespace_of(like).zeros_like(like) + _value_like(value, like)
+
+
 @pytree_dataclass
 class Dirichlet(_Atom):
     """A value at the wall.
@@ -226,8 +231,40 @@ class Dirichlet(_Atom):
         return 2.0 * _value_like(self.value, phi(k)) - phi(k)
 
     def _wall(self, phi: Interior, step: Any) -> Any:
-        xp = namespace_of(phi(1))
-        return xp.zeros_like(phi(1)) + _value_like(self.value, phi(1))
+        return _face_value(self.value, phi(1))
+
+
+@pytree_dataclass
+class Constant(_Atom):
+    """One value in every ghost layer, and on the wall node where there is one.
+
+    ``φ(−k) = v``, and ``φ₀ = v`` where the field has a node on the wall. The
+    ghosts are not a mirror, so halfway to a ghost the field is not ``v``: use
+    `Dirichlet` for a value at the wall of a field that a stencil reads. This
+    one is for an array whose ghosts are zero, such as a tendency.
+
+    Attributes:
+        value: The value ``v``, broadcast to the face. Zero by default.
+
+    Examples:
+        >>> import gridax, numpy as np
+        >>> grid = gridax.CartesianCGrid2D.from_interior(4, 4, 1.0, 1.0)
+        >>> du = np.ones(grid.shape)
+        >>> still = gridax.BC(x=gridax.Constant(0.0))
+        >>> gridax.fill_ghosts(du, grid, still, stagger="U")[2].tolist()
+        [0.0, 1.0, 1.0, 1.0, 0.0, 0.0]
+    """
+
+    value: Any = 0.0
+
+    def _ghost(self, phi: Interior, k: int, step: Any) -> Any:
+        return self._wall(phi, step)
+
+    def _wall(self, phi: Interior, step: Any) -> Any:
+        return _face_value(self.value, phi(1))
+
+    def _outside(self, wall: Any, phi: Interior, k: int, step: Any) -> Any:
+        return wall
 
 
 @pytree_dataclass
@@ -519,8 +556,8 @@ class Wall(_Atom):
 
     The normal component of a vector has its nodes on the wall (U across x, V
     across y, W across z), and the fields that have not take the tangential
-    one. ``None`` leaves such a field alone. `BC.wall_normal` and
-    `BC.wall_tangential` build it.
+    one. ``None`` leaves such a field alone. `BC.wall_normal`,
+    `BC.wall_tendency` and `BC.wall_tangential` build it.
 
     Attributes:
         normal: The condition of the normal component, or ``None``.
@@ -564,6 +601,7 @@ class Wall(_Atom):
 
 type Atom = (
     Dirichlet
+    | Constant
     | Neumann
     | Periodic
     | Outflow

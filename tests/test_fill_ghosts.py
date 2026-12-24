@@ -113,6 +113,16 @@ class TestLayers:
             np.testing.assert_allclose(0.5 * (inner + ghost), 0.4, rtol=1e-14)
 
     @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("point", ["T", "U"])
+    def test_constant_fills_the_wall_and_every_layer(self, width, point):
+        """No mirror: the wall node and the ghosts hold the value, no other node."""
+        grid, f = self.line(width)
+        out = fill_ghosts(f, grid, BC(x=g.Constant(0.4)), stagger=point)
+        want = np.array(f)
+        want[:width] = want[-width - (point == "U") :] = 0.4
+        np.testing.assert_array_equal(out, want)
+
+    @pytest.mark.parametrize("width", WIDTHS)
     @pytest.mark.parametrize("side", [0, 1])
     def test_neumann_is_the_outward_gradient(self, width, side):
         grid, f = self.line(width)
