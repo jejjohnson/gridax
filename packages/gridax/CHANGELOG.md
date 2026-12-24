@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.9](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.8...gridax-v0.4.9) (2026-12-24)
+
+
+### Features
+
+* **boundary:** add Constant and BC.wall_tendency for tendencies at a wall ([#659](https://github.com/jejjohnson/gridax/issues/659)) ([d5a31c4](https://github.com/jejjohnson/gridax/commit/d5a31c498c24df62a49aae667d64bc122d395da8))
+* **diagnostics:** add smagorinsky_diffusivity and a 3-d strain_rate_squared ([#657](https://github.com/jejjohnson/gridax/issues/657)) ([adae317](https://github.com/jejjohnson/gridax/commit/adae31718d1ef3adec0010063de89257b8faee2b)), refs [#584](https://github.com/jejjohnson/gridax/issues/584)
+
 ## [0.4.8](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.7...gridax-v0.4.8) (2026-12-24)
 
 
