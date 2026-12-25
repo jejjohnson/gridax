@@ -498,6 +498,55 @@ fig.savefig(IMG_DIR / "cross_section.png", dpi=150, bbox_inches="tight")
 # ![Cross-section](../images/advection_2d_rotation/cross_section.png)
 
 # %% [markdown]
+# ## Keeping the Tracer Non-Negative
+#
+# `upwind3` leaves negative values behind the bell, which a thickness or a
+# concentration cannot have.  `limit_outflow` scales down the fluxes that
+# would take more out of a cell than it holds.  It works on fluxes, so the
+# tendency is written out: reconstruct, limit, take the divergence.
+
+# %%
+def limited_rhs(q):
+    q = enforce_periodic_2d(q, ng)
+    # Fˣ = q̂ u at U, Fʸ = q̂ v at V
+    fx = fvx.reconstruct(q, u_field, grid, axis="x", scheme=Upwind(3))
+    fy = fvx.reconstruct(q, v_field, grid, axis="y", scheme=Upwind(3))
+    # each stage of SSP-RK3 is a forward-Euler step of dt
+    fx, fy = fvx.limit_outflow(fx, fy, q, grid, dt=dt)
+    return -fvx.divergence(fx, fy, grid)
+
+
+@jax.jit
+def limited_step(q):
+    return enforce_periodic_2d(rk3_ssp_step(q, limited_rhs, dt), ng)
+
+
+q = q0
+for _ in range(nsteps):
+    q = limited_step(q)
+limited = np.asarray(q[ng:-ng, ng:-ng])
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True, constrained_layout=True)
+low = float(results_2d["upwind3"].min())
+for ax, data, title in zip(
+    axes, [results_2d["upwind3"], limited], ["upwind3", "upwind3 + limit_outflow"]
+):
+    im = ax.pcolormesh(
+        x_np, y_np, np.minimum(data, 0.0), vmin=low, vmax=0, cmap="Blues_r", shading="auto"
+    )
+    ax.contour(x_np, y_np, exact_2d, levels=[0.05], colors="k", linewidths=0.8)
+    ax.set_title(f"{title}  (min = {data.min():.1e})")
+    ax.set_xlabel("x")
+    ax.set_aspect("equal")
+    print(f"{title:<25s} min = {data.min():.2e}  total = {data.sum():.10f}")
+axes[0].set_ylabel("y")
+fig.colorbar(im, ax=axes, label="q where it is negative", shrink=0.85)
+fig.savefig(IMG_DIR / "positive.png", dpi=150, bbox_inches="tight")
+
+# %% [markdown]
+# ![Negative values with and without the limiter](../images/advection_2d_rotation/positive.png)
+
+# %% [markdown]
 # ## Quantitative Summary
 #
 # | Scheme | Peak at $t=T$ | $L_2$ error | Character |

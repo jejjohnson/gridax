@@ -342,6 +342,56 @@ What it says:
 ---
 
 (masks-land-safe-advection)=
+## Keeping a Field Non-Negative
+
+A thickness, a tracer mass or an energy must not go below zero.  The accurate
+schemes can undershoot at any step, and the monotone ones are safe only at a
+short one, because a cell of a 2-D grid can lose through four faces at once.
+`gridax.limit_outflow` removes both limits, for any flux.  It compares what the
+outgoing fluxes would take from a cell in the step with what the cell holds, and
+scales them down if it is too much (Skamarock 2006, eqs. 7 and 8):
+
+$$
+r_{j,i} = \min\left(1, \frac{q_{j,i}}{\Delta t\,(\nabla\cdot[\mathbf{f}]_+)_{j,i}}\right),
+\qquad
+f_{\text{face}} \leftarrow r_{\text{donor}}\,f_{\text{face}}
+$$
+
+where $[\mathbf{f}]_+$ are the fluxes that leave the cell.  Each face has one
+donor, so its two cells still see the same flux and the total does not change.
+The inflow is not counted, so the bound is safe but not sharp.
+
+```python
+import jax.numpy as jnp
+import gridax
+from gridax.schemes import WENO
+
+grid = gridax.CartesianCGrid2D.from_interior(16, 16, 1.0, 1.0)
+walls = gridax.BC.periodic("x", "y")
+q = jnp.zeros(grid.shape).at[6:10, 6:10].set(1.0)  # [Ny, Nx] T-points
+u, v, dt = jnp.ones(grid.shape), jnp.ones(grid.shape), 0.05
+
+fx = gridax.reconstruct(q, u, grid, axis="x", scheme=WENO(5), bc=walls)
+fy = gridax.reconstruct(q, v, grid, axis="y", scheme=WENO(5), bc=walls)
+fx, fy = gridax.limit_outflow(fx, fy, q, grid, dt=dt, bc=walls)
+q_new = q - dt * gridax.divergence(fx, fy, grid)
+assert gridax.interior(q_new, grid).min() > -1e-14
+```
+
+- **The step.** The limiter needs $\Delta t$, which a tendency does not know.  A
+  strong-stability-preserving Runge–Kutta scheme is a mean of forward-Euler
+  steps of $\Delta t$, so limiting every stage with that $\Delta t$ keeps the
+  whole step non-negative.
+- **Rounding.** The result can be below zero by rounding, and a loss under
+  $10^{-19}$ in float32 is let through, so code that divides by `q` still needs a
+  floor.
+- **Positive is not monotone.** It adds no upper bound and leaves a smooth
+  positive field alone; for no new extrema at all use a TVD scheme.
+- **Gradients** are finite in empty cells.  Where the limiter acts, the flux is no
+  longer linear in `q`.
+
+---
+
 ## Masks: Land-Safe Advection
 
 `advect(q, u, v, grid, scheme=…, mask=mask)` is land-safe with every scheme, on every C-grid.  The
@@ -637,4 +687,6 @@ Periodic in x or y?  → gridax.advect(..., bc=BC(x=Periodic(), ...)), or
 - Borges et al. (2008) — WENOz improved WENO scheme
 - Zhang, Zhang & Shu (2011) — On the order of accuracy of two classes of
   finite volume WENO schemes (dimension-by-dimension vs genuinely 2-D)
+- Skamarock (2006) — Positive-definite and monotonic limiters for
+  unrestricted-time-step transport schemes, *Mon. Weather Rev.* 134, 2241–2250
 - Durran (2010) — *Numerical Methods for Fluid Dynamics*, Ch. 5

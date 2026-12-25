@@ -7,7 +7,7 @@ import inspect
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
-from gridax._src.advection import advect, reconstruct, vertical
+from gridax._src.advection import advect, positive, reconstruct, vertical
 from gridax._src.api import OPERATIONS
 from gridax._src.diffusion import diffuse, stress
 from gridax._src.operators import (
@@ -26,6 +26,7 @@ from gridax._src.pytree import pytree_dataclass
 #: ``OPERATIONS``.
 _DECLARED_IN = (
     advect,
+    positive,
     reconstruct,
     vertical,
     diffuse,

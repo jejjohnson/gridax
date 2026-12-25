@@ -8,6 +8,10 @@ High-order flux reconstruction methods (upwind, WENO) for advection terms.
 
 ::: gridax.reconstruct
 
+## Positive fluxes
+
+::: gridax.limit_outflow
+
 ## Point stencils
 
 The cell averages around a face in, a face value out: `gridax.advection.kernels`.

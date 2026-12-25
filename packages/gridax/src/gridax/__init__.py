@@ -44,6 +44,7 @@ from gridax._src.advection.limiters import (
     superbee,
     van_leer,
 )
+from gridax._src.advection.positive import limit_outflow
 from gridax._src.advection.reconstruct import reconstruct
 from gridax._src.advection.vertical import advect_vertical, diffuse_vertical
 from gridax._src.boundary.atoms import (
@@ -245,6 +246,7 @@ __all__ = [
     # Canonical transport and rotation
     "advect",
     "reconstruct",
+    "limit_outflow",
     "advect_momentum",
     "pv_flux",
     "vortex_force",

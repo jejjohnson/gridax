@@ -43,6 +43,7 @@ CALLS: dict[str, tuple[int, dict[str, Any]]] = {
     "interpolate": (1, {"src": "T", "dst": "U"}),
     "kinetic_energy": (2, {}),
     "laplacian": (1, {}),
+    "limit_outflow": (3, {"dt": 0.2}),
     "okubo_weiss_parameter": (2, {}),
     "pv_flux": (3, {"form": "blend"}),
     "qg_potential_vorticity": (1, {"f0": 0.7, "beta": 0.2}),
