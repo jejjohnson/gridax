@@ -55,6 +55,7 @@ SUPPORT: dict[str, tuple[str, ...]] = {
     "interpolate": (*_C, *_S, *_A),
     "kinetic_energy": (*_C2, *_C3, *_A2, _A3),
     "laplacian": (*_C, *_S, *_A),
+    "limit_outflow": _C2,
     "okubo_weiss_parameter": ("CartesianCGrid2D", *_A2),
     "pv_flux": _C2,
     "qg_potential_vorticity": ("CartesianCGrid2D",),
