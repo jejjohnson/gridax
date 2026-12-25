@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.10](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.9...gridax-v0.4.10) (2026-12-25)
+
+
+### Features
+
+* **advection:** keep any transport scheme non-negative with limit_outflow ([#661](https://github.com/jejjohnson/gridax/issues/661)) ([5c71c80](https://github.com/jejjohnson/gridax/commit/5c71c80aba6961ba38f1dc35a49964ba83b99068)), refs [#645](https://github.com/jejjohnson/gridax/issues/645)
+
 ## [0.4.9](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.8...gridax-v0.4.9) (2026-12-24)
 
 
