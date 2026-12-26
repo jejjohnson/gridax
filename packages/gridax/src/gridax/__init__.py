@@ -199,7 +199,7 @@ from gridax._src.operators.stencils import (
 )
 
 
-__version__ = "0.4.10"  # x-release-please-version
+__version__ = "0.4.11"  # x-release-please-version
 
 from gridax._src.operators.vorticity import vorticity_flux_upwind
 
