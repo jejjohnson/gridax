@@ -263,7 +263,7 @@ def _fine_stencil(
     mask: np.ndarray,
     dx: float,
     dy: float,
-    lambda_: float,
+    lambda_: float | np.ndarray,
     bc: str,
 ) -> np.ndarray:
     """5-point stencil of ``div(c grad u) - lambda u`` on the finest grid.
@@ -283,7 +283,7 @@ def _fine_stencil(
         mask: The cell mask of shape [Ny, Nx], 1 where wet.
         dx: The grid spacing in x.
         dy: The grid spacing in y.
-        lambda_: The Helmholtz parameter λ.
+        lambda_: The Helmholtz parameter λ, a number or one value per cell.
         bc: The wall condition, ``"dirichlet"`` or ``"neumann"``.
 
     Returns:
@@ -310,6 +310,36 @@ def _fine_stencil(
             centre = centre - c * mask * (1.0 - m_nb) / h2
     stencil[0] = centre
     return stencil
+
+
+def _helmholtz_parameter(
+    lambda_: float | np.ndarray, mask: np.ndarray
+) -> float | np.ndarray:
+    """λ as a float, or as an array that is zero on land.
+
+    Args:
+        lambda_: The Helmholtz parameter λ, a number or a field of shape [Ny, Nx].
+        mask: The cell mask of shape [Ny, Nx], 1 where wet.
+
+    Returns:
+        λ, ready for :func:`_fine_stencil`.
+
+    Raises:
+        ValueError: If a field has another shape than the mask, or a value on water
+            that is negative or not finite.
+    """
+    if np.ndim(lambda_) == 0:
+        return float(lambda_)
+    # what is stored on land, such as NaN, is not read
+    field = np.asarray(lambda_, dtype=np.float64)
+    if field.shape != mask.shape:
+        raise ValueError(
+            f"lambda_ has the shape {field.shape}, and the mask {mask.shape}"
+        )
+    field = np.where(mask > 0.0, field, 0.0)
+    if not (np.isfinite(field).all() and (field >= 0.0).all()):
+        raise ValueError("lambda_ must be finite and not negative on water")
+    return field
 
 
 def _stencil_to_sparse(
@@ -410,7 +440,8 @@ class MultigridLevel(eqx.Module):
             level).
         dy: The grid spacing in y at this level (doubles at each coarser
             level).
-        lambda_: The Helmholtz parameter (same on all levels).
+        lambda_: The Helmholtz parameter (same on all levels), or None if it
+            is a field, which the stencils then hold.
     """
 
     mask: Float[Array, "Ny Nx"]
@@ -419,7 +450,7 @@ class MultigridLevel(eqx.Module):
     prolong_scale: Float[Array, "Ny Nx"] | None
     dx: float
     dy: float
-    lambda_: float = eqx.field(static=True)
+    lambda_: float | None = eqx.field(static=True)
     offsets: tuple[tuple[int, int], ...] = eqx.field(static=True, default=_OFFSETS_5)
 
 
@@ -990,7 +1021,7 @@ def build_multigrid_solver(
     mask: np.ndarray | Float[Array, "Ny Nx"] | Mask2D,
     dx: float,
     dy: float,
-    lambda_: float = 0.0,
+    lambda_: float | Float[np.ndarray, "Ny Nx"] = 0.0,
     coeff: np.ndarray | Float[Array, "Ny Nx"] | None = None,
     n_levels: int | None = None,
     n_pre: int = 3,
@@ -1058,9 +1089,12 @@ def build_multigrid_solver(
             ``bc="dirichlet"``); for a T-point problem pass ``mask.wet()``.
         dx: The fine-grid spacing in x (metres or non-dimensional).
         dy: The fine-grid spacing in y (metres or non-dimensional).
-        lambda_: The Helmholtz parameter λ (≥ 0). Use 0.0 for pure Poisson
-            (Laplacian only). For QG PV inversion (``bc="dirichlet"``),
-            ``lambda_ = 1 / Rd²``.
+        lambda_: The Helmholtz parameter λ (≥ 0), a number or a field λ(x, y) of
+            shape [Ny, Nx] on the points of ``u``, whose values on land are not
+            read. Use 0.0 for pure Poisson (Laplacian only). For QG PV inversion
+            (``bc="dirichlet"``), ``lambda_ = 1 / Rd²``, a field where the
+            deformation radius Rd varies. The coarse operators follow the field,
+            so the cycles reduce the residual as fast as with a number.
         coeff: The spatially varying coefficient ``c(x, y)`` at cell centres,
             of shape [Ny, Nx], or None. None means a constant coefficient of 1
             everywhere, which reduces to the standard constant-coefficient
@@ -1093,8 +1127,11 @@ def build_multigrid_solver(
         :class:`MultigridSolver`.
 
     Raises:
-        ValueError: If ``n_levels < 1`` or ``bc`` is not ``"dirichlet"`` or
-            ``"neumann"``.
+        ValueError: If ``n_levels < 1``, ``bc`` is not ``"dirichlet"`` or
+            ``"neumann"``, or ``lambda_`` is a field that has another shape than
+            the mask or is negative or not finite on water. Also if
+            ``bc="neumann"`` and the field is zero on the whole of one piece of
+            water but not of another.
 
     Examples:
         On an 8 by 8 basin inside a dry frame, the solver agrees with the
@@ -1151,7 +1188,8 @@ def build_multigrid_solver(
     # --- Finest operator, then Galerkin products down the hierarchy ---
     cur_mask = mask_np
     cur_dx, cur_dy = float(dx), float(dy)
-    stencil = _fine_stencil(coeff_np, mask_np, cur_dx, cur_dy, float(lambda_), bc)
+    parameter = _helmholtz_parameter(lambda_, mask_np)
+    stencil = _fine_stencil(coeff_np, mask_np, cur_dx, cur_dy, parameter, bc)
     offsets = _OFFSETS_5
     a = _stencil_to_sparse(stencil, offsets)  # [Ny*Nx, Ny*Nx]
 
@@ -1172,7 +1210,7 @@ def build_multigrid_solver(
                 prolong_scale=None if scale is None else jnp.asarray(scale),
                 dx=cur_dx,
                 dy=cur_dy,
-                lambda_=float(lambda_),
+                lambda_=parameter if isinstance(parameter, float) else None,
                 offsets=offsets,
             )
         )
@@ -1198,8 +1236,20 @@ def build_multigrid_solver(
 
     # --- Neumann at lambda = 0: constants per wet component are the null space
     null_labels = null_counts = None
-    if bc == "neumann" and lambda_ == 0.0:
-        null_labels, null_counts = wet_components(mask_np)
+    if bc == "neumann" and not np.all(parameter):
+        labels, counts = wet_components(mask_np)
+        # whether λ is zero on all of a component; label 0 is the land
+        screened = np.bincount(
+            np.asarray(labels).ravel(), weights=np.ravel(parameter * mask_np)
+        )
+        is_singular = screened[1:] == 0.0
+        if is_singular.all():
+            null_labels, null_counts = labels, counts
+        elif is_singular.any():
+            raise ValueError(
+                "lambda_ is zero on the whole of one piece of water and not of "
+                "another; solve them apart"
+            )
 
     return MultigridSolver(
         levels=tuple(levels),
@@ -1220,7 +1270,7 @@ def multigrid_levels(
     mask: np.ndarray | Float[Array, "Ny Nx"] | Mask2D,
     dx: float,
     dy: float,
-    lambda_: float = 0.0,
+    lambda_: float | Float[np.ndarray, "Ny Nx"] = 0.0,
     coeff: np.ndarray | Float[Array, "Ny Nx"] | None = None,
     n_levels: int | None = None,
     omega: float = 0.8,

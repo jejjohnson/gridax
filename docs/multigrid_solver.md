@@ -27,7 +27,9 @@ diffusivity, or Rossby-radius field) and the domain may be irregular
 | **Spatially varying diffusion** | $\nabla \cdot (\kappa\,\nabla T) = f$ | Diffusivity $\kappa(x,y)$ | 0 |
 | **Topographic PV inversion** | $\nabla \cdot (f_0^2/N^2 \cdot \nabla \psi) - \beta y\,\psi = q$ | Stratification-dependent | Varies |
 
-Spectral methods cannot handle spatially varying $c(x,y)$ because the
+$\lambda$ is a number or a field $\lambda(x,y) \ge 0$ on the points of $u$, such as $1/R_d(x,y)^2$ where the deformation radius varies. It only changes the diagonal of the operator, and five V-cycles reduce the residual as far as with a number.
+
+Spectral methods cannot handle spatially varying $c(x,y)$ or $\lambda(x,y)$ because the
 eigenvalue decomposition assumes constant coefficients.  CG can handle it,
 but converges slowly without a good preconditioner.  **Geometric multigrid**
 is the standard approach: it provides both a fast standalone solver and an
