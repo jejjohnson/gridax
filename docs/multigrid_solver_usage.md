@@ -100,8 +100,8 @@ u = solver(rhs)
 `lambda_` takes a field too, on the points of `u`: the PV inversion $\nabla^2 \psi - \psi / R_d(x, y)^2 = q$ where $R_d$ changes with the latitude and the stratification.
 
 ```python
-# the deformation radius, in the units of dx, from 4 cells to 12
-Rd = 4.0 + 8.0 * Y / Y.max()
+# the deformation radius, from 4 cells to 12
+Rd = (4.0 + 8.0 * Y / Y.max()) * dx
 
 solver = gs.build_multigrid_solver(mask, dx, dy, lambda_=1.0 / Rd**2)
 psi = solver(rhs)

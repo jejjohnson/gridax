@@ -1093,8 +1093,10 @@ def build_multigrid_solver(
             shape [Ny, Nx] on the points of ``u``, whose values on land are not
             read. Use 0.0 for pure Poisson (Laplacian only). For QG PV inversion
             (``bc="dirichlet"``), ``lambda_ = 1 / Rd²``, a field where the
-            deformation radius Rd varies. The coarse operators follow the field,
-            so the cycles reduce the residual as fast as with a number.
+            deformation radius Rd varies. The cycles reduce the residual about as
+            fast as with a number if the field is smooth on the scale of the grid.
+            Across jumps they are slower: raise ``n_cycles``, or use the V-cycle
+            as a CG preconditioner.
         coeff: The spatially varying coefficient ``c(x, y)`` at cell centres,
             of shape [Ny, Nx], or None. None means a constant coefficient of 1
             everywhere, which reduces to the standard constant-coefficient

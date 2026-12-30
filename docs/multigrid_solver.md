@@ -27,7 +27,7 @@ diffusivity, or Rossby-radius field) and the domain may be irregular
 | **Spatially varying diffusion** | $\nabla \cdot (\kappa\,\nabla T) = f$ | Diffusivity $\kappa(x,y)$ | 0 |
 | **Topographic PV inversion** | $\nabla \cdot (f_0^2/N^2 \cdot \nabla \psi) - \beta y\,\psi = q$ | Stratification-dependent | Varies |
 
-$\lambda$ is a number or a field $\lambda(x,y) \ge 0$ on the points of $u$, such as $1/R_d(x,y)^2$ where the deformation radius varies. It only changes the diagonal of the operator, and five V-cycles reduce the residual as far as with a number.
+$\lambda$ is a number or a field $\lambda(x,y) \ge 0$ on the points of $u$, such as $1/R_d(x,y)^2$ where the deformation radius varies. It only changes the diagonal of the operator. Five V-cycles reduce the residual about as far as with a number if the field is smooth on the scale of the grid. A jump of $R_d$ from 10 cells to 1 leaves a residual of 3e-5 and larger jumps more: take more cycles there, or the V-cycle as a preconditioner of CG.
 
 Spectral methods cannot handle spatially varying $c(x,y)$ or $\lambda(x,y)$ because the
 eigenvalue decomposition assumes constant coefficients.  CG can handle it,
