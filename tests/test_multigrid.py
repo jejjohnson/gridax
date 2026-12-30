@@ -282,6 +282,91 @@ class TestBoundaryCondition:
             assert abs(float(jnp.sum(u * part))) < 1e-10 * float(jnp.abs(u).sum())
 
 
+def _varying_lambda(ny, nx):
+    """1 / Rd² of a deformation radius from 1 to 8 cells."""
+    south, west = np.meshgrid(
+        np.linspace(0, 1, ny), np.linspace(0, 1, nx), indexing="ij"
+    )
+    return 1.0 / (1.0 + 7.0 * south * (1.0 - 0.5 * west)) ** 2
+
+
+class TestHelmholtzField:
+    """λ as a field, such as 1 / Rd² where the deformation radius varies."""
+
+    @pytest.mark.parametrize("bc", ["dirichlet", "neumann"])
+    def test_an_even_field_is_the_number(self, bc):
+        mask = _circular_mask(18, 22)
+        number = build_multigrid_solver(mask, 1.0, 1.5, lambda_=0.3, bc=bc)
+        field = build_multigrid_solver(
+            mask, 1.0, 1.5, lambda_=np.full((18, 22), 0.3), bc=bc
+        )
+        for one, other in zip(
+            jax.tree.leaves(number), jax.tree.leaves(field), strict=True
+        ):
+            np.testing.assert_array_equal(one, other)
+
+    @pytest.mark.parametrize("bc", ["dirichlet", "neumann"])
+    def test_solves_the_equation_with_the_field(self, bc):
+        """u of a dense solve of (∇² − λ(x, y)) u = f, with NaN on land."""
+        mask = _circular_mask(18, 22)
+        lambda_ = _varying_lambda(18, 22)
+        solver = build_multigrid_solver(
+            mask,
+            1.0,
+            1.5,
+            lambda_=np.where(mask > 0, lambda_, np.nan),
+            bc=bc,
+            n_cycles=12,
+        )
+        laplacian = build_multigrid_solver(mask, 1.0, 1.5, bc=bc)
+        wet = mask.ravel() > 0
+        dense = np.asarray(_dense_wet_operator(laplacian.levels[0]))
+        dense = dense - np.diag(lambda_.ravel()[wet])
+        rhs = np.random.default_rng(0).normal(size=mask.shape) * mask
+        expected = np.zeros(mask.size)
+        expected[wet] = np.linalg.solve(dense, rhs.ravel()[wet])
+        u = np.asarray(solver(jnp.asarray(rhs)))
+        # 12 cycles at about 0.1 each leave 1e-12, above the rounding
+        np.testing.assert_allclose(u.ravel(), expected, atol=1e-9)
+
+    def test_converges_as_fast_as_with_a_number(self):
+        n = 66
+        mask = np.pad(np.ones((n - 2, n - 2)), 1)
+        rhs = jnp.asarray(np.random.default_rng(1).normal(size=(n, n)) * mask)
+
+        def left(lambda_):
+            solver = build_multigrid_solver(mask, 1.0, 1.0, lambda_=lambda_)
+            residual = rhs - _apply_operator(solver(rhs), solver.levels[0])
+            return float(jnp.linalg.norm(residual) / jnp.linalg.norm(rhs))
+
+        # five cycles; the docstring gives 3e-7 for a number
+        assert left(_varying_lambda(n, n)) < 1e-6
+
+    @pytest.mark.parametrize(
+        ("lambda_", "message"),
+        [
+            (np.ones((4, 4)), "shape"),
+            (-np.ones((10, 10)), "not negative"),
+            (np.full((10, 10), np.nan), "finite"),
+        ],
+    )
+    def test_rejects_a_field_that_is_no_parameter(self, lambda_, message):
+        with pytest.raises(ValueError, match=message):
+            build_multigrid_solver(np.ones((10, 10)), 1.0, 1.0, lambda_=lambda_)
+
+    def test_neumann_with_one_closed_sea_unscreened_raises(self):
+        mask = np.ones((10, 11))
+        mask[:, 5] = 0.0
+        west = np.where(np.arange(11) < 5, 1.0, 0.0) * np.ones((10, 1))
+        with pytest.raises(ValueError, match="apart"):
+            build_multigrid_solver(mask, 1.0, 1.0, lambda_=west, bc="neumann")
+        # with zero on water everywhere it is the Poisson problem
+        poisson = build_multigrid_solver(
+            mask, 1.0, 1.0, lambda_=np.zeros((10, 11)), bc="neumann"
+        )
+        assert poisson.null_labels is not None
+
+
 # ---------------------------------------------------------------------------
 # TestConvergence (#305, #344)
 # ---------------------------------------------------------------------------
