@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.12](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.11...gridax-v0.4.12) (2026-12-30)
+
+
+### Features
+
+* **solvers:** multigrid with a helmholtz parameter that varies ([#666](https://github.com/jejjohnson/gridax/issues/666)) ([8ae419c](https://github.com/jejjohnson/gridax/commit/8ae419c441cd91bc9f340d9101f2f6e6a64335af))
+
 ## [0.4.11](https://github.com/jejjohnson/gridax/compare/gridax-v0.4.10...gridax-v0.4.11) (2026-12-26)
 
 
